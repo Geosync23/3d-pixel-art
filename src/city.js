@@ -12,7 +12,7 @@ const C = makeCtx(scene, null), { add } = C, box = (w, h, d) => new THREE.BoxGeo
 const ticks = [], LEN = 108;   // length of the street along x
 // every lit material is registered with its authored colour, so a look can re-tint the whole scene (see LOOKS at the bottom)
 const reg = [], K = { sign: 1, lamp: 30, pud: 0.17 }, signLights = [], puddles = [];
-const solid = [], indoor = [];   // things the character cannot walk through [x0, x1, z0, z1]; people to place inside shops
+const cars = [], solid = [], indoor = [];   // things the character cannot walk through [x0, x1, z0, z1]; people to place inside shops
 const T = (color, o) => { const m = toon(color, o); reg.push([m, new THREE.Color(color), !!(o && o.map)]); return m; };
 
 // ---------- street ----------
@@ -175,7 +175,7 @@ const flyer = (y, z, speed, col, phase) => { const g = new THREE.Group(); scene.
   ticks.push((t) => { const x = (((t * speed + phase) % 150) + 150) % 150 - 75; g.position.set(x, y + Math.sin(t * 1.4 + phase) * 0.25, z); g.rotation.z = Math.sin(t * 1.1 + phase) * 0.04; }); };
 flyer(8.2, 2.2, 11, 0x525866, 0); flyer(16.5, -0.5, -15, 0x6a2020, 40); flyer(21, 3.5, 8, 0x1b5a60, 70);
 // police cruiser, parked, bar flashing
-const cop = new THREE.Group(); cop.position.set(13.2, 0, 2.6); cop.rotation.y = 0.12; scene.add(cop); add(cop, box(4.2, 0.8, 1.9), T(0x12141a), 0, 0.75, 0); add(cop, box(2.2, 0.7, 1.7), T(0x2a2e39), -0.2, 1.45, 0); add(cop, box(4.24, 0.22, 1.94), T(0xcfd5dc), 0, 0.72, 0); for (const [x, z] of [[1.3, -0.95], [1.3, 0.95], [-1.3, -0.95], [-1.3, 0.95]]) add(cop, cyl(0.4, 0.4, 0.3, 10), T(0x08090d), x, 0.4, z).rotation.x = Math.PI / 2;
+const cop = new THREE.Group(); cop.position.set(13.2, 0, 3.45); cop.rotation.y = 0.05; scene.add(cop); add(cop, box(4.2, 0.8, 1.9), T(0x12141a), 0, 0.75, 0); add(cop, box(2.2, 0.7, 1.7), T(0x2a2e39), -0.2, 1.45, 0); add(cop, box(4.24, 0.22, 1.94), T(0xcfd5dc), 0, 0.72, 0); for (const [x, z] of [[1.3, -0.95], [1.3, 0.95], [-1.3, -0.95], [-1.3, 0.95]]) add(cop, cyl(0.4, 0.4, 0.3, 10), T(0x08090d), x, 0.4, z).rotation.x = Math.PI / 2;
 const barR = add(cop, box(0.5, 0.2, 0.5), GL(0xc83838, 2.2), -0.2, 1.92, -0.45), barB = add(cop, box(0.5, 0.2, 0.5), GL(0x2e9a9c, 2.2), -0.2, 1.92, 0.45), cl = new THREE.PointLight(0xc83838, 24, 11, 1.5); cl.position.set(0, 2.4, 0); cop.add(cl);
 ticks.push((t) => { const a = Math.floor(t * 5) % 2 === 0; barR.visible = a; barB.visible = !a; cl.color.setHex(a ? 0xc83838 : 0x2e9a9c); });
 for (const s of [-1, 1]) { add(cop, box(0.08, 0.2, 0.3), GL(0xf7d58c, 1.8), 2.12, 0.8, s * 0.6); const b = beam(6, 1.3, 0xf7d58c, 0.08); b.position.set(2.2, 0.8, s * 0.6); b.rotation.y = Math.PI / 2; cop.add(b); }
@@ -190,6 +190,40 @@ for (let x = -LEN / 2 - 4, i = 0; x < LEN / 2 + 6; i++) { const w = rnd(7, 12), 
   if (i % 3 === 1) add(g, box(w * 0.4, 0.12, d * 0.3), GL(i % 2 ? 0x7fe0d4 : 0xf7d58c, 1.05), rnd(-1, 1), 0.36, rnd(-2, 2)); if (i % 3 === 0) { add(g, cyl(0.9, 0.9, 1.5, 8), T(0x4f2e20), w / 4, 1.5, -d / 4); for (const s of [-0.5, 0.5]) add(g, box(0.1, 1.0, 0.1), T(0x2a2e39), w / 4 + s, 0.5, -d / 4); } x += w + rnd(0.6, 1.6); }
 for (let x = -LEN / 2 - 6, i = 0; x < LEN / 2 + 14; i++) { const w = rnd(9, 15), top = -rnd(8, 16), b = new THREE.Mesh(box(w, 24, 12), facade(w, 24, '#1d2029', [AMB, '#34506a', WARM])); b.material.userData.e = 0.7; b.position.set(x + w / 2, top - 12, 33); scene.add(b); x += w + rnd(1, 2); }
 
+// ---------- street traffic: headlights that rake the wet road, wheel spray, wipers, brake lights; cars stop for the man ----------
+const sprayGeo = sph(0.2, 5, 4), sprayMat = new THREE.MeshBasicMaterial({ color: 0x9aa1ad, transparent: true, opacity: 0.5, depthWrite: false }), pool = (w, d, col, op) => new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, map: sheen, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+function car(kind, lane, x0, speed, o = {}) {
+  const dir = lane < 0 ? 1 : -1, g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
+  const batch = new Map(), Bg = (geo, mat, x, y, z, rz = 0) => { if (rz) geo.rotateZ(rz); geo.translate(x, y, z); (batch.get(mat) || batch.set(mat, []).get(mat)).push(geo); }, B = (w, h, d, mat, x, y, z, rz) => Bg(box(w, h, d), mat, x, y, z, rz);
+  const col = o.col ?? 0x3b404d, P = M(col), GLASS = M(0x16202e), TR = M(DARK), tail = GL(0xc83838, 1.5), head = o.head ?? 0xdfe8f5; let L = 4.3, W = 1.8, wx = 0.95, wy = 1.24, wr = -0.5, hy = 0.72;
+  if (kind === 'van') { L = 5.4; W = 2.0; B(3.3, 2.0, 2.0, M(o.col ?? 0x9aa1ad), -1.0, 1.5, 0); B(1.5, 1.25, 1.96, P, 1.45, 1.1, 0); B(0.5, 0.5, 1.9, P, 2.3, 0.72, 0); B(1.2, 0.5, 1.9, GLASS, 1.55, 1.5, 0.01); B(5.3, 0.22, 1.9, TR, 0, 0.42, 0);
+    for (const s of [-1, 1]) { B(2.5, 0.62, 0.05, G(o.logo ?? 0x7fe0d4, 1.25), -1.0, 1.7, s * 1.01); B(1.6, 0.1, 0.06, M(DARK), -1.2, 1.7, s * 1.02); B(0.9, 0.1, 0.06, M(DARK), -1.2, 1.52, s * 1.02); B(0.5, 0.55, 0.06, GLASS, 1.5, 1.45, s * 0.99); } for (let i = 0; i < 4; i++) B(0.12, 0.1, 0.12, G(0xe89a40, 2), -2.3 + i * 0.9, 2.55, 0); B(0.06, 1.7, 1.7, M(0x727988), -2.67, 1.45, 0); wx = 2.2; wy = 1.5; wr = -0.12; hy = 0.75; }
+  else if (kind === 'sport') { L = 4.5; W = 1.9; B(4.5, 0.42, 1.9, P, 0, 0.52, 0); B(1.5, 0.2, 1.86, P, 1.4, 0.72, 0, -0.1); B(1.9, 0.42, 1.5, GLASS, -0.35, 0.93, 0); B(1.5, 0.06, 1.45, P, -0.45, 1.16, 0); B(0.1, 0.3, 1.8, TR, -2.1, 0.95, 0); B(0.5, 0.06, 1.9, P, -2.1, 1.1, 0); B(3.9, 0.05, 1.7, G(o.under ?? 0xf065a8, 1.6), 0, 0.26, 0); B(0.06, 0.12, 1.7, tail, -2.26, 0.62, 0); wx = 0.55; wy = 0.92; wr = -0.95; hy = 0.55; }
+  else { B(4.3, 0.62, 1.8, P, 0, 0.68, 0); B(4.34, 0.16, 1.84, TR, 0, 0.42, 0); B(2.3, 0.56, 1.62, GLASS, -0.25, 1.26, 0); B(2.0, 0.07, 1.56, P, -0.3, 1.57, 0); for (const s of [-1, 1]) { B(2.2, 0.1, 0.04, P, -0.25, 1.02, s * 0.91); B(0.1, 0.5, 0.04, P, -0.25, 1.26, s * 0.82); B(0.16, 0.1, 0.16, TR, 0.75, 1.08, s * 0.98); } B(0.3, 0.08, 0.6, G(0xcfd5dc, 1.2), -2.16, 0.5, 0);
+    if (kind === 'taxi') { B(0.7, 0.24, 0.34, G(0xf7d58c, 2), -0.3, 1.74, 0); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) B(0.22, 0.12, 0.03, i % 2 ? TR : M(0xcfd5dc), -1.9 + i * 0.44, 0.74, s * 0.915); } else B(0.04, 0.5, 0.04, TR, -1.6, 1.8, 0.5); }
+  B(0.1, 0.12, 1.2, G(0x7fe0d4, 1.1), wx - 0.35, wy - 0.22, 0); Bg(sph(0.16, 6, 5), M(DARK), wx - 0.9, wy + 0.05, dir > 0 ? -0.4 : 0.4);                                                   // dash glow, driver
+  B(0.07, kind === 'sport' ? 0.75 : 0.62, W - 0.34, G(0x34506a, 0.95), wx, wy, 0, wr);                                                                                            // windshield
+  for (const s of [-1, 1]) { B(0.1, 0.2, 0.42, G(head, 2.6), L / 2 + 0.01, hy, s * (W / 2 - 0.34)); if (kind !== 'sport') B(0.08, 0.2, 0.34, tail, -L / 2 - 0.01, hy + 0.05, s * (W / 2 - 0.3)); for (const a of [-1, 1]) { Bg(cyl(0.38, 0.38, 0.3, 10).rotateX(Math.PI / 2), M(0x08090d), a * (L / 2 - 0.85), 0.38, s * (W / 2 - 0.08)); Bg(cyl(0.16, 0.16, 0.32, 6).rotateX(Math.PI / 2), M(0x727988), a * (L / 2 - 0.85), 0.38, s * (W / 2 - 0.07)); } }
+  for (const [mat, geos] of batch) { const me = new THREE.Mesh(mergeGeometries(geos), mat); me.castShadow = me.receiveShadow = true; body.add(me); }
+  // wipers: two blades sweeping across the windshield
+  const wipers = [-1, 1].map((s) => { const piv = new THREE.Group(); piv.position.set(wx + 0.06, wy - (kind === 'sport' ? 0.18 : 0.3), s * (W / 4 - 0.05) - 0.25); piv.rotation.z = wr; body.add(piv); const arm = new THREE.Group(); piv.add(arm); arm.add(new THREE.Mesh(box(0.05, kind === 'sport' ? 0.5 : 0.55, 0.07).translate(0, 0.27, 0), M(DARK))); return arm; });
+  // headlights: two long cones tipped down onto the road, a hard pool of light where they land, and a real light for the street and passers-by
+  for (const s of [-1, 1]) { const h = new THREE.Group(); h.position.set(L / 2, hy, s * (W / 2 - 0.34)); h.rotation.y = Math.PI / 2 - s * 0.05; const b = beam(10, 1.75, head, 0.2); b.rotation.x = 0.075; h.add(b); g.add(h); }
+  const hp = pool(11, 4.6, head, 0.6); hp.position.set(L / 2 + 5.2, 0.035, 0); g.add(hp); const hot = pool(4.5, 2.6, head, 0.55); hot.position.set(L / 2 + 2.6, 0.04, 0); g.add(hot); const tp = pool(3.2, 2.6, 0xc83838, 0.4); tp.position.set(-L / 2 - 1.2, 0.035, 0); g.add(tp);
+  const hl = new THREE.PointLight(head, 26, 11, 1.5); hl.position.set(L / 2 + 3.2, 1.0, 0); g.add(hl); if (o.under) { const up = pool(5.5, 3.4, o.under, 0.45); up.position.y = 0.03; g.add(up); }
+  const spray = []; for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(sprayGeo, sprayMat); g.add(m); spray.push(m); }
+  cars.push({ g, body, x: x0, z: lane, dir, L, v: speed, vmax: speed, tail, wipers, spray, tp, ph: Math.random() * 6, wip: rnd(4.2, 6) });
+}
+car('sedan', -1.7, -40, 6.2, { col: 0x34506a }); car('van', -1.7, -8, 5.2, { col: 0x9aa1ad, logo: 0x7fe0d4, head: 0xf7d58c }); car('sport', -1.7, 26, 7.4, { col: 0x6a2020, under: 0xf065a8 });
+car('taxi', 1.0, 44, 5.8, { col: 0xc9962e, head: 0xf7d58c }); car('sedan', 1.0, 10, 6.6, { col: 0x525866 }); car('sport', 1.0, -26, 7.0, { col: 0x1b5a60, under: 0x7fe0d4 }); car('van', 1.0, -50, 5.0, { col: 0x4f2e20, logo: 0xe89a40 });
+let carT = 0; ticks.push((t) => { const dt = Math.min(0.1, t - carT); carT = t; const END = 60;
+  for (const c of cars) { let gap = 99; for (const o of cars) if (o !== c && o.z === c.z) { const d = ((o.x - c.x) * c.dir + END * 4) % (END * 2) - (o.L + c.L) / 2; if (d > -3 && d < gap) gap = d; }
+    if (Math.abs(H.z - c.z) < 1.9) { const d = (H.x - c.x) * c.dir - c.L / 2; if (d > -1.5 && d < gap) gap = d - 1.2; }
+    const want = gap < 1.6 ? 0 : Math.min(c.vmax, (gap - 1.6) * 1.6), braking = want < c.v - 0.2; c.v += THREE.MathUtils.clamp(want - c.v, -16 * dt, 3.5 * dt); c.x += c.dir * c.v * dt; if (c.x * c.dir > END) c.x -= c.dir * END * 2;
+    const k = c.v / c.vmax; c.g.position.set(c.x, 0, c.z); c.body.position.y = Math.sin(t * 9 + c.ph) * 0.012 * k; c.body.rotation.z = (braking ? -0.02 : 0.004) * (c.v > 0.3 ? 1 : 0); c.tail.color.setHex(0xc83838).multiplyScalar(braking || c.v < 0.3 ? 2.8 : 1.4); c.tp.material.opacity = braking || c.v < 0.3 ? 0.7 : 0.35;
+    c.wipers.forEach((w, i) => { w.rotation.x = Math.sin(t * c.wip + c.ph) * 0.75 - 0.1; });
+    c.spray.forEach((m, i) => { const q = (t * 2.6 + i / c.spray.length + c.ph) % 1, s = i % 2 ? 1 : -1, rear = i % 4 < 2; m.visible = k > 0.15; m.position.set((rear ? -c.L / 2 + 0.85 : c.L / 2 - 0.85) - 0.3 - q * 2.2 * k, 0.12 + Math.sin(q * Math.PI) * 0.75 * k, s * (0.95 + q * 0.5)); m.scale.setScalar((0.5 + q * 1.9) * (1 - q * 0.75) * k); }); } });
+
 // ---------- people ----------
 const B = { head: 1.25, limb: 1.3, sh: 0.215, chest: 0.2, waist: 0.16, hip: 0.17, depth: 0.7 }, coats = [0x3b404d, 0x223246, 0x4f2e20, 0x7e4a2c, 0x5c2552, 0x1b5a60, 0x6a2020, 0x727988], skins = [0xd6a07c, 0xb07a58, 0x7e4a2c];
 const person = (x, z, yaw, o = {}) => { const col = o.coat ?? coats[(Math.random() * coats.length) | 0], skin = skins[(Math.random() * skins.length) | 0], h = human(C, { x, y: o.y, z, yaw, build: B, stance: o.stance || 'stand', noHead: true, mats: { skin: T(skin), top: T(col), pants: T(0x1d2029), boot: T(0x08090d), glove: T(skin) }, fkR: o.umbrella ? [-1.5, -1.3] : [0.15, -0.3], fkL: [0.1, -0.25] });
@@ -202,7 +236,7 @@ person(-15, -4.6, Math.PI / 2, { umbrella: 0x2a1a14, walk: 1.1 }); person(20, -4
 person(-5.6, -4.9, Math.PI, { coat: 0x7e4a2c }); person(-3.4, -4.8, Math.PI, { coat: 0x223246, hat: 0xb8682e }); person(-4.6, -6.2, 0, { coat: 0xcfd5dc, hat: 0xcfd5dc });
 person(-30, 6.0, Math.PI / 2, { umbrella: 0x223246, walk: 1.2 }); person(30, 7.4, -Math.PI / 2, { umbrella: 0x6a2020, rim: 0xf7d58c, walk: -1.0 }); person(34, -4.7, -Math.PI / 2, { umbrella: 0x12141a, walk: -1.2 }); person(-27.4, -4.8, Math.PI, { coat: 0x727988 });
 for (const [x, z, yaw, o] of indoor) person(x, z, yaw, { ...o, y: 0.33 });
-person(3.6, -4.3, 0.6, { coat: 0x2a1a14, hat: 0x2a1a14, umbrella: null }); person(11.6, 3.6, 2.2, { coat: 0x12141a, hat: 0x3b404d });
+person(3.6, -4.3, 0.6, { coat: 0x2a1a14, hat: 0x2a1a14, umbrella: null }); person(10.3, 5.3, 2.6, { coat: 0x12141a, hat: 0x3b404d });
 
 // ---------- the playable character: a man in a trench coat ----------
 const TK = (c) => toon(c);   // his colours are his own in every look
@@ -215,9 +249,10 @@ const skirt = new THREE.Group(); hero.hips.add(skirt); skirt.position.y = 0.1; a
 hero.root.scale.setScalar(1.1);
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 12).rotateX(-Math.PI / 2), GL(0xcfd5dc, 1.4)); marker.visible = false; scene.add(marker);
 // things he cannot walk through: [x0, x1, z0, z1]
-solid.push([-7.8, -1.2, -8, -4.3], [1.1, 3.2, -8, -6.4], [9.7, 10.7, -8, -6.4], [10.9, 15.5, 1.5, 3.7], [-0.1, 5.1, 10.9, 11.7], [3.3, 3.9, -4.6, -4.0], [11.3, 11.9, 3.3, 3.9], [-27.7, -27.1, -5.1, -4.5]);
+solid.push([-7.8, -1.2, -8, -4.3], [1.1, 3.2, -8, -6.4], [9.7, 10.7, -8, -6.4], [10.9, 15.5, 2.4, 4.5], [-0.1, 5.1, 10.9, 11.7], [3.3, 3.9, -4.6, -4.0], [10.0, 10.6, 5.0, 5.6], [-27.7, -27.1, -5.1, -4.5]);
 for (const x of [-50, -36, -22, -7.5, 9.5, 24, 37, 50]) solid.push([x - 0.6, x + 0.6, -4.2, -3.0]); for (const x of [-38, -22, -6, 20, 38]) solid.push([x - 0.85, x + 0.85, 9.95, 11.65]);
-const blocked = (x, z) => x < -51 || x > 51 || z < -7.1 || z > 11.9 || solid.some((b) => x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3);
+const carAt = (x, z) => cars.some((c) => Math.abs(x - c.x) < c.L / 2 + 0.45 && Math.abs(z - c.z) < 1.3);
+const blocked = (x, z) => x < -51 || x > 51 || z < -7.1 || z > 11.9 || solid.some((b) => x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3) || (carAt(x, z) && !carAt(H.x, H.z));
 const H = { x: 0.5, z: 6.4, yaw: -0.6, phase: 0, w: 0, goal: null, idle: 0, hipY: hero.hips.position.y };
 function heroTick(t, dt) {
   let moving = false;
