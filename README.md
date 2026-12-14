@@ -9,6 +9,7 @@ A real-time 3D scene presented as pixel art, for three.js. The repository is sel
   The **Look** button cycles three looks — `midnight` (blend), `neon` (original) and `rain` (realistic). A look is a palette, a grade,
   a scene tint and a light balance switched together; see `LOOKS` and `setLook()` in `city.js`.
 - `src/noir-audio.js` — the demo's generated noir-synth score (Web Audio only, no samples). Starts on the first tap.
+- `src/rain-audio.js` + `src/audio/` — the rain: a public-domain (CC0) street recording, cross-faded against itself so it never audibly loops. Credits in `src/audio/CREDITS.md`.
 - `build/index.html` — the demo prebuilt as a single file. Open it in a browser; no server or install needed.
 
 ## Pulling it into another project

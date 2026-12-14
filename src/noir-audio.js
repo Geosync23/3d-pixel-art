@@ -1,6 +1,7 @@
 // Generative noir-synth score, built entirely with the Web Audio API (no samples, no files).
 // A slow 12/8 loop in C minor: warm detuned pad, soft walking bass, brushes, a triplet synth arpeggio through a delay,
-// a muted-horn lead that picks sparse phrases, and a bed of rain. start() must be called from a user gesture.
+// and a muted-horn lead that picks sparse phrases. start() must be called from a user gesture, and may be called again:
+// a context created before the browser counts the gesture stays suspended until a later call resumes it.
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const CHORDS = [
   { root: 36, pad: [51, 55, 58, 62], arp: [60, 63, 67, 70, 74, 70, 67, 63], lead: [[[0.67, 67, 1], [2, 70, 0.6], [2.67, 72, 2.6]], [[1, 75, 0.6], [1.67, 74, 0.6], [2.33, 72, 0.6], [3, 67, 3]], [[4.67, 63, 0.6], [5.33, 65, 0.6], [6, 67, 1.6]]] },   // Cm9
@@ -44,13 +45,11 @@ export function createNoirAudio() {
     const ir = ctx.createBuffer(2, ctx.sampleRate * 3.2, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6); }
     const conv = ctx.createConvolver(); conv.buffer = ir; wet = ctx.createGain(); wet.gain.value = 0.5; wet.connect(conv).connect(master);
     const dl = ctx.createDelay(1.5), fb = ctx.createGain(), df = ctx.createBiquadFilter(); dl.delayTime.value = TICK * 2; fb.gain.value = 0.42; df.type = 'lowpass'; df.frequency.value = 2200; echo = ctx.createGain(); echo.connect(dl); dl.connect(df).connect(fb).connect(dl); df.connect(master); df.connect(wet);
-    // rain: a constant hiss with a slow swell
-    const r = ctx.createBufferSource(), rf = ctx.createBiquadFilter(), rf2 = ctx.createBiquadFilter(), rg = ctx.createGain(), sw = ctx.createOscillator(), sg = ctx.createGain(); r.buffer = noise; r.loop = true; rf.type = 'highpass'; rf.frequency.value = 1400; rf2.type = 'lowpass'; rf2.frequency.value = 7500; rg.gain.value = 0.03; sw.frequency.value = 0.07; sg.gain.value = 0.012; sw.connect(sg).connect(rg.gain); r.connect(rf).connect(rf2).connect(rg).connect(master); r.start(); sw.start();
   }
   const pump = () => { while (nextT < ctx.currentTime + 0.35) { step(tick++, nextT); nextT += TICK; } };
   return {
-    get on() { return on; },
-    start() { try { if (!ctx) build(); ctx.resume(); if (on) return true; on = true; nextT = Math.max(nextT, ctx.currentTime + 0.1); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.6); clearInterval(timer); timer = setInterval(pump, 90); pump(); return true; } catch (e) { return false; } },
+    get running() { return on && !!ctx && ctx.state === 'running'; },
+    start() { try { if (!ctx) build(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); if (on) return true; on = true; nextT = Math.max(nextT, ctx.currentTime + 0.1); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.6); clearInterval(timer); timer = setInterval(pump, 90); pump(); return true; } catch (e) { return false; } },
     stop() { if (!ctx || !on) return; on = false; clearInterval(timer); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0, ctx.currentTime, 0.15); },
   };
 }
