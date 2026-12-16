@@ -51,7 +51,7 @@ const DRIVERS = {
     await shot('ff-in-foxhole');
     const before = JSON.parse(await state()).hostiles;
     let target = await nearest();
-    if (target && target.x > 0 && target.x < 1400 && target.y > 0) {
+    if (target && target.x > 0 && target.x < p.viewportSize().width && target.y > 0 && target.y < p.viewportSize().height) {
       await p.mouse.move(target.x, target.y);
       await p.mouse.down();
       await ev(() => window.__proto.step(0.9));
