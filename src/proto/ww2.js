@@ -11,6 +11,7 @@ import { makeSlots, bestSlot, findFirePos, visiblePart, fighter, fighterTick, cr
 import { rifle, makeCtx, human } from '../model-kit.js';
 import { createApp, batcher, heightField, groundGlow, pointerInput, character, caption, hud, blink, valueNoise, css } from './kit.js';
 import { WW2, WW2_LOOKS, flat } from './palettes.js';
+import { createCameraFeel } from './camera-feel.js';
 
 // The ramps of the selected look. Scene code names colours by ramp and step (P.mud[4]), so it follows whichever look is chosen.
 let P = WW2;
@@ -54,7 +55,7 @@ function groundDetail(rng) {
 // The forest that closes the field in. Three layers, all merged:
 //   a dark forest floor far wider than the detailed ground, so there is never a visible end to the world;
 //   a belt of whole trees (trunk and crown) ten metres deep round the clearing;
-//   behind the belt, crowns only, packed until they are a roof, out to where the fog takes them.
+//   behind the belt, crowns only, packed until they are a roof, darker the deeper into the wood (by colour, not by fog).
 // The belt starts CLEAR metres beyond the walkable area on every side. A tree hides about twice its own height of ground
 // behind it from this camera, so that margin is what keeps the forest on the camera's side from covering the fight,
 // whichever way the view is turned.
@@ -97,8 +98,8 @@ function ringForest({ scene, K, T, rng, groundY, LOOK, keepClear }) {
       if (d < 4) K.geo(crown(rng.range(0.5, 0.9), 0.6), T(P.olive[rng() > 0.5 ? 1 : 2]), tx + rng.range(-1.2, 1.2), y + 0.35, tz + rng.range(-1.2, 1.2), 0, rng() * 3, 0);
     }
   }
-  // behind the belt: a roof of crowns, coarser the further out, since fog and distance hide the difference
-  const roof = (step, r, from, to) => {
+  // behind the belt: a roof of crowns, coarser and darker the further out
+  const roof = (step, r, from, to, mats) => {
     let row = 0;
     for (let z = -OUT.z; z <= OUT.z; z += step * 0.87) {
       row++;
@@ -108,12 +109,13 @@ function ringForest({ scene, K, T, rng, groundY, LOOK, keepClear }) {
         const d = outside(tx, tz);
         if (d <= from || d > to || !clearOf(tx, tz)) continue;
         const top = rng() < 0.3;
-        K.geo(new THREE.SphereGeometry(r * rng.range(0.85, 1.15), 5, 3).scale(1, 0.6, 1), T(snow && top ? P.sky[6] : top ? P.olive[3] : rng.pick(leafMats)), tx, footY(tx, tz) + rng.range(5.2, 6.6), tz, 0, rng() * 3, 0);
+        K.geo(new THREE.SphereGeometry(r * rng.range(0.85, 1.15), 5, 3).scale(1, 0.6, 1), T(snow && top && mats === leafMats ? P.sky[6] : top && mats === leafMats ? P.olive[3] : rng.pick(mats)), tx, footY(tx, tz) + rng.range(5.2, 6.6), tz, 0, rng() * 3, 0);
       }
     }
   };
-  roof(3.6, 2.8, BELT - 1, BELT + 18);
-  roof(7, 5.6, BELT + 18, 400);
+  roof(3.6, 2.8, BELT - 1, BELT + 14, leafMats);
+  roof(4.6, 3.6, BELT + 14, BELT + 30, [P.olive[1], P.olive[1], P.olive[2], P.olive[0]]);
+  roof(7, 5.6, BELT + 30, 400, [P.olive[0], P.olive[0], P.olive[1]]);
 }
 
 // Everything small that makes the field look lived in and fought over. All of it goes through the batcher K, so it costs a
@@ -251,8 +253,9 @@ export function ww2(options = []) {
     lines,
     viewHeight: (aspect) => (aspect < 1 ? 23 : 21),
     target: new THREE.Vector3(-10, 1, 0),
-    background: LOOK.bg,
-    fog: { color: LOOK.bg, near: 96, far: 132 },
+    // No fog. Nothing on the field is tinted by distance in any look or at any turn of the camera; the edges of the
+    // level are hidden by the forest alone, and what shows between far crowns is the dark of the wood.
+    background: P.olive[0],
     look: LOOK.grade,
   });
   const { scene, T, G, rng } = app;
@@ -723,7 +726,34 @@ export function ww2(options = []) {
     note: '',
   };
   app.state = S;
-  const say = caption(app, (out) => sol.headPos(out), { compact: true });
+  // the strip hangs under him, or above him when he is aiming down the screen, so it is never across his line of fire
+  // camera feel (camera-feel.js): reactions to fire, a one-way orbit as he gets up the field, and stillness otherwise
+  const FEELS = [['calm', 0.5], ['lively', 1], ['still', 0]];
+  let feelI = 0;
+  const feel = createCameraFeel({ strength: FEELS[0][1] });
+  S.feel = feel;
+  const feelButton = hud.button(`Camera: ${FEELS[0][0]}`, () => {
+    feelI = (feelI + 1) % FEELS.length;
+    feel.strength = FEELS[feelI][1];
+    feelButton.textContent = `Camera: ${FEELS[feelI][0]}`;
+  });
+  /** Trigger one camera effect by name, for the headless check: near, hit, recoil, burst, thump, dip. */
+  S.feelTest = (name) => {
+    if (name === 'near') nearMiss(1, { x: sol.x + 20, z: sol.z - 4 });
+    else if (name === 'hit') feel.kick({ right: 0.45, up: -0.3, roll: 0.035, yaw: -0.026, zoom: 0.02 });
+    else if (name === 'recoil') feel.kickAlong(app.camera, kickDir.set(-1, 0, 0), 0.07, { zoom: -0.004 });
+    else if (name === 'burst') for (let i = 0; i < 6; i++) feel.kick({ right: 0.05 * (i % 2 ? 1 : -1), up: 0.04, roll: 0.004 });
+    else if (name === 'thump') feel.kick({ up: -0.4, roll: 0.03, zoom: 0.03 });
+    else if (name === 'dip') feel.kick({ up: -0.16 });
+  };
+  const say = caption(app, (out) => sol.headPos(out), { compact: true, avoid: () => (S.aimShown ? app.toScreen(PL.aim.x, PL.aim.y, PL.aim.z) : null) });
+  // a squadmate's line: tagged with his name in his colour, and hung under him
+  const voice = (A) => ({ who: A.name, color: A.color, anchor: (out) => A.ch.headPos(out) });
+  /** For the headless check: one line from the player, then one from a squadmate. */
+  S.sayTest = () => {
+    say.say('Down. Breathe. Count the bursts.');
+    say.say('Coming up on your left.', voice(allies[0]));
+  };
   const hpMeter = hud.meter('health', 10);
   const meter = hud.meter('pinned', 10);
   const roundsTag = hud.tag('rounds 8');
@@ -852,9 +882,16 @@ export function ww2(options = []) {
   // the gun's beaten zone is the northern and middle part of the field; south of this line only the riflemen reach
   const LANE_Z = 0.6;
   const inLane = () => sol.z < LANE_Z;
-  const nearMiss = (weight = 1) => {
+  const kickDir = new THREE.Vector3();
+  const nearMiss = (weight = 1, from = null) => {
     S.nearMisses++;
     if (S.mode !== 'free') return;
+    // the camera is knocked the way the round was going, harder in the open and harder the more pinned he already is
+    if (from) kickDir.set(sol.x - from.x, 0, sol.z - from.z);
+    else kickDir.set(-1, 0, 0);
+    const k = (exposed() ? 1 : 0.5) * (0.6 + 0.8 * S.pinned) * weight;
+    const sign = rng() > 0.5 ? 1 : -1;
+    feel.kickAlong(app.camera, kickDir, 0.22 * k, { roll: 0.014 * k * sign, yaw: 0.012 * k * -sign });
     S.pinned += (exposed() ? 0.16 : 0.06) * weight;
     say.once('near', exposed() ? 'Close. Too close. Move.' : 'That one was looking for me.');
   };
@@ -867,7 +904,7 @@ export function ww2(options = []) {
     area: ENEMY_AREA,
     fx: fxApi,
     front: 1,
-    onNearMiss: () => nearMiss(1),
+    onNearMiss: (from) => nearMiss(1, from),
     onAlert: (seen) => say.once('alert', seen ? 'They have seen me.' : 'They heard that. They know roughly where.'),
     onEnemyHit: () => {
       if (S.playerShot) S.stats.hits++;
@@ -946,7 +983,7 @@ export function ww2(options = []) {
       e.ch.root.visible = true;
       e.pickSlot(true);
     }
-    say.say('More of them, coming up from the road.');
+    say.say('More of them, coming up from the road.', voice(allies[0]));
   });
   S.enemies = ff.enemies;
 
@@ -977,6 +1014,8 @@ export function ww2(options = []) {
       this.dead = true;
       gunnerCh.down();
       say.say('The gun has stopped. Now go and stand where it was.');
+      // one bigger thump for the moment the field changes
+      feel.kick({ up: -0.4, roll: 0.03, zoom: 0.03 });
       hud.hint('the gun is silent · take its position');
     },
   };
@@ -998,6 +1037,8 @@ export function ww2(options = []) {
       az = sol.z + Math.sin(a) * r;
     }
     mgDir.set(ax, groundY(ax, az) - 0.1, az).sub(mgFrom).normalize();
+    // in the gun's lane every round is felt a little, even behind cover
+    if (inLane() && S.mode === 'free') feel.kick({ right: rng.range(-0.05, 0.05), up: rng.range(-0.05, 0.05), roll: rng.range(-0.004, 0.004) });
     ff.fireBullet({ origin: mgFrom, dir: mgDir, team: 'enemy', dmg: 9, muzzle: mgFrom });
   };
   app.onTick((t, dt) => {
@@ -1055,8 +1096,9 @@ export function ww2(options = []) {
     sol.follow(world.findPath(sol, { x, z }, inBounds), onArrive);
   };
   const arrive = (slot) => {
-    // wherever he stops, he takes a knee
+    // wherever he stops, he takes a knee; the camera settles with him, a little more when he drops into a hole
     sol.stance = 'kneel';
+    feel.kick({ up: slot && slot.cover.ground ? -0.16 : -0.1 });
     if (S.mode === 'driven') S.mode = 'free';
     if (!slot) return;
     PL.inCover = true;
@@ -1222,6 +1264,9 @@ export function ww2(options = []) {
     dir.z += rng.range(-sp, sp);
     dir.normalize();
     muzzle.copy(origin).addScaledVector(dir, 0.95);
+    // recoil: a very small nudge against the shot
+    kickDir.copy(dir).multiplyScalar(-1);
+    feel.kickAlong(app.camera, kickDir, 0.07, { zoom: -0.004 });
     S.playerShot = true;
     ff.fireBullet({ origin, dir, team: 'player', dmg: RIFLE.dmg, muzzle, nearFree: PL.inCover ? 3 : 1.5 });
     S.playerShot = false;
@@ -1273,6 +1318,7 @@ export function ww2(options = []) {
       peek: { ok: false, ox: 0, oz: 0, h: 0, lift: 0 },
       aim: new THREE.Vector3(),
     };
+    A.color = css(allies.length ? P.olive[4] : P.sky[5]);
     slot.occupant = A;
     fighter(ch, { world, groundY, team: 'player', owner: A });
     ch.place(slot.pos.x, slot.pos.z);
@@ -1296,7 +1342,7 @@ export function ww2(options = []) {
       ch.stop();
       ch.lift = 0;
       ch.stance = 'duck';
-      say.say(`${A.name} is hit. He is down in cover and staying there.`);
+      say.say('I am hit. I am all right. Go on.', voice(A));
     };
     // a small marker over his head, so he can be found in a hole from any side
     A.marker = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.34, 4).rotateX(Math.PI), G(P.sky[5], 1.2));
@@ -1386,6 +1432,7 @@ export function ww2(options = []) {
         A.slot = next;
         next.occupant = A;
         A.state = 'move';
+        say.once('bound-' + A.name, A === allies[0] ? 'Coming up on your left.' : 'Moving. Do not wait for me.', voice(A));
         A.arrived = false;
         A.stuck = 0;
         ch.lift = 0;
@@ -1411,6 +1458,7 @@ export function ww2(options = []) {
           const aimC = { x: part.x, y: part.y, z: part.z };
           if (!findFirePos(world, A.slot, aimC, walkOK, A.peek, (x, h, z) => visiblePart(world, x, h, z, e.ch, part) !== null)) continue;
           A.target = e;
+          say.once('covering', 'Covering. Go when you like.', voice(A));
           A.state = 'fire';
           A.burst = 2 + Math.floor(rng() * 2);
           A.fireCd = 0.55;
@@ -1648,6 +1696,7 @@ export function ww2(options = []) {
     // the line of fire, from the muzzle to what the rifle is laid on
     const show = wants && firingUp && PL.reloadT <= 0;
     aimLine.visible = show && blink(t, 12);
+    S.aimShown = show;
     if (show) {
       fireOrigin(origin);
       dir.subVectors(PL.aim, origin);
@@ -1755,6 +1804,7 @@ export function ww2(options = []) {
     const secs = Math.max(0, Math.round(app.time - Math.max(0, S.stats.t0)));
     const up = allies.filter((A) => !A.down).length;
     say.say('Position taken. Radio, tell them the field is ours.');
+    if (!allies[0].down) say.say('Sending it now.', voice(allies[0]));
     hud.hint('position taken');
     hud.panel(`<b>Position taken</b><br>time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}<br>rounds fired ${S.stats.shots} · hits ${S.stats.hits}<br>times hit ${S.stats.taken} · restarts ${S.stats.restarts}<br>squad on their feet ${up} of ${allies.length}<br><button id="again" style="margin-top:10px;pointer-events:auto;font:inherit;font-weight:bold;padding:8px 14px;min-height:40px">Restart</button>`);
     document.getElementById('again')?.addEventListener('click', () => location.reload());
@@ -1806,6 +1856,8 @@ export function ww2(options = []) {
     PL.sinceHit = 0;
     S.pinned = Math.min(1, S.pinned + 0.18);
     S.stats.taken++;
+    // being hit is the strongest thing the camera does
+    feel.kick({ right: rng.range(-0.45, 0.45), up: -0.3, roll: (rng() > 0.5 ? 1 : -1) * 0.035, yaw: (rng() > 0.5 ? 1 : -1) * 0.026, zoom: 0.02 });
     note('hit', 0.8);
     if (PL.hp > 0) return;
     PL.hp = 0;
@@ -1903,6 +1955,8 @@ export function ww2(options = []) {
     document.body.appendChild(el);
     arrows.push(el);
   }
+  const DEAD = 0.9;
+  const wantNow = new THREE.Vector3();
   const applyCamera = (dt) => {
     const wantYaw = (CAM.step * Math.PI) / 4;
     CAM.yaw += (wantYaw - CAM.yaw) * Math.min(1, dt * 9);
@@ -1925,16 +1979,26 @@ export function ww2(options = []) {
       lz = ((near.ch.z - sol.z) / nearD) * lead;
     }
     // the view never centres far outside the walkable area, so the forest always fills the frame's edges
-    CAM.want.set(THREE.MathUtils.clamp(sol.x + lx, BOUNDS.x0 - 2, BOUNDS.x1 + 4), 1, THREE.MathUtils.clamp(sol.z + lz, BOUNDS.z0 - 2, BOUNDS.z1 + 2));
+    wantNow.set(THREE.MathUtils.clamp(sol.x + lx, BOUNDS.x0 - 2, BOUNDS.x1 + 4), 1, THREE.MathUtils.clamp(sol.z + lz, BOUNDS.z0 - 2, BOUNDS.z1 + 2));
+    // a dead band: the view is not dragged about by every shuffle of a rifleman. It re-aims only when the point it
+    // should look at has moved more than DEAD metres, and then it eases there and stops exactly.
+    if (wantNow.distanceTo(CAM.want) > DEAD) CAM.want.copy(wantNow);
     CAM.target.lerp(CAM.want, 1 - Math.exp(-dt * 3));
+    if (CAM.target.distanceTo(CAM.want) < 0.01) CAM.target.copy(CAM.want);
     offset.copy(baseOffset).applyAxisAngle(UP, CAM.yaw);
-    camera.position.copy(CAM.target).add(offset);
-    camera.lookAt(CAM.target);
-    if (camera.zoom !== CAM.zoom) {
-      camera.zoom = CAM.zoom;
-      camera.updateProjectionMatrix();
-    }
-    camera.updateMatrixWorld();
+    // the feel layer: one-way orbit keyed to the furthest he has got, a lean toward where he is firing, and the springs
+    feel.setProgress((sol.x - BOUNDS.x0) / (BOUNDS.x1 - BOUNDS.x0));
+    const firing = PL.fireHeld && PL.hasAim && S.mode === 'free';
+    if (firing) {
+      const ax = PL.aim.x - sol.x;
+      const az = PL.aim.z - sol.z;
+      const al = Math.hypot(ax, az) || 1;
+      feel.setLead((ax / al) * 2.4, (az / al) * 2.4);
+    } else feel.setLead(0, 0);
+    feel.update(dt);
+    feel.apply(camera, CAM.target, offset, CAM.zoom);
+    // true when nothing at all is moving the camera this frame
+    CAM.still = feel.still && CAM.yaw === wantYaw && CAM.target.equals(CAM.want);
     // edge arrows
     const list = S.mode === 'won' ? [] : targets();
     const mx = 26;
@@ -1963,6 +2027,7 @@ export function ww2(options = []) {
   };
   app.onTick((t, dt) => applyCamera(dt));
   applyCamera(1);
+  CAM.want.copy(wantNow);
   CAM.target.copy(CAM.want);
   applyCamera(0);
   return app;

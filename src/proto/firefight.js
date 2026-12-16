@@ -295,7 +295,7 @@ export function fighterTick(ch, dt) {
  *   walkable   (x, z) -> may an enemy stand here
  *   area       { x0, x1, z0, z1 } enemies stay inside
  *   fx         { tracer(from, to, team, hit), muzzle(point, team) }
- *   onNearMiss ()            an enemy round passed close to the player
+ *   onNearMiss (origin)      an enemy round passed close to the player; origin is where it was fired from
  *   onEnemyHit (enemy, head) / onEnemyDown(enemy)
  *   front      +1 if enemies hold a line on the +x side of the player (they never take a slot beside or behind him)
  * Returns { enemies, intel, director, addEnemy(ch, slot, role), fireBullet(o), update(t, dt), alert }.
@@ -337,7 +337,7 @@ export function createFirefight(opts) {
         }
       }
     } else if (!hitChar && !player.dead && segDist(player.chest(vc), o.origin, end) < 1.3) {
-      opts.onNearMiss?.();
+      opts.onNearMiss?.(o.origin);
     }
     return hit;
   };

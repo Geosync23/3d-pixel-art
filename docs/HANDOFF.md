@@ -12,8 +12,9 @@ Read this file, then `README.md` (the rendering look and its art rules), then sk
 
 A browser tech demo: a rain-soaked street in a near-future city, rendered in real 3D with three.js and presented as pixel art.
 
-- You walk a man in a trench coat along the street (tap a spot, or press and hold).
-- His thoughts type out in speech bubbles: a short story opening. Two openings exist; both are placeholders.
+- It is now the playable introduction to a narrative adventure, **"Proof of Life"** (section 16, and `docs/STORY.md`
+  for the whole script). You walk Ines Vale along the street, tap marked things to examine them and people to talk to them,
+  and go into two interiors. It runs about fifteen minutes and ends on a title card.
 - The street has traffic with headlights, a city bus you can see into, an elevated train, pedestrians, and a row of shops and
   row houses whose interiors are modelled.
 - A generated noir-synth score plays over a recorded rain bed.
@@ -81,18 +82,28 @@ npm run build    # writes build/index.html
 ## 4. File map
 
 ```
-index.html            page shell: canvas, corner buttons, speech-bubble markup and all CSS
+index.html            page shell: canvas, corner buttons, objective bar, speech bubble, fade and title card markup, all CSS
 src/
-  city.js             THE DEMO. Scene, shops, traffic, people, hero, camera, looks, story, sound wiring. ~380 very long lines.
+  city.js             the street: scene, shops, traffic, people, looks, sound wiring, frame loop. Very long lines.
+  adventure.js        the playable layer: zones, walking and routing, hotspots and markers, input, camera, cuts between zones
+  engine/story.js     the story runner (beats, flags, lines, speech bubble, objective, title card). Knows no story.
+  engine/lightpaint.js  "light as geometry": painted surfaces, additive light patches, shafts, flicker rigs
+  engine/build.js     batcher(parent, origin): merged-box builder (B, Bg, flush) for new modules
+  story/proof-of-life.js  ALL the story data: speakers, hotspots, beats, every line of text
+  world/layout.js     shared coordinates of the diner, the passage, the doors and the two interiors
+  world/blocks.js     street additions: the corner diner, Larkin Passage, the Records door, the Kestrel notice
+  world/interiors.js  room 9 of the hotel and the Records Office (stairwell and office)
   pixel-look.js       the rendering look: post-process pipeline, palettes, toon/glow materials, iso camera, beam, rain streaks
   actors/detectives.js  the two playable characters and their walks (knows nothing about the street)
   model-kit.js        modelling helpers: lathed posable human, rounded boxes, canvas textures (plus unused soldier-game parts)
   noir-audio.js       generated music (Web Audio, no samples)
-  rain-audio.js       recorded-rain player with cross-fade looping
+  rain-audio.js       recorded-rain player with cross-fade looping and an indoor (muffled) setting
   audio/rain.mp3      the rain recording (CC0)
   audio/CREDITS.md    source and licence of the recording
-tools/shot.js         headless smoke check and screenshots
+  proto/              the genre prototypes (separate page, see docs/PROTOTYPES.md)
+tools/shot.js         headless smoke check; --tour plays the whole chapter; --walk plays it by real clicks
 docs/HANDOFF.md       this file
+docs/STORY.md         the story: premise, twists, people, order of play, the full script (generated from the data)
 docs/NEXT_PROMPT.md   brief for the next phase
 build/index.html      last build, committed
 README.md             the look kit: API, how the pipeline works, art rules
@@ -101,7 +112,7 @@ CLAUDE.md             short standing notes for AI agents working here
 
 ### Code style you will meet
 
-`city.js` is written dense: many statements per line, short helper names, long lines. That was a deliberate trade for speed while
+The modules added for the introduction are written one statement per line with comments. `city.js` is still written dense: many statements per line, short helper names, long lines. That was a deliberate trade for speed while
 exploring a look. It is the single biggest obstacle to further work. Section 13 recommends splitting it before building much more.
 
 Three real bugs came from that style, all the same mistake (the third hid the parked police cruiser until it was found in the next session): **a `//` comment added in the middle of a multi-statement line silently
@@ -138,10 +149,14 @@ Units are roughly metres. A person is about 1.8 tall.
 
 Street-level tenants, left to right (x of the building centre): grocery (-89), pawn + bar (-77), three row houses (-65),
 laundry + row house (-53), two row houses + bar (-41), market (-28.5), row house + **hotel** (-16), **noodle bar** (-4.5, with a
-street stall in front), **arcade** (6.5), clinic + pawn (18), tattoo + laundry (30.5), three row houses (43), bar + tattoo (55),
-three row houses (67), arcade (79), clinic + row house (91). The hero starts at x = 0.5 on the near pavement.
+street stall in front), **arcade** (6.5), clinic + pawn (18), tattoo + laundry (30.5), three row houses (43, the **Records Office street door** is at x = 37), **Larkin Passage** (an
+alley, x = 48.5 to 61.5, where a tower used to stand), the **corner diner "Brandt's"** (x = 61.5 to 72.5), arcade (79), clinic + row house (91). The hero starts at x = 0.5 on the near pavement.
 
-There is exactly one hotel, on purpose: a story line refers to "the hotel across the street" and "the clerk behind the desk".
+There is exactly one hotel, on purpose: the story sends you to room 9 of it. Its street door is at x = -11.75.
+
+The two interiors are in the same scene, far away on +z where the street camera never looks: room 9 at (0, 0, 400) and the
+Records Office at (60, 0, 400). `src/world/layout.js` holds these coordinates. Going through a door is a cut (a stepped fade),
+not a walk.
 
 ---
 
@@ -243,26 +258,64 @@ listed bay kinds. Kinds: `grocery`, `hotel`, `bar`, `noodle`, `arcade`, `clinic`
   (0..1); `phase` advances with distance walked, so the feet do not slide.
 - Collision is a list of axis-aligned boxes (`solid`) plus street bounds. He slides along obstacles. **There is no pathfinding.**
 - He steps up and down kerbs by height lookup: pavement (y = 0.25) if `z < -3.6` or `z > 4.6`, else road.
-- **He cannot enter buildings.** Shop interiors are scenery only; the collision bound stops him at z = -7.1.
+- Walking, routing, kerb height and collision now live in `src/adventure.js` (`heroTick`, `route`, `blocked`), not in `city.js`.
+  See "The playable layer" below.
 
-### Input and camera
+### The playable layer (`src/adventure.js`)
 
-- Left button or one finger is the hero's: tap sets `goal`; while held, `goal` is recomputed every frame from the pointer, so he
-  keeps walking as the camera follows.
-- OrbitControls is reconfigured so right-drag or two fingers rotate, wheel or pinch zooms, and panning is off.
-- The camera follows the hero by moving target and position together.
-- **The sweep**: `orbit(t)` rotates the camera about the target from azimuth `AZ0 = -1.2` to `AZ1 = +1.2` radians, eased, over
-  80% of the first story's duration (`STORY_END`), then stops. It is applied as a per-frame delta, so manual rotation adds to it.
-  It runs once; replaying a story does not rerun it.
+`createAdventure(ctx)` is given the scene, camera, controls, hero and story by `city.js` and owns everything about playing.
 
-### Story bubbles (`STORIES`, `storyTick`, `#say` in `index.html`)
+- **Zones.** `ZONES` has three: `street`, `room9`, `records`. A zone is a walkable area made of rectangles (`rects`), a list
+  of `solids`, a `groundAt(x, z)` height function (kerbs, the diner floor, the stairs), a camera setting
+  (`cam {az, azMin, azMax, zoom, lift}`), a `spawn` per entrance, and `indoor`.
+- **Rooms and doorways.** There is still no general pathfinding. Instead a zone may list `rooms`: `{inside(x, z), path}`. When
+  the goal is inside a room and she is not, `route()` walks the room's `path` (through its doorway) first. The diner, the
+  passage, the stair landing and the hall behind the stairs are rooms. Add a room rather than hoping a straight line works.
+- **Hotspots.** Things you can tap come from the story data (`HOTSPOTS`): `{id, zone, at, stand, r, if, not}`. Each shows a
+  floating gem marker (unlit, with a small additive halo, sized so it stays the same on screen at any zoom). Tapping one walks
+  her to `stand` and then calls `story.trigger(id)`. If a line is still playing, the examine is queued (`pending`).
+- **Input.** A tap while a line is typing finishes it; a tap on a finished line advances. Otherwise a tap on a marker examines,
+  and a tap on the ground walks. Press and hold still walks continuously. Right-drag or two fingers rotate within the zone's
+  `azMin..azMax`; wheel or pinch zooms.
+- **Camera.** Follows her, eased. `hint(H)` in a zone may move the target or zoom for a place (the diner pulls in and looks
+  through the glass). The opening is a slow settle from azimuth -0.95 to -0.35; the old story-length sweep is gone.
+- **Cuts.** `goZone(name, key)` fades to black in steps, moves her to the zone's spawn, calls `ctx.onZone` (which in `city.js`
+  hides street rain, freezes the shadow map, muffles the sound) and `relight()`, then fades back.
+- **Sitting.** `sit(on)` puts her in the diner's window booth with a seated pose; any walk order stands her up.
+- Testing hooks on `window.__city.adv`: `teleport`, `examineNow`, `screenOf`, `setCamera`, `goZone(name, key, true)`.
 
-- `STORIES[0]` is the train story (plays first), `STORIES[1]` the envelope story. The corner button switches and replays.
-- Lines type at 30 characters a second and hold for `2.0 + 0.04 × length` seconds.
-- The bubble is an HTML element positioned each frame by projecting the hero's head to the screen. The untyped remainder of the
-  line is rendered invisibly so the bubble does not resize as it types.
-- Timing is by wall-clock only. Nothing is tied to where he is or what he does. For a real introduction this needs to become a
-  trigger-driven sequence (section 13).
+### The story runner (`src/engine/story.js`) and the story data (`src/story/proof-of-life.js`)
+
+- The runner knows no story. `createStory(data, host)` takes `{SPEAKERS, HOTSPOTS, BEATS, TITLE}`.
+- A **beat** is `{id, zone, start | tap | area | auto, if, not, once, run}`. `start` plays on entering the zone, `tap` when a
+  hotspot of that id is examined, `area` when she walks into a rectangle, `auto` as soon as its flags allow. `if` / `not` are
+  flag names. `run` is a list of actions: `say(who, text)`, `flag`, `goal` (the objective line), `clock` (the time shown),
+  `zone` (a cut), `sit`, `wait`, `card` (the title card).
+- Lines type at 38 characters a second and move on by themselves after 2.6 s plus 0.06 s a character, or at a tap.
+- The bubble is the HTML element `#say`, placed each frame over whoever is speaking (`SPEAKERS[who].at` is a world anchor for
+  people who are not the hero; `note` is styled as paper, `voice` has no body). `#obj` shows the clock and the objective.
+- **To add something to examine:** add a hotspot and a `tap` beat with the same id to `proof-of-life.js`. Nothing else.
+  Then edit the script section of `docs/STORY.md` to match (it was generated once from the data; the generator is not in the repository).
+- `docs/STORY.md` has the premise, both twists, the people, the order of play, the flags and the full script.
+
+### Interior lighting: light as geometry (`src/engine/lightpaint.js`)
+
+The interiors use **no point lights**. The owner asked for a new approach to interior lighting; this is it.
+
+- Walls and floors are **painted**: `painted(w, h, draw)` makes an unlit plane from a canvas drawing (wallpaper, boards,
+  stains, a baked dark gradient toward the corners). Unlit, so the palette pass sees the paint exactly.
+- Light that falls into the room is **geometry**: `patch()` is an additive quad laid on a surface, shaped by a mask
+  (`paneMask` draws a window's panes and bars, sheared like a real projection). `shaft()` is the beam in the air,
+  `shadow()` a multiply quad under furniture.
+- `createRig()` groups patches into named channels. Room 9's `sign` channel is the hotel's neon outside the window:
+  `neonOn(t, rate)` flickers it, and now and then it drops out for seconds, the pink patches vanish and the room falls
+  back to cold blue. The office has a `street` channel (blind stripes) and a `kestrel` channel (the tower's sign).
+- People and furniture are still toon-lit, by one shared `DirectionalLight` (`key` in `city.js`, intensity 0 on the
+  street). Each interior returns a `light` description (sky, ground, key colour, direction) and a `level` that follows the
+  flicker, so the hero dims and blushes with the sign. `relight()` in `adventure.js` applies it on entering a zone.
+- All light quads are on `LIGHT_LAYER` (1). `city.js` disables that layer while the outline (normals) pass renders, in
+  `scene.onBeforeRender`, otherwise every patch would get an ink outline. Put any new additive quad on that layer.
+- The diner is the exception: it is on the street, seen from outside, and has one real warm point light.
 
 ### Sound (`noir-audio.js`, `rain-audio.js`, wiring in `city.js`)
 
@@ -275,12 +328,19 @@ listed bay kinds. Kinds: `grocery`, `hotel`, `bar`, `noodle`, `arcade`, `clinic`
   count. `wake()` is attached to several event types and retries on every gesture until both music and rain report `running`.
   It ignores taps on the corner buttons, because relabelling a button mid-click shifts the row and the click is lost.
   The **Sound** button reads "on" only when audio is really playing.
+- **Indoors** the music drops (`audio.setIndoor`) and the rain is muffled (`rainSnd.setIndoor`): a 650 Hz low-pass on the
+  recording when a Web Audio context is already running, otherwise just quieter. The music was also thinned for the
+  dialogue: `createNoirAudio({horn: 0.3, pluck: 0.55, level: 0.6})`. None of this has been listened to.
 
 ---
 
 ## 8. Performance budget
 
-Measured on the last build: about **3,190 meshes** and **47 active point lights**. The **Stats** corner button shows the live
+Measured on the latest build (headless): about **3,460 meshes** and **49 point lights** on the street (the diner added one),
+plus one directional `key` light used only indoors. Street: about 5,800 draw calls and 1.0 million triangles a frame.
+Room 9: about 230 draw calls, 24,000 triangles. Records Office: about 210 draw calls, 29,000 triangles. The interiors are
+cheap to draw, but the street's point lights still sit in every lit shader while indoors (their loop cost stays).
+Figures before the introduction: about **3,190 meshes** and **47 active point lights**. The **Stats** corner button shows the live
 numbers: on the start view it reports roughly **5,300 draw calls and 0.9 million triangles a frame**. That is every mesh drawn
 more than once (the colour pass, the normal pass the outlines need, and the shadow map), with nothing culled by distance.
 It is a lot for a phone and is the first thing to cut if the frame rate there is poor.
@@ -307,10 +367,15 @@ look at screenshots.
 
 ```bash
 npm run build
-node tools/shot.js            # writes shots/*.png, prints page errors, mesh and light counts
+node tools/shot.js            # smoke check: writes shots/*.png, prints page errors, mesh and light counts
+node tools/shot.js out --tour # plays the whole chapter by triggering every beat, wide and phone, a shot per step (slow)
+node tools/shot.js out --walk # plays key stretches by real clicks on markers: diner booth, passage, stairs (slow)
 ```
 
-`window.__city` lets a script move the hero (`__city.H.x = 40`), switch looks (`__city.setLook(__city.LOOKS[1])`) and inspect the
+`--tour` proves the story data runs to the title card and gives a picture of every location. It teleports, so it does not
+prove the walking. `--walk` does, for the routes it covers.
+
+`window.__city` lets a script move the hero (`__city.adv.teleport(x, z)`), read the story (`__city.story.flags`), switch looks (`__city.setLook(__city.LOOKS[1])`) and inspect the
 scene. Headless software rendering runs at a few frames a second, so timed things play slowly there.
 
 `docs/reference/` holds screenshots of the build as handed over (the three looks, a mid-street view, a phone-sized view). Compare
@@ -356,10 +421,10 @@ requests. Many rain recordings on Commons are CC BY-SA, not public domain: check
 ## 12. Known issues and rough edges
 
 1. `city.js` is one 380-line file of very long lines. Hard to read, easy to break (see the comment hazard in section 4).
-2. The hero cannot go indoors; interiors have no floor collision, no doors that open, no camera handling for being inside.
-3. No pathfinding. Tapping behind an obstacle makes him slide or stop.
-4. The story is two placeholder monologues on a timer. No triggers, no choices, no state.
-5. The camera sweep is hard-wired to the first story's length and runs once.
+2. (Changed.) She can enter the diner, the passage and two interiors. The other shops are still scenery only.
+3. No general pathfinding. Doorways are handled by `rooms` in `adventure.js`; elsewhere tapping behind an obstacle makes her slide or stop.
+4. (Fixed.) The story is trigger-driven with flags (section 16). There are no dialogue choices yet.
+5. (Fixed.) The sweep is replaced by a short opening settle.
 6. The `neon (original)` look is an approximation of the first version, not a restoration of it.
 7. Lamps and signs in the outer blocks do not light people, only the ground (faked light).
 8. Pedestrians are unaware of the hero, the cars and each other. They can walk through him.
@@ -368,7 +433,16 @@ requests. Many rain recordings on Commons are CC BY-SA, not public domain: check
     the scene is built and restored before the frame loop. The city is identical on every load. Change `SEED` for a different city.
 11. `model-kit.js` contains unused code from the other project (`rifle`, combat stances, a second `beam`).
 12. The old flying cars are commented out, not deleted (`flyer` in the street-furniture section).
-13. No `main` branch; no licence file; no CI.
+13. No licence file; no CI.
+14. The elevated rail and its trains hide the back of Larkin Passage from the camera. The passage's content was pulled
+    forward and walking is limited to z >= -17.6 (`LANE.walkZ0`). It reads as a shallow alley, not a deep one.
+15. Painted surfaces (interior walls and floors, the diner floor and sign) are drawn in fixed colours. They pass through the
+    palette like everything else but were only looked at in the default look.
+16. Pedestrians walk through the diner's street door area and through her, as before.
+17. The chapter has no save, and no way back to a line you tapped past. "Play again" on the title card reloads the page.
+18. Kerb hops: she hops only when the ground jumps by 0.2 or more. The stairs in the Records Office are climbed by height
+    lookup with no stair-climbing animation.
+19. `CLAUDE.md` still says the story text is placeholder. It is not any more.
 
 ---
 
@@ -463,3 +537,36 @@ laundry, and finds that the one death certificate delivered overnight names the 
 Genre-neutral parts (character controller, camera, story runner, sound start) move out of `city.js` as each step touches them.
 `main` now exists (created from the handover commit). Genre prototypes are being built separately under `src/proto/`
 (see `docs/PROTOTYPES.md` once present); they do not touch the city demo.
+
+
+---
+
+## 16. The introduction: "Proof of Life"
+
+The "First light" plan in section 15 was superseded at the owner's request by a full playable introduction. The story is
+written in `src/story/proof-of-life.js` and documented in `docs/STORY.md`. In short: Ines Vale works the night desk at the
+city Records Office. A proof-of-life form for Odile Brandt, aged 104, leaseholder of Larkin Row, is due at 6:00. If she is
+certified alive the street's lease renews; if not, Kestrel Holdings takes the land. It is not a murder mystery. Nobody is
+killed. The street has been keeping a dead woman alive on paper for 31 years, and the last eleven forms were signed by
+Ines's own predecessor. It ends on a knock at the office door.
+
+Order of play:
+
+1. **Street** (4:40). Opening lines, the Kestrel notice on the near pavement, the bus-shelter regular, the noodle stall.
+2. **The corner diner, Brandt's.** Seen from the street through tall glazing; the camera never goes in. Pilar at the
+   counter, the GROUND RENT jar, the photographs, the jukebox. Sit in the window booth; Mr. Hale of Kestrel is at the
+   next table.
+3. **Larkin Passage.** The tailor's window, the stalls, the bins, the bench under the tree.
+4. **Hotel, room 9** (cut). The room that is paid for and kept. The hotel's neon sign is outside the window, mirrored,
+   pouring pink into the room and failing now and then. Pills, cards, 31 framed rent receipts and one empty nail.
+   First twist.
+5. **Records Office** (cut): stairwell with mailboxes, sixteen steps, the office. Card cabinets, the file, the tube
+   terminal, the desk, the blinds. Second twist, then the knock and the title card.
+
+What was built for it: the diner block and passage replace two towers and their signs (x = 48.5 to 72.5); a street door
+for the Records Office; a Kestrel notice; the two interiors; the playable layer; the story runner; the light-as-geometry
+kit; indoor sound.
+
+How it was checked, and what was not: section 9. Every location was looked at in still screenshots at 1400x800 and
+420x860. Walking by real clicks was checked for the diner booth, the passage and the office stairs. **Motion, sound and
+frame rate on a phone have not been judged by anyone.**

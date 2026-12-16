@@ -584,6 +584,32 @@ export function caption(app, anchor, opts = {}) {
   // speaker's feet instead of a paper bubble above his head, so it never covers what he is looking at or shooting at.
   const compact = !!opts.compact;
   el.classList.toggle('compact', compact);
+  // The compact strip, punctuated: bolder text with a dark edge, a firm outline, a bar in the speaker's colour down the
+  // left side, the speaker's name when it is not the player, and a quick stepped pop when a new line starts.
+  // Options for it: avoid() -> a screen point { x, y } the strip must not sit toward (the end of an aim line): when that
+  // point is below the speaker on screen, the strip goes above his head instead.
+  let who = null;
+  if (compact) {
+    if (!document.getElementById('sayPunch')) {
+      const css = document.createElement('style');
+      css.id = 'sayPunch';
+      css.textContent = `
+        #say.compact { text-align: left; font-weight: 700; letter-spacing: .02em; padding: 4px 9px 3px 8px; color: #fbf7ea; background: rgba(8, 10, 14, .8);
+          border: 1px solid rgba(251, 247, 234, .7); border-left: 4px solid var(--say-c, var(--a1)); border-radius: 2px;
+          box-shadow: 0 0 0 1px rgba(0, 0, 0, .75); text-shadow: 0 1px 0 #000; transition: opacity .08s steps(2); }
+        #say.compact.on { opacity: 1; }
+        #say.compact.pop { animation: sayPop .16s steps(3) 1; }
+        #say.compact #sayWho { color: var(--say-c, var(--a1)); text-transform: uppercase; letter-spacing: .1em; font-size: .86em; margin-right: 6px; }
+        @keyframes sayPop { 0% { scale: .82; } 50% { scale: 1.07; } 100% { scale: 1; } }`;
+      document.head.appendChild(css);
+    }
+    who = document.getElementById('sayWho');
+    if (!who) {
+      who = document.createElement('span');
+      who.id = 'sayWho';
+      el.insertBefore(who, el.firstChild);
+    }
+  }
   const a = $('sayA');
   const b = $('sayB');
   const queue = [];
@@ -594,18 +620,22 @@ export function caption(app, anchor, opts = {}) {
   const cap = { said, log: [] };
   // every line said so far, for the debug handle
   app.captionLog = cap.log;
-  /** Say a line now (queued behind the current one). */
-  cap.say = (text) => {
-    queue.push(text);
-    cap.log.push(text);
+  /**
+   * Say a line now (queued behind the current one). by, optional: { who: 'NAME', color: css colour, anchor(out) } for a
+   * line spoken by someone other than the default speaker: the strip is tagged with the name and hangs under that speaker.
+   */
+  cap.say = (text, by = null) => {
+    queue.push({ text, by });
+    cap.log.push(by && by.who ? `${by.who}: ${text}` : text);
   };
   /** Say a line the first time this key is triggered. Returns true if it was queued. */
-  cap.once = (key, text) => {
+  cap.once = (key, text, by = null) => {
     if (said.has(key)) return false;
     said.add(key);
-    cap.say(text);
+    cap.say(text, by);
     return true;
   };
+  let speaker = null;
   // typed at 34 characters a second, held for 1.8 s plus reading time; wall-clock, so pausing the simulation does not freeze it
   let clock = 0;
   let lastNow = performance.now();
@@ -614,9 +644,21 @@ export function caption(app, anchor, opts = {}) {
     clock += Math.min(0.25, (now - lastNow) / 1000);
     lastNow = now;
     if (!line && queue.length) {
-      line = queue.shift();
+      const next = queue.shift();
+      line = next.text;
+      speaker = next.by;
       started = clock;
       el.classList.add('on');
+      if (compact) {
+        who.textContent = speaker && speaker.who ? speaker.who : '';
+        who.style.display = speaker && speaker.who ? '' : 'none';
+        if (speaker && speaker.color) el.style.setProperty('--say-c', speaker.color);
+        else el.style.removeProperty('--say-c');
+        // restart the pop
+        el.classList.remove('pop');
+        void el.offsetWidth;
+        el.classList.add('pop');
+      }
     }
     if (line) {
       const age = clock - started;
@@ -628,14 +670,18 @@ export function caption(app, anchor, opts = {}) {
         if (!queue.length) el.classList.remove('on');
       }
     }
-    anchor(pos);
+    if (speaker && speaker.anchor) speaker.anchor(pos);
+    else anchor(pos);
     const s = app.toScreen(pos.x, pos.y + 0.5, pos.z);
     const w = el.offsetWidth;
     const bx = THREE.MathUtils.clamp(s.x + w * 0.18, w / 2 + 10, innerWidth - w / 2 - 12);
     if (compact) {
       const f = app.toScreen(pos.x, pos.y - (opts.drop ?? 1.9), pos.z);
       const cx = THREE.MathUtils.clamp(f.x, w / 2 + 8, innerWidth - w / 2 - 8);
-      const cy = Math.min(innerHeight - el.offsetHeight - 120, f.y + 12);
+      let cy = Math.min(innerHeight - el.offsetHeight - 120, f.y + 12);
+      // never across the line of fire: if he is aiming down the screen, the strip goes above him
+      const keepOff = !speaker && opts.avoid ? opts.avoid() : null;
+      if (keepOff && keepOff.y > s.y) cy = Math.max(64, app.toScreen(pos.x, pos.y + (opts.rise ?? 2.2), pos.z).y - el.offsetHeight - 8);
       el.style.transform = `translate(${Math.round(cx - w / 2)}px, ${Math.round(cy)}px)`;
       return;
     }
