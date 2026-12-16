@@ -311,22 +311,23 @@ const DRIVERS = {
     await clickAction();
     await step(1.4);
     await shot('field-click');
-    const go = async (px, pz, x, z, seconds) => { await ev(([px, pz, x, z]) => { const r = window.__proto.state.men.reece; r.place(px, pz); r.goTo(x, z); }, [px, pz, x, z]); await step(seconds); };
-    await go(17, -10, 20.4, -12.4, 4);
+    // wherever the landing put each man (they stand further off if he was seen coming down), start a few metres short and walk in
+    const goNear = (id, seconds) => ev(([id, seconds]) => { const a = window.__proto; const m = a.state.men[id]; const r = a.state.men.reece; const dx = m.x > 0 ? -1 : 1; r.place(m.x + dx * 5, m.z + 1); r.goTo(m.x + dx * 1.6, m.z + 0.3); a.step(seconds); }, [id, seconds]);
+    await goNear('lofty', 5);
     await shot('field-lofty');
     await skip();
-    await go(-28, 11, -31.6, 12, 4);
+    await goNear('joe', 5);
     await shot('field-joe-hung');
     await skip();
     await clickAction();
     await step(1);
     await skip();
-    await go(-8, 8, -3.8, 10.8, 5);
+    await goNear('taff', 5);
     await shot('field-taff');
     await skip();
     await step(0.3);
     await skip();
-    await go(25, 0.5, 30.6, 0.6, 6);
+    await goNear('pryce', 6);
     await shot('field-pryce');
     await step(1);
     await skip();

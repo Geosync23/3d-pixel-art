@@ -62,7 +62,7 @@ export const HOTSPOTS = [
   inRoom('window9', 1.2, 2.2, -3.4, 1.2, -2.6),
   inRoom('leave9', 4.0, 1.8, 2.6, 3.6, 2.6),
   // ---- the stairs and the office ----
-  inRec('mail', -4.8, 1.7, 1.7, -5.5, 1.7),
+  inRec('mail', -4.8, 2.0, 1.6, -5.5, 1.3),
   inRec('leaveRec', -9.3, 2.3, -1.4, -9.3, -0.8),
   inRec('tube', -3.4, UP + 2.0, -3.2, -3.4, -2.4),
   inRec('plant', -1.0, UP + 1.7, -2.9, -1.0, -2.3),

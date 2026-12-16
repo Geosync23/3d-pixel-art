@@ -782,7 +782,7 @@ export function buildRecords(W) {
     at(-1.3, -0.7, R.z0, R.z0 + 0.65),                           // plant
     at(-4.0, -3.2, 1.9, 2.5),                                    // file boxes
     at(-2.7, -2.1, 1.6, 2.3),                                    // visitor's chair
-    at(-7.5, -6.2, 1.9, 2.4),                                    // bicycle
+    at(-7.5, -6.2, 2.05, 2.4),                                   // bicycle
   ];
   return {
     group: g, tick, solids,

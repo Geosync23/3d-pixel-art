@@ -97,7 +97,7 @@ export function createAdventure(ctx) {
       }, {
         // the hall beside the stairs: entered from the landing, never across the foot of the stairs
         inside: (x, z) => z - RC.z > 0.6 && x - RC.x > ST.x0 - 0.05 && x - RC.x < ST.x1 - 0.2,
-        path: [[RC.x - 9.3, RC.z + 1.65]],
+        path: [[RC.x - 9.3, RC.z + 1.3]],
       }],
       planes: [RC.UP, 0],
       cam: { az: -0.5, azMin: -0.85, azMax: -0.15, zoom: 1.55, lift: 2.0 },
