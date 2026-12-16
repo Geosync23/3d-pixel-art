@@ -393,7 +393,33 @@ Useful context for taste. These are observations from the working sessions, reco
 - Removed the flying cars "for now": liked how they looked, but they did not feel future enough. Street cars stay.
 - Wanted cars with strong headlight cones on the wet road, spray, wipers, and a bus with a modelled interior and passengers.
 
-Direction for the next phase, as stated by the owner: move a little **away from noir**; **redesign the character**; build a more
-complete **introduction chapter** in which he walks all the way into **his office, modelled**, with the story continuing there;
-treat the current story text as placeholder; later, build the city **upward** and out by a few blocks. Details in
-`docs/NEXT_PROMPT.md`.
+### Direction for the next phase, as stated by the owner
+
+The owner thinks the engine is strong and wants to **try it in several genres before committing to one**. The next phase is a
+set of small prototypes, compared side by side:
+
+1. **World War II, narrative-heavy, with cover mechanics**: "foxhole gameplay", and it tells a story.
+2. **Tactical entry strategy**, isometric.
+3. **Detective**: the direction of the current demo. Go to crime scenes and poke around; a story; maybe a small open world.
+   Wanted a little less noir than the demo is now, with the main character redesigned.
+4. **Possibly something else.**
+
+All stay isometric and keep the pixel-art look.
+
+Said earlier in the same conversation, and still the target for the detective prototype: a more complete **introduction
+chapter** in which he walks all the way into **his office, fully modelled**, with the story continuing there; the current story
+text is placeholder; later the city grows **upward**, then outward by a few blocks.
+
+What this means for the code:
+
+- Today only `pixel-look.js` is genre-neutral. The character rig, movement, input, camera follow, story bubbles and sound start
+  logic are all inside `city.js` and wired to the street. Several prototypes on one base means lifting those out first
+  (see section 13).
+- `model-kit.js` already has what a soldier needs (`human()` with `combat`, `kneel`, `run`, `hero`, `reel` stances, two-handed
+  weapon IK, `rifle()`), left over from the tactical game this kit was cut from. That is a head start for genres 1 and 2.
+- Each genre needs its own palette, built from ramps as `README.md` describes. Daylight and mud are untested ground: every
+  palette and look so far is a neon city at night.
+- The demo's ground is flat with two kerb heights. Foxholes and trenches need terrain the character can be *below*, and a
+  camera that still reads him there.
+
+The brief is in `docs/NEXT_PROMPT.md`.
