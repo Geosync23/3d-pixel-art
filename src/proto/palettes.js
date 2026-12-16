@@ -133,3 +133,25 @@ export function flat(ramps) {
   if (all.length > 32) throw new Error('palette has ' + all.length + ' colours; the look holds 32');
   return all;
 }
+
+// ---- drop: a night parachute drop. Cabin lit red then green, night blues outside, a dark pasture ----
+// The cabin's surfaces are plain olive and steel under one coloured lamp, so the red and green ramps are what the lit cabin
+// snaps to: they are the "red-lit" and "green-lit" versions of the same materials.
+export const DROP = {
+  // night sky, steel, water, moonlit edges (7)
+  night: [0x05070c, 0x0c1018, 0x161d2a, 0x24304a, 0x3a4c6a, 0x60789a, 0xa0b8d0],
+  // olive: uniforms, aircraft paint, grass and hedge at night (5)
+  olive: [0x0c120e, 0x17201a, 0x243226, 0x364a34, 0x506848],
+  // anything under the red jump lamp (5)
+  red: [0x1c0606, 0x3c0c0a, 0x6c1610, 0xa82818, 0xf04a2a],
+  // the same things under the green lamp (5)
+  green: [0x06180c, 0x0c3016, 0x165424, 0x24883a, 0x4ce070],
+  // earth, canvas, webbing, timber (4)
+  mud: [0x1a1510, 0x30281c, 0x4c4030, 0x74644a],
+  // flak, fire, tracer (3)
+  fire: [0xe07a26, 0xf8bc4e, 0xfff0b0],
+  // skin at night (2)
+  skin: [0x6a5a52, 0x9a8474],
+  // silk, a helmet band, spectacles (1)
+  pale: [0xd8dcd0],
+};

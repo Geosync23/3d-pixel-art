@@ -1,11 +1,15 @@
-// WW2 vignette: a muddy field at overcast dawn, one soldier, a machine gun sweeping from off the right edge.
-// Mechanic: cover. Tap a cover spot to dash to it; being in the open during a burst fills the "pinned" meter.
-// Foxholes and craters are real holes in a height-field ground, so the soldier is physically below ground level in them.
+// WW2 vignette: a small combat module. A three-man section crosses a field under a machine gun and takes its position.
+// Mechanics, merged from the Dropship prototype (see firefight.js) with free movement:
+//   tap the ground      run there and take a knee          tap cover      run to its best slot (hidden from most threats)
+//   touch and hold      fire along that bearing             tap a hostile  two aimed rounds
+// Elevation is automatic: the finger gives bearing and distance, and the rifle is laid on the part of a hostile near that
+// line that can actually be seen from a firing position that clears the shooter's own cover.
+// Foxholes and craters are real holes in a height-field ground, so a man in one is physically below ground level.
 import * as THREE from 'three';
 import { createWorld } from './ballistics.js';
-import { makeSlots, bestSlot, findFirePos, clearFrom, fighter, fighterTick, createFirefight, STAND_H } from './firefight.js';
+import { makeSlots, bestSlot, findFirePos, visiblePart, fighter, fighterTick, createFirefight, STAND_H } from './firefight.js';
 import { rifle, makeCtx, human } from '../model-kit.js';
-import { createApp, batcher, heightField, groundGlow, pointerInput, cameraRig, character, caption, hud, blink, valueNoise, css } from './kit.js';
+import { createApp, batcher, heightField, groundGlow, pointerInput, character, caption, hud, blink, valueNoise, css } from './kit.js';
 import { WW2, WW2_LOOKS, flat } from './palettes.js';
 
 // The ramps of the selected look. Scene code names colours by ramp and step (P.mud[4]), so it follows whichever look is chosen.
@@ -13,7 +17,7 @@ let P = WW2;
 const LINES = [230, 360, 480, 640];
 
 // play area the soldier may stand in
-const BOUNDS = { x0: -15.5, x1: 15, z0: -6.2, z1: 6.6 };
+const BOUNDS = { x0: -15.5, x1: 21, z0: -6.2, z1: 6.6 };
 // where the machine gun is (off the right edge) and the direction a man must face to watch it
 const GUN = { x: 23, y: 1.1, z: -4.5 };
 const FACE_GUN = Math.PI / 2;
@@ -161,7 +165,7 @@ function dressField({ K, T, rng, groundY, terrain, pits, craters, WALL, FX, FZ, 
 
 export function ww2(options = []) {
   // options come from the page address: look name, lines of resolution, detail level (ww2-bocage-480-hi)
-  const lookName = WW2_LOOKS[options[0]] ? options[0] : 'dawn';
+  const lookName = WW2_LOOKS[options[0]] ? options[0] : 'bocage';
   const LOOK = WW2_LOOKS[lookName];
   const lines = LINES.includes(+options[1]) ? +options[1] : 480;
   const HI = options[2] !== 'base';
@@ -221,6 +225,9 @@ export function ww2(options = []) {
     { x: -9.2, z: 2.6, rx: 1.55, rz: 1.3, depth: 1.1 },
     { x: -0.8, z: -3.0, rx: 1.55, rz: 1.3, depth: 1.1 },
     { x: 6.4, z: 1.4, rx: 1.55, rz: 1.3, depth: 1.1 },
+    // two smaller holes behind the first one: where the rest of the section starts
+    { x: -15.0, z: 1.7, rx: 1.15, rz: 1.0, depth: 1.0 },
+    { x: -14.7, z: -3.5, rx: 1.15, rz: 1.0, depth: 1.0 },
   ];
   const lumps = valueNoise(7);
   const patches = valueNoise(21);
@@ -446,7 +453,9 @@ export function ww2(options = []) {
   // sandbags on the enemy lip of each of the four dug foxholes: they stop rounds, but a man steps over them
   for (const p of pits.slice(0, 4)) blockOn(p.x + p.rx + 0.25, p.x + p.rx + 0.6, p.z - 1.05, p.z + 1.05, 0.46, { solid: false });
   // the machine-gun nest
-  blockOn(GUN.x - 1.1, GUN.x - 0.7, GUN.z - 1.8, GUN.z + 1.8, 0.62);
+  // the machine-gun nest: a breastwork a man cannot be hit over from the front. It stops short on the south side: that is the flank.
+  const NEST = { x0: GUN.x - 1.15, x1: GUN.x - 0.65, z0: GUN.z - 1.7, z1: GUN.z + 0.9, h: 1.4 };
+  blockOn(NEST.x0, NEST.x1, NEST.z0, NEST.z1, NEST.h);
 
   // ---- more cover on the enemy side of the field, built here because the riflemen need it ----
   const KC = batcher(scene);
@@ -474,13 +483,17 @@ export function ww2(options = []) {
     return { kind: 'ruin', tall: true, fp: { minX: x - 0.65, maxX: x + 0.65, minZ: z - 0.65, maxZ: z + 0.65 }, h: 2.3 };
   };
   const extraCover = [bagWall(14.3, 3.4, 2.8), logPile(16.0, -1.4, 2.6), bagWall(18.6, 1.4, 2.8), chimney(17.2, -4.9), logPile(11.6, 5.3, 2.4)];
+  // the breastwork of the nest itself, built up to the height its block stops rounds at
+  for (let r = 0; r < 5; r++) {
+    for (let z = NEST.z0 + 0.3 + (r % 2) * 0.3; z < NEST.z1; z += 0.66) KC.box(0.5, 0.29, 0.64, T(rng() > 0.4 ? P.mud[6] : P.mud[5]), GUN.x - 0.9 + rng.range(-0.04, 0.04), groundY(GUN.x - 0.9, z) + 0.15 + r * 0.28, z, 0, rng.range(-0.1, 0.1), 0);
+  }
   KC.flush();
   for (const c of extraCover) blockOn(c.fp.minX, c.fp.maxX, c.fp.minZ, c.fp.maxZ, c.h);
 
   // ---- where people may stand ----
   const inBounds = (x, z) => x >= BOUNDS.x0 && x <= BOUNDS.x1 && z >= BOUNDS.z0 && z <= BOUNDS.z1;
   const blocked = (x, z) => !inBounds(x, z) || world.blocked(x, z);
-  const ENEMY_AREA = { x0: -15, x1: 21, z0: -6.2, z1: 6.6 };
+  const ENEMY_AREA = { x0: -15, x1: 21.4, z0: -6.2, z1: 6.6 };
   const enemyWalkable = (x, z) => x >= ENEMY_AREA.x0 && x <= ENEMY_AREA.x1 && z >= ENEMY_AREA.z0 && z <= ENEMY_AREA.z1 && !world.blocked(x, z);
 
   // ---- cover and its slots ----
@@ -513,10 +526,13 @@ export function ww2(options = []) {
   for (const c of extraCover) boxCover(c.kind, c.fp, c.tall);
   const start = covers[0];
   start.noEnemy = true;
+  // the squad's two holes (added last, so the cover numbering above stays as it was)
+  const buddyHoles = [groundCover('hole', pits[4].x + 0.15, pits[4].z, { noEnemy: true }), groundCover('hole', pits[5].x + 0.15, pits[5].z, { noEnemy: true })];
 
   // ---------- the wounded man in the far crater: the goal ----------
   const ctx = makeCtx(scene);
-  const uniform = { skin: T(P.skin[1]), top: T(P.olive[4]), pants: T(P.olive[3]), boot: T(P.mud[0]), glove: T(P.skin[0]) };
+  // pale khaki jackets over olive: light enough to stand off grass, mud and snow alike
+  const uniform = { skin: T(P.skin[1]), top: T(P.mud[7]), pants: T(P.olive[3]), boot: T(P.mud[0]), glove: T(P.skin[0]) };
   const fieldGrey = { skin: T(P.skin[1]), top: T(P.sky[3]), pants: T(P.sky[2]), boot: T(P.mud[0]), glove: T(P.skin[0]) };
   const BUILD = { head: 1.25, limb: 1.3, sh: 0.23, chest: 0.21, waist: 0.175, hip: 0.18, depth: 0.74 };
   const helmet = (model, hex = P.olive[3], brimHex = P.olive[1]) => {
@@ -569,11 +585,11 @@ export function ww2(options = []) {
   });
   helmet(sol.model);
   // pale haversack and webbing: his high-contrast feature against the mud
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.16), T(P.mud[7]));
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.16), T(P.olive[2]));
   pack.position.set(0, 0.34, -0.17);
   pack.castShadow = true;
   sol.model.spine.add(pack);
-  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.07, 0.3), T(P.mud[7]));
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.07, 0.3), T(P.olive[1]));
   belt.position.set(0, 0.07, 0);
   sol.model.spine.add(belt);
   sol.blocked = blocked;
@@ -582,7 +598,6 @@ export function ww2(options = []) {
   // ---------- state ----------
   // The rifle: eight rounds, about three a second while the trigger is held, two seconds to push in a new clip.
   const RIFLE = { mag: 8, cadence: 0.33, reload: 2.0, dmg: 60 };
-  const BOUND = 10.5;
   const PL = {
     hp: 100,
     ammo: RIFLE.mag,
@@ -597,6 +612,8 @@ export function ww2(options = []) {
     finger: null,
     target: null,
     aim: new THREE.Vector3(),
+    // where the finger points, lifted to chest height: used when no hostile is near the line
+    fingerAim: new THREE.Vector3(),
     hasAim: false,
     fireCd: 0,
     heat: 0,
@@ -630,6 +647,7 @@ export function ww2(options = []) {
     burst: false,
     nearMisses: 0,
     done: false,
+    stats: { t0: -1, shots: 0, hits: 0, taken: 0, restarts: 0 },
     covers,
     slots,
     world,
@@ -651,13 +669,13 @@ export function ww2(options = []) {
     noteT = seconds;
     noteTag.set(text, true);
   };
-  hud.title('Dawn field · cover and fire', 'tap nearby cover to bound to it · touch and hold to fire where you point · he never fires into his own cover');
+  hud.title('Field · cover and fire', 'tap ground or cover to move · touch and hold to fire that way · the gun owns the north side: go round by the south and take it');
 
   // ---------- bullets you can see: tracers, muzzle flashes, dirt and chips ----------
   const tracerMat = { player: G(P.fire[4], 1.6), enemy: G(P.fire[3], 1.7) };
   const tracers = [];
   for (let i = 0; i < 20; i++) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 1), tracerMat.enemy);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 1), tracerMat.enemy);
     mesh.visible = false;
     scene.add(mesh);
     tracers.push({ mesh, from: new THREE.Vector3(), to: new THREE.Vector3(), age: 0, life: 0, live: false, hit: null });
@@ -666,11 +684,11 @@ export function ww2(options = []) {
   for (let i = 0; i < 14; i++) {
     const group = new THREE.Group();
     for (let j = 0; j < 3; j++) {
-      const clod = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.22), T(j === 0 ? P.mud[6] : P.mud[5]));
+      const clod = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.4, 0.3), T(j === 0 ? P.mud[6] : P.mud[5]));
       clod.position.set((j - 1) * 0.28, 0, (j % 2) * 0.2);
       group.add(clod);
     }
-    const spark = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.3), G(P.fire[4], 1.5));
+    const spark = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.3, 0.45), G(P.fire[4], 1.5));
     group.add(spark);
     group.visible = false;
     scene.add(group);
@@ -690,7 +708,9 @@ export function ww2(options = []) {
   // muzzle flashes: a few pooled glow blocks and ONE pooled light, shown for a single step
   const flashes = [];
   for (let i = 0; i < 4; i++) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.34), G(P.fire[4], 1.7));
+    // a star: three crossed bars, big enough to read at 230 lines
+    const mesh = new THREE.Group();
+    for (const [w, h, d] of [[0.9, 0.2, 0.2], [0.2, 0.9, 0.2], [0.2, 0.2, 0.9]]) mesh.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), G(P.fire[4], 1.7)));
     mesh.visible = false;
     scene.add(mesh);
     flashes.push({ mesh, t: 0 });
@@ -709,7 +729,7 @@ export function ww2(options = []) {
       const len = tr.from.distanceTo(tr.to);
       tr.life = Math.max(0.05, len / 95);
       tr.mesh.material = tracerMat[team] || tracerMat.enemy;
-      tr.mesh.scale.z = Math.min(2.8, Math.max(0.6, len * 0.5));
+      tr.mesh.scale.z = Math.min(3.6, Math.max(0.8, len * 0.5));
       tr.mesh.position.copy(tr.from);
       tr.mesh.lookAt(tr.to);
       tr.hit = hit ? { x: hit.point.x, y: hit.point.y, z: hit.point.z, kind: hit.kind } : null;
@@ -762,6 +782,9 @@ export function ww2(options = []) {
 
   // ---------- the firefight: riflemen and their director ----------
   const exposed = () => !PL.inCover || (PL.peeking && PL.peekOK);
+  // the gun's beaten zone is the northern and middle part of the field; south of this line only the riflemen reach
+  const LANE_Z = 0.6;
+  const inLane = () => sol.z < LANE_Z;
   const nearMiss = (weight = 1) => {
     S.nearMisses++;
     if (S.mode !== 'free') return;
@@ -779,7 +802,10 @@ export function ww2(options = []) {
     front: 1,
     onNearMiss: () => nearMiss(1),
     onAlert: (seen) => say.once('alert', seen ? 'They have seen me.' : 'They heard that. They know roughly where.'),
-    onEnemyHit: () => note('hit', 0.6),
+    onEnemyHit: () => {
+      S.stats.hits++;
+      note('hit', 0.6);
+    },
     onEnemyDown: () => say.once('down', 'He dropped. I did not see his face.'),
   });
   S.ff = ff;
@@ -806,10 +832,19 @@ export function ww2(options = []) {
     fighter(ch, { world, groundY, team: 'enemy' });
     riflemen.push(ff.addEnemy(ch, slot));
     // the warning that he is up and about to fire: a small warm block over his head, blinking
-    const mark = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), G(P.fire[2], 1.6));
+    // (and a line from his rifle to where he is aiming, as Dropship does with a laser)
+    const mark = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), G(P.fire[2], 1.7));
     mark.visible = false;
     scene.add(mark);
-    telegraphs.push(mark);
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 1), G(P.fire[2], 1.6));
+    line.visible = false;
+    line.frustumCulled = false;
+    scene.add(line);
+    // heads down: a pale bar over a man who is suppressed
+    const pin = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.14), G(P.sky[6], 1.3));
+    pin.visible = false;
+    scene.add(pin);
+    telegraphs.push({ mark, line, pin });
   }
   S.enemies = ff.enemies;
 
@@ -838,7 +873,8 @@ export function ww2(options = []) {
       if (this.hp > 0) return;
       this.dead = true;
       gunnerCh.down();
-      say.say('The gun has stopped. The field sounds enormous.');
+      say.say('The gun has stopped. Now go and stand where it was.');
+      hud.hint('the gun is silent · take its position');
     },
   };
   fighter(gunnerCh, { world, groundY, team: 'enemy', owner: gunner });
@@ -851,8 +887,8 @@ export function ww2(options = []) {
   const mgFire = () => {
     // the aim walks across the field; some rounds lean toward a man the crew can see in the open, never straight onto him
     let ax = THREE.MathUtils.clamp(sol.x + rng.range(-7, 7), -16, 16);
-    let az = THREE.MathUtils.lerp(-7, 7, mg.dir > 0 ? mg.sweep : 1 - mg.sweep) + rng.range(-0.8, 0.8);
-    if (exposed() && ff.time - ff.intel.sawT < 2.5 && rng() < 0.4) {
+    let az = THREE.MathUtils.lerp(-7, LANE_Z + 0.6, mg.dir > 0 ? mg.sweep : 1 - mg.sweep) + rng.range(-0.8, 0.8);
+    if (exposed() && inLane() && ff.time - ff.intel.sawT < 2.5 && rng() < 0.5) {
       const a = rng.range(0, Math.PI * 2);
       const r = rng.range(0.8, 2.4);
       ax = sol.x + Math.cos(a) * r;
@@ -863,7 +899,7 @@ export function ww2(options = []) {
   };
   app.onTick((t, dt) => {
     gunner.suppress = Math.max(0, gunner.suppress - dt * 0.5);
-    const crewUp = !gunner.dead && gunner.suppress < 0.6 && S.mode !== 'down';
+    const crewUp = !gunner.dead && gunner.suppress < 0.6 && S.mode !== 'down' && S.mode !== 'won';
     if (crewUp) mg.timer -= dt;
     if (!crewUp) mg.firing = false;
     if (crewUp && !mg.firing && mg.timer <= 0) {
@@ -894,8 +930,7 @@ export function ww2(options = []) {
     gunTag.set(gunner.dead ? 'gun: silent' : mg.firing ? 'gun: firing' : gunner.suppress > 0.6 ? 'gun: heads down' : 'gun: quiet', mg.firing);
   });
 
-  // ---------- the soldier's orders: bound to cover, move in the open, fire ----------
-  const eye = new THREE.Vector3();
+  // ---------- the soldier's orders: move anywhere, take cover, fire ----------
   const threats = () => {
     const out = [];
     for (const e of ff.enemies) if (!e.dead) out.push(new THREE.Vector3(e.ch.x, e.ch.y + 1.5, e.ch.z));
@@ -917,23 +952,25 @@ export function ww2(options = []) {
     sol.follow(world.findPath(sol, { x, z }, inBounds), onArrive);
   };
   const arrive = (slot) => {
+    // wherever he stops, he takes a knee
     sol.stance = 'kneel';
+    if (S.mode === 'driven') S.mode = 'free';
     if (!slot) return;
     PL.inCover = true;
     PL.sameSlotT = 0;
     PL.lastSlot = slot;
-    if (S.mode === 'driven') S.mode = 'free';
     const cover = slot.cover;
-    if (cover.goal && !S.done) {
-      S.done = true;
-      say.say('Got you. Easy. We sit tight till the light goes.');
-      hud.hint('you reached him · keep your heads down, or finish it from here');
-    } else if (cover !== start) {
-      say.once('cover', cover.ground ? 'Down. Below the ground it is almost quiet.' : 'Down. Breathe. Count the bursts.');
-    }
+    if (cover.goal) say.once('found', 'Got you. Easy. Stay down. We are nearly through.');
+    else if (cover !== start) say.once('cover', cover.ground ? 'Down. Below the ground it is almost quiet.' : 'Down. Breathe. Count the bursts.');
   };
-  // Dropship's orderCover: pick the slot of this cover that hides him best from everyone who could shoot
+  const begin = () => {
+    if (S.stats.t0 < 0) S.stats.t0 = app.time;
+  };
+  // Dropship's orderCover: pick the slot of this cover that hides him best from everyone who could shoot.
+  // There is no limit on how far away the cover may be: a long run is simply a long time in the open.
   const orderCover = (cover, tap, force = false) => {
+    // the player has first call on any cover: a squadmate sitting in it gives it up
+    for (const s of cover.slots) if (s.occupant && s.occupant.ally) s.occupant.evict();
     const slot = bestSlot(world, cover, PL, threats(), tap || cover);
     if (!slot || (slot === PL.slot && !force)) return false;
     leaveSlot();
@@ -960,6 +997,7 @@ export function ww2(options = []) {
     if (!what) PL.fireHeld = false;
   };
 
+  // ---- aiming: the finger gives bearing and distance, never height ----
   // Where the finger points in the world: the first ground or block under it.
   const viewDir = new THREE.Vector3();
   const rayFrom = new THREE.Vector3();
@@ -969,7 +1007,7 @@ export function ww2(options = []) {
     app.camera.getWorldDirection(viewDir);
     rayFrom.copy(plane).addScaledVector(viewDir, -70);
     const hit = world.raycast(rayFrom, viewDir, 160, { chars: false });
-    return hit ? new THREE.Vector3(hit.point.x, hit.point.y + 0.05, hit.point.z) : plane;
+    return hit ? new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z) : plane;
   };
   const targets = () => {
     const list = ff.enemies.filter((e) => !e.dead);
@@ -977,73 +1015,380 @@ export function ww2(options = []) {
     return list;
   };
   const chestTmp = new THREE.Vector3();
-  const pickTarget = (x, y, px = 38) => app.pick(targets(), x, y, (e) => e.ch.chest(chestTmp).toArray(), px);
-  // Dropship's "aim past them": the line of fire runs from him through the finger; a hostile that line crosses is the target
-  const onLine = (point) => {
-    const dx = point.x - sol.x;
-    const dz = point.z - sol.z;
+  const pickTarget = (x, y, px = 40) => app.pick(targets(), x, y, (e) => e.ch.chest(chestTmp).toArray(), px);
+  // Dropship's "aim past them", made generous: the line of fire runs from him through the finger and on beyond it.
+  // The hostile nearest that line, within LINE_TOL metres either side, is the target, wherever along it the finger is.
+  const LINE_TOL = 1.4;
+  const nearLine = (point, from = sol) => {
+    const dx = point.x - from.x;
+    const dz = point.z - from.z;
     const len = Math.hypot(dx, dz);
-    if (len < 1) return null;
+    if (len < 0.8) return null;
     let best = null;
-    let bestAlong = len + 0.6;
+    let bestScore = 1e9;
     for (const e of targets()) {
-      const ex = e.ch.x - sol.x;
-      const ez = e.ch.z - sol.z;
+      const ex = e.ch.x - from.x;
+      const ez = e.ch.z - from.z;
       const along = (ex * dx + ez * dz) / len;
       const off = Math.abs(ex * dz - ez * dx) / len;
-      if (along > 1 && along < bestAlong && off < 0.8) {
-        bestAlong = along;
+      if (along < 1 || off > LINE_TOL) continue;
+      // nearest the line first; between two on the line, the one nearer the finger
+      const score = off + Math.abs(along - len) * 0.03;
+      if (score < bestScore) {
+        bestScore = score;
         best = e;
       }
     }
     return best;
   };
-  // pick the visible part of a target: chest first, then head
-  const headTmp = new THREE.Vector3();
-  const smartAim = (from, e, out) => {
-    e.ch.chest(out);
-    if (world.losClear(from, out)) return out;
-    e.ch.head(headTmp);
-    if (world.losClear(from, headTmp)) return out.copy(headTmp);
-    return out;
-  };
-  const setAim = (x, y) => {
-    const e = pickTarget(x, y);
-    const point = e ? null : fingerPoint(x, y);
-    PL.target = e || (point && onLine(point)) || null;
-    if (point) PL.aim.copy(point);
+  const setAimAt = (point, picked) => {
+    PL.target = picked || (point && nearLine(point)) || null;
+    if (point) {
+      // with nobody near the line he fires at chest height above the spot touched, and never at anything nearer than 4 m:
+      // a round aimed at the ground in front of him would only go into his own parapet
+      const dx = point.x - sol.x;
+      const dz = point.z - sol.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const far = Math.max(len, 4);
+      const ax = sol.x + (dx / len) * far;
+      const az = sol.z + (dz / len) * far;
+      PL.fingerAim.set(ax, groundY(ax, az) + 1.0, az);
+    }
     PL.hasAim = !!(PL.target || point);
   };
+  const setAim = (x, y) => setAimAt(fingerPoint(x, y), pickTarget(x, y, 46));
 
-  // ---------- input ----------
+  // ---- the firing solution (Dropship's solvePeek, with the target's visibility as part of the test) ----
+  const part = new THREE.Vector3();
+  const walkOK = (x, z) => !blocked(x, z);
+  const floorAt = () => sol.y - sol.liftNow;
+  const origin = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const muzzle = new THREE.Vector3();
+  const onRun = () => !PL.inCover && sol.moving;
+  /**
+   * A firing position for a man in a slot against a target (or a point when target is null), written to pk.
+   * First choice: a position that clears his own cover AND from which some part of the target shows.
+   * Second: any position that clears his own cover (he fires at the top of whatever hides the target).
+   */
+  const solveFor = (slot, target, point, pk) => {
+    let ok = false;
+    if (target) {
+      target.ch.chest(part);
+      const aimC = { x: part.x, y: part.y, z: part.z };
+      ok = findFirePos(world, slot, aimC, walkOK, pk, (x, h, z) => visiblePart(world, x, h, z, target.ch, part) !== null);
+      if (!ok) {
+        target.ch.head(part);
+        ok = findFirePos(world, slot, { x: part.x, y: part.y, z: part.z }, walkOK, pk);
+      }
+    } else {
+      ok = findFirePos(world, slot, point, walkOK, pk);
+    }
+    if (!ok) {
+      pk.ox = 0;
+      pk.oz = 0;
+      pk.lift = 0;
+    }
+    return ok;
+  };
+  S.solveFor = solveFor;
+  const solveShot = () => {
+    const pk = PL.peek;
+    if (!PL.inCover) {
+      pk.ox = 0;
+      pk.oz = 0;
+      pk.lift = 0;
+      pk.h = floorAt() + STAND_H;
+      PL.peekOK = true;
+      return;
+    }
+    PL.peekOK = solveFor(PL.slot, PL.target, PL.fingerAim, pk);
+  };
+  const fireOrigin = (out) => {
+    if (PL.inCover) return out.set(sol.x, PL.peek.h, sol.z);
+    return out.set(sol.x, floorAt() + STAND_H, sol.z);
+  };
+  const shoot = () => {
+    fireOrigin(origin);
+    dir.subVectors(PL.aim, origin).normalize();
+    // steady from cover, loose kneeling in the open, wild on the run; a little worse as he hurries
+    const sp = onRun() ? 0.085 : !PL.inCover ? 0.028 : 0.004 + Math.min(0.012, PL.heat * 0.004);
+    PL.heat = Math.min(6, PL.heat + 1);
+    dir.x += rng.range(-sp, sp);
+    dir.y += rng.range(-sp, sp) * 0.6;
+    dir.z += rng.range(-sp, sp);
+    dir.normalize();
+    muzzle.copy(origin).addScaledVector(dir, 0.95);
+    ff.fireBullet({ origin, dir, team: 'player', dmg: RIFLE.dmg, muzzle, nearFree: PL.inCover ? 3 : 1.5 });
+    fxApi.muzzle(muzzle);
+    S.stats.shots++;
+    PL.shotT = app.time;
+    PL.ammo--;
+    PL.burstLeft = Math.max(0, PL.burstLeft - 1);
+    PL.fireCd = RIFLE.cadence;
+    if (PL.ammo <= 0) reload();
+  };
+
+  // ---------- the squad: two more men who bound up behind him and cover him ----------
+  // They use the same slots, the same firing solution and the same bullets. They never go ahead of him, they move one at
+  // a time, and when one is hit hard enough he stays down in his cover, out of the fight but alive.
+  const allies = [];
+  const addAlly = (name, cover, dress) => {
+    const slot = cover.slots[0];
+    const ch = character(app, {
+      x: slot.pos.x,
+      z: slot.pos.z,
+      yaw: FACE_GUN,
+      scale: 1.2,
+      build: BUILD,
+      mats: uniform,
+      gun: newRifle(),
+      stance: 'kneel',
+      gait: 'run',
+      speed: 4.7,
+    });
+    dress(ch.model);
+    ch.blocked = blocked;
+    const A = {
+      ally: true,
+      name,
+      ch,
+      hp: 100,
+      down: false,
+      sinceHit: 10,
+      slot,
+      state: 'cover',
+      timer: rng.range(2, 3.5),
+      moveCd: rng.range(1, 2),
+      arrived: true,
+      stuck: 0,
+      target: null,
+      burst: 0,
+      fireCd: 0,
+      peek: { ok: false, ox: 0, oz: 0, h: 0, lift: 0 },
+      aim: new THREE.Vector3(),
+    };
+    slot.occupant = A;
+    fighter(ch, { world, groundY, team: 'player', owner: A });
+    ch.place(slot.pos.x, slot.pos.z);
+    A.release = () => {
+      if (A.slot && A.slot.occupant === A) A.slot.occupant = null;
+      A.slot = null;
+    };
+    // the player wants this cover: get out of it at the next chance
+    A.evict = () => {
+      A.release();
+      A.moveCd = 0;
+      A.state = 'cover';
+    };
+    A.takeHit = (dmg) => {
+      if (A.down) return;
+      A.hp -= dmg;
+      A.sinceHit = 0;
+      if (A.hp > 0) return;
+      A.down = true;
+      A.state = 'down';
+      ch.stop();
+      ch.lift = 0;
+      ch.stance = 'duck';
+      say.say(`${A.name} is hit. He is down in cover and staying there.`);
+    };
+    // a small marker over his head, so he can be found in a hole from any side
+    A.marker = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.34, 4).rotateX(Math.PI), G(P.sky[5], 1.2));
+    scene.add(A.marker);
+    allies.push(A);
+    return A;
+  };
+  // one carries the radio (a dark pack and a tall aerial), the other has a netted helmet and a bandolier
+  addAlly('Radio', buddyHoles[0], (model) => {
+    helmet(model);
+    const set = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.2), T(P.olive[1]));
+    set.position.set(0, 0.36, -0.2);
+    set.castShadow = true;
+    model.spine.add(set);
+    const aerial = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.0, 0.035), T(P.sky[0]));
+    aerial.position.set(0.12, 1.0, -0.2);
+    model.spine.add(aerial);
+  });
+  addAlly('Vance', buddyHoles[1], (model) => {
+    helmet(model, P.mud[6], P.mud[4]);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.62, 0.34), T(P.mud[4]));
+    band.position.set(0, 0.3, 0);
+    band.rotation.z = 0.7;
+    model.spine.add(band);
+  });
+  S.allies = allies;
+  // Where a squadmate should be: a free slot near the player, level with him or behind, hidden from most of the enemy.
+  const tmpA = { x: 0, y: 0, z: 0 };
+  const allySlot = (A) => {
+    const th = threats();
+    let best = null;
+    let bestScore = -1e9;
+    for (const s of slots) {
+      if (s.occupant && s.occupant !== A) continue;
+      if (!inBounds(s.pos.x, s.pos.z)) continue;
+      if (s.pos.x > sol.x + 0.5) continue;
+      const toPlayer = Math.hypot(s.pos.x - sol.x, s.pos.z - sol.z);
+      if (toPlayer > 9 || toPlayer < 1.2) continue;
+      tmpA.x = s.pos.x;
+      tmpA.z = s.pos.z;
+      tmpA.y = world.heightAt(s.pos.x, s.pos.z) + 0.6;
+      let hidden = 0;
+      for (const t of th) if (!world.losClear(t, tmpA)) hidden++;
+      const score = (hidden / th.length) * 6 - toPlayer * 0.45 - Math.hypot(s.pos.x - A.ch.x, s.pos.z - A.ch.z) * 0.08;
+      if (score > bestScore) {
+        bestScore = score;
+        best = s;
+      }
+    }
+    if (best) return best;
+    // nothing to hide behind: a knee in the open, behind him and to one side
+    for (const side of A === allies[0] ? [2.4, -2.4] : [-2.4, 2.4]) {
+      const x = sol.x - 2.6;
+      const z = sol.z + side;
+      if (!blocked(x, z)) return { pos: { x, z }, normal: null, cover: null, pseudo: true, occupant: null };
+    }
+    return null;
+  };
+  const allyTick = (A, dt) => {
+    const ch = A.ch;
+    fighterTick(ch, dt);
+    A.marker.position.set(ch.x, Math.max(ch.y, 0) + 2.75, ch.z);
+    A.marker.visible = !A.down || blink(app.time, 2);
+    if (A.down || S.mode === 'won') return;
+    A.sinceHit += dt;
+    if (A.sinceHit > 4) A.hp = Math.min(100, A.hp + 12 * dt);
+    A.moveCd -= dt;
+    if (A.state === 'move') {
+      if (!A.arrived && !ch.moving) {
+        A.stuck += dt;
+        if (A.stuck > 1) A.arrived = true;
+      }
+      if (A.arrived) {
+        A.state = 'cover';
+        A.timer = rng.range(0.5, 1.2);
+        A.moveCd = rng.range(1.5, 2.5);
+      }
+      return;
+    }
+    // bound: once he has settled somewhere new, one man at a time comes up to him
+    const s = A.slot;
+    const lost = !s || sol.x - s.pos.x > 6 || s.pos.x > sol.x + 1.5 || Math.hypot(s.pos.x - sol.x, s.pos.z - sol.z) > 11;
+    if (lost && !sol.moving && A.moveCd <= 0 && A.state === 'cover' && !allies.some((o) => o !== A && o.state === 'move')) {
+      const next = allySlot(A);
+      if (next && next !== s) {
+        A.release();
+        A.slot = next;
+        next.occupant = A;
+        A.state = 'move';
+        A.arrived = false;
+        A.stuck = 0;
+        ch.lift = 0;
+        ch.stance = 'combat';
+        ch.gait = 'run';
+        ch.faceYaw = null;
+        ch.follow(world.findPath(ch, next.pos, inBounds), () => {
+          A.arrived = true;
+        });
+        return;
+      }
+      A.moveCd = 1.5;
+    }
+    if (!A.slot) return;
+    if (A.state === 'cover') {
+      A.timer -= dt;
+      if (A.timer <= 0) {
+        A.timer = 1.2;
+        // covering fire: the nearest hostile he has a real line to, from a position that clears his own cover
+        const list = targets().sort((p, q) => Math.hypot(p.ch.x - ch.x, p.ch.z - ch.z) - Math.hypot(q.ch.x - ch.x, q.ch.z - ch.z));
+        for (const e of list) {
+          e.ch.chest(part);
+          const aimC = { x: part.x, y: part.y, z: part.z };
+          if (!findFirePos(world, A.slot, aimC, walkOK, A.peek, (x, h, z) => visiblePart(world, x, h, z, e.ch, part) !== null)) continue;
+          A.target = e;
+          A.state = 'fire';
+          A.burst = 2 + Math.floor(rng() * 2);
+          A.fireCd = 0.55;
+          break;
+        }
+      }
+    } else if (A.state === 'fire') {
+      A.fireCd -= dt;
+      if (!A.target || A.target.dead) {
+        A.state = 'cover';
+        A.timer = rng.range(0.8, 1.6);
+      } else if (A.fireCd <= 0) {
+        origin.set(ch.x, A.peek.h, ch.z);
+        visiblePart(world, origin.x, origin.y, origin.z, A.target.ch, A.aim);
+        dir.subVectors(A.aim, origin).normalize();
+        const sp = 0.05;
+        dir.x += rng.range(-sp, sp);
+        dir.y += rng.range(-sp, sp) * 0.6;
+        dir.z += rng.range(-sp, sp);
+        dir.normalize();
+        muzzle.copy(origin).addScaledVector(dir, 0.95);
+        ff.fireBullet({ origin, dir, team: 'player', dmg: 30, muzzle, nearFree: 3 });
+        fxApi.muzzle(muzzle);
+        A.burst--;
+        A.fireCd = 0.85;
+        if (A.burst <= 0) {
+          A.state = 'cover';
+          A.timer = rng.range(1.8, 3.2);
+        }
+      }
+    }
+    // body: down behind the cover, or up at the firing position
+    const up = A.state === 'fire';
+    const tx = A.slot.pos.x + (up ? A.peek.ox : 0);
+    const tz = A.slot.pos.z + (up ? A.peek.oz : 0);
+    const k = 1 - Math.exp(-12 * dt);
+    ch.x += (tx - ch.x) * k;
+    ch.z += (tz - ch.z) * k;
+    ch.lift = up ? A.peek.lift : 0;
+    ch.stance = up ? 'combat' : 'kneel';
+    const face = up && A.target ? A.target.ch : threats()[0];
+    ch.faceYaw = Math.atan2(face.x - ch.x, face.z - ch.z);
+  };
+
+  // ---------- input: a short tap moves, a held finger fires, never both ----------
+  const HOLD_SECONDS = 0.18;
+  let heldFire = false;
+  app.canvas.addEventListener('pointerdown', () => {
+    heldFire = false;
+  });
   pointerInput(app, {
     onTap: ({ x, y, ground }) => {
+      // this press already fired: it does not also send him running
+      if (heldFire) {
+        heldFire = false;
+        return;
+      }
       if (S.mode !== 'free') return;
-      // a hostile under the finger: two quick rounds
+      begin();
+      // a hostile under the finger: two quick aimed rounds
       if (pickTarget(x, y)) {
         setAim(x, y);
         PL.burstLeft = 2;
         return;
       }
-      const cover = app.pick(covers, x, y, (c) => [c.x, Math.max(c.y, 0) + 0.6, c.z], 52);
+      const cover = app.pick(covers.filter((c) => inBounds(c.x, c.z)), x, y, (c) => [c.x, Math.max(c.y, 0) + 0.6, c.z], 48);
       if (cover) {
-        // one bound is about ten metres; cover farther off is only something to shoot at
-        if (Math.hypot(cover.x - sol.x, cover.z - sol.z) <= BOUND) orderCover(cover, ground || cover);
-        else {
+        // cover a hostile is using is a target, not somewhere to go
+        if (cover.slots.some((s) => s.occupant && !s.occupant.ally && s.occupant !== PL)) {
           setAim(x, y);
           PL.burstLeft = 2;
-          note('too far for one bound', 1.2);
-        }
+        } else orderCover(cover, ground || cover);
         return;
       }
-      if (!ground) return;
-      if (Math.hypot(ground.x - sol.x, ground.z - sol.z) <= BOUND) orderMove(ground.x, ground.z);
+      if (ground) orderMove(ground.x, ground.z);
     },
-    // touch and hold: fire at the point under the finger, for as long as it is held
+    // touch and hold: fire along the bearing under the finger, for as long as it is held, from wherever he is
     onHold: ({ x, y, seconds }) => {
-      if (S.mode !== 'free' || seconds < 0.22) return;
+      if (S.mode !== 'free' || seconds < HOLD_SECONDS) return;
+      heldFire = true;
       PL.fireHeld = true;
       PL.finger = { x, y };
+      begin();
     },
     onRelease: () => {
       PL.fireHeld = false;
@@ -1073,41 +1418,34 @@ export function ww2(options = []) {
     say.once('dig', 'Soft ground. A scrape is better than nothing.');
   };
 
-  // ---------- the soldier, every frame (Dropship's Player.update) ----------
-  const aimLine = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1), new THREE.MeshBasicMaterial({ color: P.sky[6], transparent: true, opacity: 0.5, depthWrite: false }));
+  // ---------- markers that make the state of the fight readable ----------
+  const aimLine = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1), G(P.sky[6], 1.3));
   aimLine.visible = false;
   aimLine.frustumCulled = false;
   scene.add(aimLine);
-  const origin = new THREE.Vector3();
-  const dir = new THREE.Vector3();
-  const muzzle = new THREE.Vector3();
-  const onRun = () => !PL.inCover && sol.moving;
-  const walkOK = (x, z) => !blocked(x, z);
-  const floorAt = () => sol.y - sol.liftNow;
-  const shoot = () => {
-    origin.set(sol.x, PL.inCover ? PL.peek.h : floorAt() + STAND_H, sol.z);
-    dir.subVectors(PL.aim, origin).normalize();
-    // steady from cover, loose kneeling in the open, wild on the run; a little worse as he hurries
-    const sp = onRun() ? 0.085 : !PL.inCover ? 0.03 : 0.004 + Math.min(0.012, PL.heat * 0.004);
-    PL.heat = Math.min(6, PL.heat + 1);
-    dir.x += rng.range(-sp, sp);
-    dir.y += rng.range(-sp, sp) * 0.6;
-    dir.z += rng.range(-sp, sp);
-    dir.normalize();
-    muzzle.copy(origin).addScaledVector(dir, 0.95);
-    ff.fireBullet({ origin, dir, team: 'player', dmg: RIFLE.dmg, muzzle });
-    fxApi.muzzle(muzzle);
-    PL.shotT = app.time;
-    PL.ammo--;
-    PL.burstLeft = Math.max(0, PL.burstLeft - 1);
-    PL.fireCd = RIFLE.cadence;
-    if (PL.ammo <= 0) reload();
-  };
+  // over the player's head: pale while he is behind something, hot while he can be hit. It also finds him in a hole
+  // whichever side the camera is on.
+  const overSafe = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 4).rotateX(Math.PI), G(P.sky[6], 1.4));
+  const overHot = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 4).rotateX(Math.PI), G(P.fire[3], 1.6));
+  scene.add(overSafe, overHot);
+  // where to stand to finish it, shown once the gun is silent
+  const NEST_AT = { x: GUN.x - 2.4, z: GUN.z };
+  const nestMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), G(P.fire[3], 1.6));
+  nestMark.position.set(NEST_AT.x, groundY(NEST_AT.x, NEST_AT.z) + 3.0, NEST_AT.z);
+  nestMark.visible = false;
+  scene.add(nestMark);
+  const lineTo = new THREE.Vector3();
+
+  // ---------- the soldier, every frame (Dropship's Player.update) ----------
   app.onTick((t, dt) => {
     fighterTick(sol, dt);
     fighterTick(gunnerCh, dt);
     for (const e of ff.enemies) fighterTick(e.ch, dt);
-    if (S.mode === 'down') return;
+    for (const A of allies) allyTick(A, dt);
+    if (S.mode === 'down' || S.mode === 'won') {
+      aimLine.visible = false;
+      return;
+    }
     PL.sinceHit += dt;
     if (PL.sinceHit > 3.5) PL.hp = Math.min(100, PL.hp + 20 * dt);
     if (PL.reloadT > 0) {
@@ -1125,9 +1463,7 @@ export function ww2(options = []) {
         PL.target = PL.script;
         PL.hasAim = true;
       } else {
-        PL.target = null;
-        PL.aim.copy(PL.script);
-        PL.hasAim = true;
+        setAimAt(PL.script, null);
       }
     } else if (PL.fireHeld && PL.finger) {
       setAim(PL.finger.x, PL.finger.y);
@@ -1143,29 +1479,21 @@ export function ww2(options = []) {
     const wants = PL.hasAim && (PL.fireHeld || PL.burstLeft > 0) && S.mode === 'free';
     let firingUp = false;
     if (wants && PL.reloadT <= 0 && PL.ammo > 0 && !PL.pinnedDown) {
-      eye.set(sol.x, (PL.inCover && PL.peekOK ? PL.peek.h : floorAt() + STAND_H), sol.z);
-      if (PL.target) smartAim(eye, PL.target, PL.aim);
       PL.peekHold = 0.45;
-      if (PL.inCover) {
-        PL.peekT -= dt;
-        if (!PL.peeking || PL.peekT <= 0 || PL.lastAim.distanceToSquared(PL.aim) > 0.6) {
-          PL.peekT = 0.25;
-          PL.lastAim.copy(PL.aim);
-          // keep the current firing position while it still works; otherwise find a new one
-          const keep = PL.peeking && PL.peekOK && clearFrom(world, PL.slot.pos.x + PL.peek.ox, PL.peek.h, PL.slot.pos.z + PL.peek.oz, PL.aim);
-          if (!keep) {
-            PL.peekOK = findFirePos(world, PL.slot, PL.aim, walkOK, PL.peek);
-            if (!PL.peekOK) {
-              PL.peek.ox = 0;
-              PL.peek.oz = 0;
-              PL.peek.lift = 0;
-              note('no clear shot from this cover', 1.2);
-            }
-          }
-          PL.peeking = true;
-        }
+      PL.peekT -= dt;
+      if (!PL.peeking || PL.peekT <= 0 || !PL.inCover) {
+        // the firing position is solved again five times a second: targets duck, stand and move
+        PL.peekT = 0.2;
+        solveShot();
+        PL.peeking = true;
+        if (!PL.peekOK) note('no clear shot from this cover', 1.2);
       }
-      const up = !PL.inCover || PL.peekOK;
+      // elevation, every frame, from where the muzzle is now: the part of him that shows; with no target, chest height
+      // above the spot touched
+      fireOrigin(origin);
+      if (PL.target) visiblePart(world, origin.x, origin.y, origin.z, PL.target.ch, PL.aim);
+      else PL.aim.copy(PL.fingerAim);
+      const up = PL.peekOK;
       const settled = !PL.inCover || Math.hypot(sol.x - PL.slot.pos.x - PL.peek.ox, sol.z - PL.slot.pos.z - PL.peek.oz) < 0.22;
       const risen = !PL.inCover || Math.abs(sol.liftNow - PL.peek.lift) < 0.12;
       firingUp = up;
@@ -1196,7 +1524,7 @@ export function ww2(options = []) {
         sol.z += (dz / dd) * step;
       }
       sol.lift = isUp ? PL.peek.lift : 0;
-      sol.stance = isUp ? 'combat' : mg.firing || S.pinned > 0.5 ? 'duck' : 'kneel';
+      sol.stance = isUp ? 'combat' : (mg.firing && inLane()) || S.pinned > 0.5 ? 'duck' : 'kneel';
     } else if (!sol.moving) {
       sol.lift = 0;
       sol.stance = firingUp ? 'combat' : S.digProgress > 0 ? 'duck' : 'kneel';
@@ -1208,11 +1536,11 @@ export function ww2(options = []) {
         sol.faceYaw = Math.atan2(th.x - sol.x, th.z - sol.z);
       }
     }
-    // the line of fire, from the muzzle to wherever the finger is
-    const show = wants && firingUp && !onRun() && PL.reloadT <= 0;
+    // the line of fire, from the muzzle to what the rifle is laid on
+    const show = wants && firingUp && PL.reloadT <= 0;
     aimLine.visible = show && blink(t, 12);
     if (show) {
-      origin.set(sol.x, PL.inCover ? PL.peek.h : floorAt() + STAND_H, sol.z);
+      fireOrigin(origin);
       dir.subVectors(PL.aim, origin);
       const len = dir.length();
       aimLine.position.copy(origin).addScaledVector(dir, 0.5);
@@ -1229,9 +1557,10 @@ export function ww2(options = []) {
       }
     }
 
-    // suppression: near misses raise it (see nearMiss); it also climbs while he stands in a burst, and drains in cover
+    // suppression: near misses raise it (see nearMiss). Standing in the gun's lane during a burst fills it fast; anywhere
+    // else in the open it creeps. It drains behind cover.
     if (S.mode === 'free') {
-      if (mg.firing && !PL.inCover) S.pinned += dt * 0.3;
+      if (mg.firing && !PL.inCover) S.pinned += dt * (inLane() ? 0.5 : 0.07);
       else if (!exposed()) S.pinned -= dt * 0.3;
       else S.pinned -= dt * 0.06;
     }
@@ -1242,13 +1571,17 @@ export function ww2(options = []) {
       S.pinned = 0.35;
       PL.fireHeld = false;
       PL.burstLeft = 0;
-      say.once('pinned', 'No. Not through that. Back.');
+      say.once('pinned', 'No. Not through that. Back, and round by the south.');
       if (!orderCover(PL.lastSlot.cover, PL.lastSlot.pos, true)) S.mode = 'free';
     }
 
-    if (!S.done && Math.hypot(sol.x - goalCover.x, sol.z - goalCover.z) < 7.5) say.once('sight', 'I see you. Stay still. I am coming to you.');
+    if (Math.hypot(sol.x - goalCover.x, sol.z - goalCover.z) < 7.5) say.once('sight', 'One of ours in that crater. Alive. He will keep.');
     const left = ff.enemies.filter((e) => !e.dead).length;
     if (left === 0 && gunner.dead) say.once('quiet', 'Nobody is shooting. I had forgotten what that was like.');
+
+    // the end: the gun is silent and he stands where it was, or there is nobody left to argue
+    nestMark.visible = gunner.dead && blink(t, 3);
+    if (gunner.dead && S.mode === 'free' && (left === 0 || Math.hypot(sol.x - NEST_AT.x, sol.z - NEST_AT.z) < 3.2)) S.win();
 
     // HUD
     hpMeter.set(PL.hp / 100);
@@ -1261,21 +1594,92 @@ export function ww2(options = []) {
       noteTag.set('', false);
     }
 
-    // markers: cover within one bound blinks slowly, in steps; hidden on the cover he is using
+    // markers. Cover he could use blinks slowly, in steps; not the cover he or a squadmate is in, not cover a hostile holds.
     const mine = PL.slot && PL.slot.cover;
     for (const c of covers) {
-      const reach = Math.hypot(c.x - sol.x, c.z - sol.z) <= BOUND && inBounds(c.x, c.z);
-      c.marker.visible = c !== mine && (c.goal ? blink(t, 3) : reach && Math.floor(t * 2) % 4 !== 0);
+      const taken = c.slots.some((sl) => sl.occupant && sl.occupant !== PL);
+      c.marker.visible = c !== mine && !taken && inBounds(c.x, c.z) && Math.floor(t * 2) % 4 !== 0;
     }
-    // warnings over riflemen who are up and about to fire
+    const hot = exposed();
+    overSafe.visible = !hot;
+    overHot.visible = hot && blink(t, 6);
+    overSafe.position.set(sol.x, Math.max(sol.y, 0) + 3.0, sol.z);
+    overHot.position.copy(overSafe.position);
+    // warnings: a blinking diamond and a line of aim from a rifleman who is up and about to fire; a bar over one who is
+    // keeping his head down
     ff.enemies.forEach((e, i) => {
       const m = telegraphs[i];
-      m.visible = e.telegraph && !e.dead && blink(t, 9);
-      if (m.visible) m.position.set(e.ch.x, e.ch.y + 2.9, e.ch.z);
+      const warn = e.telegraph && !e.dead && blink(t, 9);
+      m.mark.visible = warn;
+      m.line.visible = warn;
+      if (warn) {
+        m.mark.position.set(e.ch.x, e.ch.y + 3.1, e.ch.z);
+        origin.set(e.ch.x, e.peekH || e.ch.y + 1.6, e.ch.z);
+        lineTo.copy(e.aimP);
+        dir.subVectors(lineTo, origin);
+        m.line.position.copy(origin).addScaledVector(dir, 0.5);
+        m.line.lookAt(lineTo);
+        m.line.scale.z = dir.length();
+      }
+      m.pin.visible = !e.dead && !warn && e.suppress > 0.6 && blink(t, 4);
+      if (m.pin.visible) m.pin.position.set(e.ch.x, e.ch.y + 2.6, e.ch.z);
     });
   });
   // the riflemen think after the soldier has moved
   app.onTick((t, dt) => ff.update(t, dt));
+
+  // ---------- winning: the position is taken ----------
+  S.win = () => {
+    if (S.mode === 'won') return;
+    S.mode = 'won';
+    S.done = true;
+    ff.over = true;
+    PL.fireHeld = false;
+    PL.burstLeft = 0;
+    PL.script = null;
+    for (const e of ff.enemies) e.telegraph = false;
+    const secs = Math.max(0, Math.round(app.time - Math.max(0, S.stats.t0)));
+    const up = allies.filter((A) => !A.down).length;
+    say.say('Position taken. Radio, tell them the field is ours.');
+    hud.hint('position taken');
+    hud.panel(`<b>Position taken</b><br>time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}<br>rounds fired ${S.stats.shots} · hits ${S.stats.hits}<br>times hit ${S.stats.taken} · restarts ${S.stats.restarts}<br>squad on their feet ${up} of ${allies.length}<br><button id="again" style="margin-top:10px;pointer-events:auto;font:inherit;font-weight:bold;padding:8px 14px;min-height:40px">Restart</button>`);
+    document.getElementById('again')?.addEventListener('click', () => location.reload());
+  };
+
+  /**
+   * Symmetry check for the headless driver. For every player-side hole or crater against every enemy slot: if a rifleman
+   * firing from that slot has a line to the player's firing position, the player must have a firing solution back along it.
+   * Returns { pairs, enemyCanHit, playerCanReturn, failures: [...] }.
+   */
+  S.symmetry = () => {
+    const res = { pairs: 0, enemyCanHit: 0, playerCanReturn: 0, failures: [] };
+    const pk = { ok: false, ox: 0, oz: 0, h: 0, lift: 0 };
+    const ek = { ok: false, ox: 0, oz: 0, h: 0, lift: 0 };
+    const enemyWalk = (x, z) => enemyWalkable(x, z);
+    for (const c of covers) {
+      if (!c.ground || !inBounds(c.x, c.z)) continue;
+      const ps = c.slots[0];
+      const pFloor = world.heightAt(ps.pos.x, ps.pos.z);
+      for (const es of slots) {
+        if (es.cover === c || es.cover.noEnemy || es.pos.x < ps.pos.x + 6) continue;
+        res.pairs++;
+        // where the rifleman fires from, aiming at a man standing up in the hole
+        const pUp = { x: ps.pos.x, y: pFloor + STAND_H + 0.5, z: ps.pos.z };
+        if (!findFirePos(world, es, pUp, enemyWalk, ek)) continue;
+        const eAt = { x: es.pos.x + ek.ox, y: ek.h, z: es.pos.z + ek.oz };
+        // the player's answer: a position that clears his own cover toward that rifleman...
+        const ok = findFirePos(world, ps, eAt, walkOK, pk, (x, h, z) => world.losClear({ x, y: h, z }, eAt));
+        const pAt = { x: ps.pos.x + pk.ox, y: pk.h, z: ps.pos.z + pk.oz };
+        // ...and can the rifleman hit him there (his head and shoulders at that position)?
+        const hitHim = world.losClear(eAt, ok ? pAt : pUp) || world.losClear(eAt, { x: pUp.x, y: pUp.y - 0.35, z: pUp.z });
+        if (!hitHim) continue;
+        res.enemyCanHit++;
+        if (ok) res.playerCanReturn++;
+        else res.failures.push(`${c.kind}@${c.x.toFixed(1)},${c.z.toFixed(1)} <- ${es.cover.kind}@${es.pos.x.toFixed(1)},${es.pos.z.toFixed(1)}`);
+      }
+    }
+    return res;
+  };
 
   // ---------- being hit: no wound shown, no death screen; the picture fades and he is back in the first hole ----------
   const fade = document.createElement('div');
@@ -1287,6 +1691,7 @@ export function ww2(options = []) {
     PL.hp -= dmg;
     PL.sinceHit = 0;
     S.pinned = Math.min(1, S.pinned + 0.18);
+    S.stats.taken++;
     note('hit', 0.8);
     if (PL.hp > 0) return;
     PL.hp = 0;
@@ -1322,14 +1727,128 @@ export function ww2(options = []) {
     PL.hasAim = false;
     S.pinned = 0;
     S.mode = 'free';
+    S.stats.restarts++;
     sol.stance = 'kneel';
     fade.style.opacity = '0';
     say.say('Not like that. Again, and slower.');
   });
 
-  // ---------- camera: follows him, leaning toward the enemy side so there is something to aim at ----------
-  const rig = cameraRig(app, { rate: 3 });
-  app.onTick(() => rig.lookAt(sol.x + 3, 1.0, sol.z));
-  S.rig = rig;
+  // ---------- camera: follows him, leads toward the nearest threat, turns in 45 degree steps ----------
+  // Nothing in the game depends on which way the camera faces: taps and the aim are ray casts through whatever the camera
+  // is, markers float above the ground, and the man in a hole is found by the marker over his head.
+  const camera = app.camera;
+  const UP = new THREE.Vector3(0, 1, 0);
+  const narrow = () => innerWidth / innerHeight < 0.8;
+  const camTarget = new THREE.Vector3(-10, 1, 0);
+  const baseOffset = camera.position.clone().sub(camTarget);
+  const offset = new THREE.Vector3();
+  // on a tall narrow screen the view starts turned one step, so the enemy side of the field runs up the screen, and pulled back
+  const CAM = { step: narrow() ? -1 : 0, yaw: 0, zoom: narrow() ? 0.62 : 1, target: camTarget.clone(), want: new THREE.Vector3() };
+  CAM.yaw = (CAM.step * Math.PI) / 4;
+  CAM.target.set(sol.x + 3, 1, sol.z);
+  S.cam = CAM;
+  hud.button('Turn ◀', () => {
+    CAM.step--;
+  });
+  hud.button('Turn ▶', () => {
+    CAM.step++;
+  });
+  app.canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    CAM.zoom = THREE.MathUtils.clamp(CAM.zoom * (e.deltaY > 0 ? 0.9 : 1.1), 0.5, 1.8);
+  }, { passive: false });
+  // two fingers: pinch to zoom
+  const fingers = new Map();
+  let pinch0 = 0;
+  let zoom0 = 1;
+  app.canvas.addEventListener('pointerdown', (e) => {
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) {
+      const [a, b] = [...fingers.values()];
+      pinch0 = Math.hypot(a.x - b.x, a.y - b.y);
+      zoom0 = CAM.zoom;
+    }
+  });
+  app.canvas.addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size !== 2 || pinch0 < 10) return;
+    const [a, b] = [...fingers.values()];
+    CAM.zoom = THREE.MathUtils.clamp((zoom0 * Math.hypot(a.x - b.x, a.y - b.y)) / pinch0, 0.5, 1.8);
+  });
+  const lift = (e) => fingers.delete(e.pointerId);
+  addEventListener('pointerup', lift);
+  addEventListener('pointercancel', lift);
+
+  // hostiles that are off the screen get an arrow on its edge, so nothing shoots at him from nowhere
+  const arrows = [];
+  for (let i = 0; i < 7; i++) {
+    const el = document.createElement('div');
+    el.textContent = '▲';
+    el.style.cssText = `position:fixed;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;font:bold 20px/22px sans-serif;text-align:center;color:${css(P.fire[2])};text-shadow:0 0 0 #000,1px 1px 0 #000,-1px -1px 0 #000;pointer-events:none;display:none;z-index:4`;
+    document.body.appendChild(el);
+    arrows.push(el);
+  }
+  const applyCamera = (dt) => {
+    const wantYaw = (CAM.step * Math.PI) / 4;
+    CAM.yaw += (wantYaw - CAM.yaw) * Math.min(1, dt * 9);
+    if (Math.abs(wantYaw - CAM.yaw) < 0.002) CAM.yaw = wantYaw;
+    // lead toward the nearest live hostile: half way to him, up to a limit that grows on a narrow screen
+    let lx = 3;
+    let lz = 0;
+    let near = null;
+    let nearD = 1e9;
+    for (const e of targets()) {
+      const d = Math.hypot(e.ch.x - sol.x, e.ch.z - sol.z);
+      if (d < nearD) {
+        nearD = d;
+        near = e;
+      }
+    }
+    if (near) {
+      const lead = Math.min(nearD * 0.45, narrow() ? 8 : 5);
+      lx = ((near.ch.x - sol.x) / nearD) * lead;
+      lz = ((near.ch.z - sol.z) / nearD) * lead;
+    }
+    CAM.want.set(sol.x + lx, 1, sol.z + lz);
+    CAM.target.lerp(CAM.want, 1 - Math.exp(-dt * 3));
+    offset.copy(baseOffset).applyAxisAngle(UP, CAM.yaw);
+    camera.position.copy(CAM.target).add(offset);
+    camera.lookAt(CAM.target);
+    if (camera.zoom !== CAM.zoom) {
+      camera.zoom = CAM.zoom;
+      camera.updateProjectionMatrix();
+    }
+    camera.updateMatrixWorld();
+    // edge arrows
+    const list = S.mode === 'won' ? [] : targets();
+    const mx = 26;
+    const top = 70;
+    const bottom = innerHeight - (narrow() ? 190 : 130);
+    arrows.forEach((el, i) => {
+      const e = list[i];
+      if (!e) {
+        el.style.display = 'none';
+        return;
+      }
+      const p = app.toScreen(e.ch.x, e.ch.y + 1.4, e.ch.z);
+      const off = p.x < 0 || p.x > innerWidth || p.y < 0 || p.y > innerHeight;
+      if (!off) {
+        el.style.display = 'none';
+        return;
+      }
+      const x = THREE.MathUtils.clamp(p.x, mx, innerWidth - mx);
+      const y = THREE.MathUtils.clamp(p.y, top, bottom);
+      const ang = Math.atan2(p.y - innerHeight / 2, p.x - innerWidth / 2) + Math.PI / 2;
+      el.style.display = 'block';
+      el.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) rotate(${ang.toFixed(2)}rad)`;
+      // an arrow for a man about to fire blinks
+      el.style.opacity = e.telegraph && !blink(app.time, 9) ? '0.35' : '1';
+    });
+  };
+  app.onTick((t, dt) => applyCamera(dt));
+  applyCamera(1);
+  CAM.target.copy(CAM.want);
+  applyCamera(0);
   return app;
 }

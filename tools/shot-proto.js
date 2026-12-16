@@ -15,81 +15,147 @@ mkdirSync(out, { recursive: true });
 
 // Each driver gets (page, shot, log). shot(label) advances nothing; it waits for a frame and saves a screenshot.
 const DRIVERS = {
-  async ww2(p, shot, log) {
+  // The WW2 combat module. The page's own clock is paused and every advance is a fixed-step __proto.step(), so a run repeats.
+  async ww2(p, shot, log, { w, h }) {
     const ev = (fn, arg) => p.evaluate(fn, arg);
+    await ev(() => { window.__proto.paused = true; });
     const state = () => ev(() => {
       const a = window.__proto;
       const s = a.state;
       const P = s.player;
       return JSON.stringify({
-        cover: P.slot && P.slot.cover.kind, inCover: P.inCover, y: +s.soldier.y.toFixed(2), stance: s.soldier.stance, hp: Math.round(P.hp),
-        pinned: +s.pinned.toFixed(2), ammo: P.ammo, mode: s.mode, note: s.note, alert: s.ff.alert,
+        cover: P.slot && P.slot.cover.kind, inCover: P.inCover, x: +s.soldier.x.toFixed(1), z: +s.soldier.z.toFixed(1), y: +s.soldier.y.toFixed(2), stance: s.soldier.stance,
+        hp: Math.round(P.hp), pinned: +s.pinned.toFixed(2), ammo: P.ammo, mode: s.mode, note: s.note, peekOK: P.peekOK, lift: +P.peek.lift.toFixed(2),
         hostiles: s.enemies.filter((e) => !e.dead).length, gunner: s.gunner.dead ? 'down' : 'up',
+        squad: s.allies.map((A) => `${A.name}:${A.state}@${A.ch.x.toFixed(0)},${A.ch.z.toFixed(0)}`).join(' '), stats: s.stats,
       });
     });
-    // screen position of the nearest living rifleman's chest
-    const nearest = () => ev(() => {
-      const a = window.__proto;
-      const s = a.state;
-      const live = s.enemies.filter((e) => !e.dead).sort((p, q) => Math.hypot(p.ch.x - s.soldier.x, p.ch.z - s.soldier.z) - Math.hypot(q.ch.x - s.soldier.x, q.ch.z - s.soldier.z));
-      if (!live.length) return null;
-      const c = live[0].ch.chest(new (a.camera.position.constructor)());
-      return { ...a.toScreen(c.x, c.y, c.z), i: s.enemies.indexOf(live[0]) };
-    });
+    const onScreen = (q) => q && q.x > 8 && q.x < w - 8 && q.y > 60 && q.y < h - 150;
+    const screenOf = (x, y, z) => ev(([x, y, z]) => window.__proto.toScreen(x, y, z), [x, y, z]);
+    const coverAt = (i) => ev((i) => { const a = window.__proto; const c = a.state.covers[i]; return a.toScreen(c.x, Math.max(c.y, 0) + 0.6, c.z); }, i);
+    const top = () => ev(() => { const s = window.__proto.state; s.player.hp = 100; s.pinned = 0; });
     await shot('start');
-    // a real click on the first crater's marker: he bounds there (Dropship's orderCover picks the slot) and drops in
-    const at = await ev(() => { const a = window.__proto; const c = a.state.covers[4]; return a.toScreen(c.x, Math.max(c.y, 0) + 0.6, c.z); });
-    await p.mouse.click(at.x, at.y);
-    await p.waitForTimeout(300);
-    await ev(() => window.__proto.step(0.6));
-    await shot('ff-bounding');
-    await ev(() => window.__proto.step(3));
-    log('after click on crater: ' + await state());
-    // on to the third foxhole, then a real press-and-hold on the nearest rifleman until he drops
-    await ev(() => { const a = window.__proto; a.state.orderCover(a.state.covers[2]); a.step(4); });
-    log('in foxhole: ' + await state());
-    await shot('ff-in-foxhole');
-    const before = JSON.parse(await state()).hostiles;
-    let target = await nearest();
-    if (target && target.x > 0 && target.x < p.viewportSize().width && target.y > 0 && target.y < p.viewportSize().height) {
-      await p.mouse.move(target.x, target.y);
+    log('start: ' + await state());
+    // symmetry: wherever a rifleman can hit a man firing from a hole, that man must have a firing solution back
+    log('symmetry: ' + JSON.stringify(await ev(() => window.__proto.state.symmetry())));
+
+    // 1. free movement: a real tap on open ground. He runs there and takes a knee.
+    const g = await screenOf(-11.5, 0.2, 4.6);
+    await p.mouse.click(g.x, g.y);
+    await ev(() => window.__proto.step(0.5));
+    await shot('free-move-running');
+    await ev(() => window.__proto.step(2.5));
+    log('after a tap on open ground: ' + await state());
+    await shot('kneel-in-open');
+
+    // 2. being hit until he drops: the picture fades and he is back in the first hole
+    await ev(() => { const a = window.__proto; a.state.player.takeHit(500); a.step(0.8); });
+    log('hit hard: ' + await state());
+    await shot('down-fading');
+    await ev(() => window.__proto.step(1.5));
+    log('after the fade: ' + await state());
+
+    // 3. foxhole to foxhole: a real tap on the next hole's marker, then on to the wall and the crater; the squad bounds up
+    const hole = await coverAt(1);
+    await p.mouse.click(hole.x, hole.y);
+    await ev(() => window.__proto.step(3.5));
+    log('second foxhole: ' + await state());
+    await shot('foxhole-below-ground');
+    await ev(() => window.__proto.step(5));
+    log('squad after he settled: ' + await state());
+    await shot('squad-bounded-up');
+    await top();
+    await ev(() => { const a = window.__proto; a.state.orderCover(a.state.covers[6]); a.step(4.5); });
+    log('behind the low wall: ' + await state());
+    await ev(() => { const a = window.__proto; a.state.orderCover(a.state.covers[5]); a.step(4.5); });
+    log('in the crater: ' + await state());
+    await shot('crater');
+
+    // 4. firing out of a hole at a rifleman who is shooting back: wait for one to come up, then a real press-and-hold on him
+    await top();
+    const up = await ev(() => { const a = window.__proto; const s = a.state; for (let k = 0; k < 500 && !s.enemies.some((e) => e.telegraph && !e.dead); k++) a.step(0.05); const e = s.enemies.find((q) => q.telegraph && !q.dead) || s.enemies.find((q) => !q.dead); const c = e.ch.chest(new (a.camera.position.constructor)()); return { ...a.toScreen(c.x, c.y, c.z), i: s.enemies.indexOf(e), tele: e.telegraph }; });
+    const shotsBefore = JSON.parse(await state()).stats.shots;
+    if (onScreen(up)) {
+      await p.mouse.move(up.x, up.y);
       await p.mouse.down();
-      await ev(() => window.__proto.step(0.9));
-      log('holding fire from the foxhole: ' + await state());
-      await shot('ff-fire-from-foxhole');
-      await ev((i) => { const a = window.__proto; for (let k = 0; k < 160 && !a.state.enemies[i].dead; k++) a.step(0.1); }, target.i);
+      await ev(() => window.__proto.step(1.0));
+      log(`real press-and-hold on rifleman ${up.i} (warning up: ${up.tele}): ` + await state());
+      await shot('fire-from-hole-under-fire');
+      await ev(() => window.__proto.step(2.0));
       await p.mouse.up();
-      await ev(() => window.__proto.step(0.4));
-      log(`held fire with a real press: hostiles ${before} -> ` + JSON.parse(await state()).hostiles);
-    } else log('nearest rifleman is off screen here; real-press fire skipped');
-    await shot('ff-enemy-down');
-    // catch a rifleman with his warning up, and a machine-gun burst while the soldier is in the open
-    await ev(() => { const a = window.__proto; for (let k = 0; k < 300 && !a.state.enemies.some((e) => e.telegraph); k++) a.step(0.05); });
-    await shot('ff-enemy-telegraph');
-    await ev(() => { const a = window.__proto; a.state.orderMove(2.5, 0.8); for (let k = 0; k < 400 && !a.state.burst; k++) a.step(0.05); a.step(0.6); });
-    log('in the open under the gun: ' + await state());
-    await shot('ff-suppressed-in-open');
-    await ev(() => { const a = window.__proto; for (let k = 0; k < 600 && a.state.mode === 'free' && a.state.pinned < 1; k++) a.step(0.05); a.step(0.3); });
-    log('pinned out in the open: ' + await state());
+    } else {
+      await ev((i) => { const a = window.__proto; a.state.fireAt(a.state.enemies[i]); a.step(1.0); }, up.i);
+      log(`rifleman ${up.i} is off screen; fired by script: ` + await state());
+      await shot('fire-from-hole-under-fire');
+      await ev(() => { const a = window.__proto; a.step(2.0); a.state.fireAt(null); });
+    }
+    const st1 = JSON.parse(await state());
+    log(`rounds fired from the hole: ${st1.stats.shots - shotsBefore}, hits so far ${st1.stats.hits}`);
+    // where did those rounds go? none may end within 3 m of him (his own lip)
+    await ev(() => window.__proto.step(0.5));
+
+    // 5. the gun: run north into its lane and stay until he is driven back
+    await top();
+    await ev(() => { const a = window.__proto; const s = a.state; s.orderMove(1.5, -1.5); for (let k = 0; k < 400 && !s.burst; k++) a.step(0.05); a.step(0.7); });
+    log('in the lane under the gun: ' + await state());
+    await shot('pinned-by-gun');
+    await ev(() => { const a = window.__proto; const s = a.state; for (let k = 0; k < 600 && s.mode === 'free' && s.pinned < 1; k++) a.step(0.05); a.step(0.4); });
+    log('driven back: ' + await state());
     await ev(() => window.__proto.step(4));
-    // behind the wreck (tall cover): a point just past the wreck has no clean line; a rifleman is reached by sliding to an edge
-    await ev(() => { const a = window.__proto; const s = a.state; s.player.hp = 100; s.pinned = 0; s.orderCover(s.covers[3]); a.step(4); s.orderCover(s.covers[7], { x: 6, z: -4.3 }); a.step(5); });
-    log('behind the wreck: ' + await state());
-    await ev(() => { const a = window.__proto; const s = a.state; const V = a.camera.position.constructor; s.fireAt(new V(10.5, 0.6, -4.4)); a.step(0.6); });
-    log('aiming into own cover: ' + await state());
-    await shot('ff-no-clear-shot');
-    await ev(() => { const a = window.__proto; const s = a.state; s.fireAt(null); a.step(0.6); const e = s.enemies.filter((q) => !q.dead)[0]; if (e) { s.fireAt(e); a.step(1.2); } });
-    await shot('ff-edge-of-tall-cover');
-    await ev(() => { const a = window.__proto; const s = a.state; for (let k = 0; k < 400 && s.enemies.some((q) => !q.dead); k++) { if (!s.player.script) s.fireAt(s.enemies.filter((q) => !q.dead)[0]); a.step(0.1); } s.fireAt(null); });
-    log('riflemen dealt with: ' + await state());
-    // silence the gun from the forward foxhole, then go to the wounded man
-    await ev(() => { const a = window.__proto; const s = a.state; s.pinned = 0; s.orderCover(s.covers[3]); a.step(5); s.fireAt(s.gunner); for (let k = 0; k < 300 && !s.gunner.dead; k++) a.step(0.1); s.fireAt(null); a.step(0.5); });
+
+    // 6. tall cover (the wreck): a point just behind it has no line; a rifleman is reached from its edge
+    await top();
+    await ev(() => { const a = window.__proto; const s = a.state; s.orderCover(s.covers[7], { x: 6, z: -4.3 }); a.step(6); });
+    await top();
+    await ev(() => { const a = window.__proto; const s = a.state; const V = a.camera.position.constructor; s.fireAt(new V(10.5, 0.6, -4.4)); a.step(0.7); });
+    log('behind the wreck, aiming through it: ' + await state());
+    await shot('no-clear-shot');
+    await ev(() => { const a = window.__proto; const s = a.state; s.fireAt(null); a.step(0.5); const e = s.enemies.filter((q) => !q.dead)[0]; if (e) { s.fireAt(e); a.step(1.4); } });
+    log('from the edge of the wreck: ' + await state());
+    await shot('tall-cover-edge');
+    await ev(() => { const a = window.__proto; a.state.fireAt(null); a.step(0.3); });
+
+    // 7. low cover on the south side, with the view turned one step; a real tap must still land on the cover tapped
+    await top();
+    await ev(() => { const a = window.__proto; const s = a.state; s.orderCover(s.covers[5]); a.step(6); s.cam.step += 1; a.step(1.2); });
+    await shot('rotated-view');
+    const logs = await coverAt(14);
+    if (onScreen(logs)) {
+      await p.mouse.click(logs.x, logs.y);
+      await ev(() => window.__proto.step(5));
+      log('real tap on the log pile in the turned view: ' + await state());
+    } else {
+      await ev(() => { const a = window.__proto; a.state.orderCover(a.state.covers[14]); a.step(5); });
+      log('log pile off screen in the turned view; ordered by script: ' + await state());
+    }
+    await top();
+    await ev(() => { const a = window.__proto; const s = a.state; const e = s.enemies.filter((q) => !q.dead).sort((p, q) => Math.hypot(p.ch.x - s.soldier.x, p.ch.z - s.soldier.z) - Math.hypot(q.ch.x - s.soldier.x, q.ch.z - s.soldier.z))[0]; if (e) { s.fireAt(e); a.step(1.2); } });
+    log('firing over the logs: ' + await state());
+    await shot('low-cover-rotated-firing');
+    await ev(() => { const a = window.__proto; a.state.fireAt(null); a.state.cam.step -= 1; a.step(1.2); });
+
+    // 8. clear the riflemen by scripted fire, moving up the south side as they fall
+    const clear = async (coverIndex, seconds) => {
+      await top();
+      await ev(([i, seconds]) => { const a = window.__proto; const s = a.state; const c = s.covers[i]; if (!c.slots.some((q) => q.occupant && !q.occupant.ally && q.occupant !== s.player)) { s.orderCover(c); a.step(5); } for (let k = 0; k < seconds * 10 && s.enemies.some((q) => !q.dead) && s.mode !== 'won'; k++) { if (s.mode === 'free' && !s.player.script) { const e = s.enemies.filter((q) => !q.dead).sort((p, q) => Math.hypot(p.ch.x - s.soldier.x, p.ch.z - s.soldier.z) - Math.hypot(q.ch.x - s.soldier.x, q.ch.z - s.soldier.z))[0]; s.fireAt(e); } if (s.player.hp < 50) s.player.hp = 100; a.step(0.1); } s.fireAt(null); a.step(0.3); }, [coverIndex, seconds]);
+      log(`fought from cover ${coverIndex}: ` + await state());
+    };
+    await clear(14, 45);
+    await shot('fight-from-logs');
+    await clear(10, 45);
+    await clear(12, 45);
+    // 9. the flank: from the south-side bags the gunner's breastwork no longer covers him
+    await top();
+    await ev(() => { const a = window.__proto; const s = a.state; s.fireAt(s.gunner); a.step(0.8); });
+    log('laying on the gunner from the flank: ' + await state());
+    await shot('flank-on-the-gun');
+    await ev(() => { const a = window.__proto; const s = a.state; for (let k = 0; k < 300 && !s.gunner.dead; k++) { if (!s.player.script) s.fireAt(s.gunner); a.step(0.1); } s.fireAt(null); a.step(0.5); });
     log('gun: ' + await state());
-    await shot('ff-gun-silenced');
-    await ev(() => { const a = window.__proto; const s = a.state; s.pinned = 0; s.orderCover(s.covers[8]); a.step(5); });
-    await p.waitForTimeout(2500);
-    await shot('goal');
-    log('done: ' + await ev(() => window.__proto.state.done) + ' ' + await state() + ' ' + JSON.stringify(await ev(() => window.__proto.stats())));
+    // 10. take the position
+    await ev(() => { const a = window.__proto; const s = a.state; if (s.mode !== 'won') { s.orderMove(20.6, -4.4); for (let k = 0; k < 120 && s.mode !== 'won'; k++) a.step(0.1); } a.step(0.5); });
+    await p.waitForTimeout(1500);
+    await shot('position-taken');
+    log('end: ' + await state() + ' | panel: ' + JSON.stringify((await p.textContent('#panel')).slice(0, 160)) + ' ' + JSON.stringify(await ev(() => window.__proto.stats())));
   },
   async breach(p, shot, log, { w, h }) {
     await shot('start');
@@ -164,13 +230,14 @@ const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable
 for (const name of Object.keys(DRIVERS)) {
   if (only.length && !only.includes(name)) continue;
   for (const [size, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
-    const tag = `${name}-${size}`;
+    // WW2_LOOK=winter (or dawn, bocage, ...) runs the WW2 module in that look and puts it in the file names
+    const tag = `${name}${name === 'ww2' && process.env.WW2_LOOK ? '-' + process.env.WW2_LOOK : ''}-${size}`;
     const p = await browser.newPage({ viewport: { width: w, height: h } });
     const requests = [];
     p.on('request', (r) => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) requests.push(r.url()); });
     p.on('console', (m) => m.type() === 'error' && console.log(`[${tag}] console error:`, m.text().slice(0, 300)));
     p.on('pageerror', (e) => console.log(`[${tag}] PAGE ERROR:`, e.message));
-    await p.goto('file://' + pagePath + '#' + name);
+    await p.goto('file://' + pagePath + '#' + name + (name === 'ww2' && process.env.WW2_LOOK ? `-${process.env.WW2_LOOK}-480-hi` : ''));
     await p.waitForTimeout(3500);
     const log = (text) => console.log(`[${tag}] ${text}`);
     const shot = async (label) => { await p.evaluate(() => window.__proto.step(0)); await p.waitForTimeout(700); await p.screenshot({ path: `${out}/${tag}-${label}.png` }); };

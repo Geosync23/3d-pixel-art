@@ -191,7 +191,8 @@ export function createApp(opts) {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       try {
-        advance(dt);
+        // app.paused: the clock stops and only step() advances it (the headless check uses this to stay repeatable)
+        if (!app.paused) advance(dt);
         look.render();
       } catch (e) {
         $('err').textContent = String(e && e.stack ? e.stack : e);
