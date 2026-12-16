@@ -38,10 +38,10 @@ export const SUNRISE = [
   { at: 0.25, name: 'blue hour',
     ramps: { mud: [0x0c0e16, 0x171a26, 0x242838, 0x343a4c, 0x485062, 0x5e6878, 0x7a8690, 0x9aa6a8], olive: [0x0e1618, 0x182628, 0x24383a, 0x345050, 0x4c6c66], sky: [0x0a0e1a, 0x141c30, 0x22304c, 0x36486e, 0x526a94, 0x7c96bc, 0xb8cce0], fire: [0x2a2440, 0x4a3a60, 0x7a5a80, 0xb088a0, 0xe0c0c8], skin: [0x7a6660, 0xa89084], dawn: [0x1c1438, 0x3a2260, 0x643080, 0x9a4888, 0xc86c90] },
     sun: [0x90a8e8, 1.6, 48, 2.5], hemi: [0x7c96bc, 0x343a4c, 2.9], bg: 0x0a0e1a, water: 0x3a3a70, glint: 0x9a88c0, mist: [0x526a94, 0.42] },
-  { at: 0.5, name: 'rose',
-    ramps: { mud: [0x140e16, 0x261a24, 0x3c2a34, 0x563e44, 0x745658, 0x94746c, 0xb89888, 0xdcc0a4], olive: [0x141a18, 0x22302a, 0x34483a, 0x4c6448, 0x70865a], sky: [0x140e22, 0x26183c, 0x42285a, 0x6a3c74, 0x9c5c88, 0xd08c98, 0xf4c8b0], fire: [0x4a2a3a, 0x8a4a58, 0xd07a70, 0xf4b090, 0xffe0c0], skin: [0x9a7262, 0xc89c84], dawn: [0x4a1c50, 0x8c2c6c, 0xd04a78, 0xf4845c, 0xffc878] },
-    sun: [0xffa890, 1.3, 5, 0.75], hemi: [0x9c84a8, 0x42405a, 2.5], bg: 0x26183c, water: 0xb8587c, glint: 0xffc878, mist: [0xf4845c, 0.55] },
-  { at: 0.75, name: 'gold',
+  { at: 0.46, name: 'rose',
+    ramps: { mud: [0x12100f, 0x22201e, 0x383430, 0x524a42, 0x706458, 0x908270, 0xb4a48c, 0xd8c8a8], olive: [0x121a16, 0x203028, 0x324a38, 0x4a6646, 0x6c8858], sky: [0x14121e, 0x242436, 0x3a3c52, 0x5c5a70, 0x8c7c88, 0xc8a498, 0xf4d0b0], fire: [0x4a3030, 0x8a5448, 0xd08a60, 0xf4b880, 0xffe4c0], skin: [0x9a7262, 0xc89c84], dawn: [0x4a2a40, 0x8a4a5c, 0xd0786c, 0xf4a070, 0xffd090] },
+    sun: [0xffc4a0, 1.5, 6, 0.75], hemi: [0x8a9c9c, 0x3c4440, 2.5], bg: 0x242436, water: 0xe8907c, glint: 0xffd090, mist: [0xf4b890, 0.45] },
+  { at: 0.68, name: 'gold',
     ramps: { mud: [0x18110a, 0x2c1e12, 0x44301c, 0x604628, 0x806036, 0xa4804a, 0xc8a468, 0xecd090], olive: [0x16220e, 0x283c18, 0x405824, 0x627a30, 0x94a448], sky: [0x1c1c2c, 0x30324a, 0x4c5470, 0x74809a, 0xa4aebc, 0xd4d4cc, 0xfff0d0], fire: [0x5a3410, 0xa0601a, 0xe0962e, 0xf8c85e, 0xfff0b0], skin: [0xa87858, 0xd8a880], dawn: [0x6a2c34, 0xb04a3c, 0xe87a3c, 0xfcb04c, 0xffe49a] },
     sun: [0xffc060, 2.9, 11, 0.75], hemi: [0xa4aebc, 0x806036, 2.0], bg: 0x30324a, water: 0xf0a84c, glint: 0xfff0d0, mist: [0xffe49a, 0.5] },
   { at: 1, name: 'morning',
@@ -79,7 +79,7 @@ export function layMist(app, L, o = {}) {
 
 /**
  * opts: sun (the scene's DirectionalLight), hemi (its HemisphereLight), keys (default SUNRISE), steps (how many distinct
- * states the whole run has, default 72), water / glint (materials to recolour), mist (meshes from layMist), fog (true to
+ * states the whole run has, default 72), water / glint / stream (materials to recolour), mist (meshes from layMist), fog (true to
  * keep scene.fog's colour on the background), distance (how far from the target the light stands, default 60).
  */
 export function createDaylight(app, opts) {
@@ -125,6 +125,8 @@ export function createDaylight(app, opts) {
     if (app.scene.fog) app.scene.fog.color.setHex(bg);
     if (opts.water) opts.water.color.setHex(mix(k0.water, k1.water, f));
     if (opts.glint) opts.glint.color.setHex(mix(k0.glint, k1.glint, f));
+    // a drain takes the sky's colour at half strength: it is narrow water down in a cut
+    if (opts.stream) opts.stream.color.setHex(mix(k0.water, k1.water, f)).multiplyScalar(0.5);
     const mistColor = mix(k0.mist[0], k1.mist[0], f);
     const mistOpacity = THREE.MathUtils.lerp(k0.mist[1], k1.mist[1], f);
     for (const m of opts.mist || []) {

@@ -116,6 +116,19 @@ export function fields(options = []) {
   sol.groundY = L.heightAt;
   sol.blocked = L.blocked;
   S.soldier = sol;
+  // the corn parts round him and keeps his trail. Two more men walk a beat across the same field, to show trails crossing.
+  L.trackFigure(sol);
+  const walkers = [];
+  for (const [ax, az, bx, bz] of [[-52, -14, -36, -3], [-36, -13, -53, -6]]) {
+    const w = character(app, { x: ax, z: az, scale: 1.15, build: { head: 1.2, limb: 1.3, sh: 0.22, chest: 0.2, waist: 0.17, hip: 0.175, depth: 0.72 }, mats: uniform, stance: 'stand', gait: 'walk', speed: 2.4 });
+    w.groundY = L.heightAt;
+    const there = () => w.goTo(bx, bz, back);
+    const back = () => w.goTo(ax, az, there);
+    there();
+    L.trackFigure(w);
+    walkers.push(w);
+  }
+  S.walkers = walkers;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 14).rotateX(-Math.PI / 2), G(P.fire[3], 1.0));
   scene.add(ring);
   const underfoot = hud.tag('');

@@ -13,7 +13,8 @@
 //   L.build();                                              // ground, dressing, and forest closing every edge
 //
 // Afterwards gameplay shares the same ground:  L.heightAt(x, z), L.blocked(x, z), L.slow(x, z), L.cropAt(x, z) (height of
-// standing crop there, for hiding), L.clampTarget(v), L.maxView(aspect), L.edgeFree(), L.stats, and L.water / L.glint (the
+// standing crop there, for hiding), L.disturb(x, z, radius, strength, flatten) / L.trackFigure(fig) (crop parts and bends
+// round anyone in it and keeps a trail for a few seconds), L.clampTarget(v), L.maxView(aspect), L.edgeFree(), L.stats, and L.water / L.glint (the
 // two water materials) and L.wet (where water lies), which a time-of-day controller recolours and lays mist over.
 //
 // Rules it keeps: relief is real geometry; every colour comes from the `tones` table (so a scene follows whatever palette
@@ -141,6 +142,180 @@ export function createLandscape(app, opts) {
   const lit = (hex) => T(hex);
   const pick = (list) => list[Math.floor(rng() * list.length)];
 
+  // ---------- standing crop that parts and bends ----------
+  // The corn stays merged. Every vertex of a stalk carries `aRoot`: where the stalk stands (x, y, z) and how tall it is.
+  // A small texture laid over the whole landscape holds, per 0.4 m cell, a push (which way the crop there is being
+  // shoved) and a flattening. The vertex shader reads the cell under the stalk's root and leans the stalk by its height.
+  // The same lines are added to the material the outline pass renders normals with, so the ink follows the bent stalk.
+  const CELL = 0.4;
+  const cw = Math.ceil((ext.x1 - ext.x0) / CELL);
+  const ch = Math.ceil((ext.z1 - ext.z0) / CELL);
+  const push = new Float32Array(cw * ch * 2);
+  const flat = new Float32Array(cw * ch);
+  const cropData = new Uint8Array(cw * ch * 4);
+  for (let i = 0; i < cw * ch; i++) cropData.set([128, 128, 0, 255], i * 4);
+  const cropTex = new THREE.DataTexture(cropData, cw, ch, THREE.RGBAFormat);
+  cropTex.magFilter = THREE.LinearFilter;
+  cropTex.minFilter = THREE.LinearFilter;
+  cropTex.needsUpdate = true;
+  const cropUniforms = { uCrop: { value: cropTex }, uCropRect: { value: new THREE.Vector4(ext.x0, ext.z0, 1 / (cw * CELL), 1 / (ch * CELL)) } };
+  const bendShader = (shader) => {
+    shader.uniforms.uCrop = cropUniforms.uCrop;
+    shader.uniforms.uCropRect = cropUniforms.uCropRect;
+    shader.vertexShader = 'attribute vec4 aRoot;\nuniform sampler2D uCrop;\nuniform vec4 uCropRect;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      if (aRoot.w > 0.0) {
+        vec4 crop = texture2D(uCrop, (aRoot.xz - uCropRect.xy) * uCropRect.zw);
+        vec2 shove = (crop.rg - 0.502) * 2.0;
+        float up = clamp((transformed.y - aRoot.y) / aRoot.w, 0.0, 1.4);
+        float lean = length(shove);
+        transformed.xz += shove * up * up * aRoot.w * 1.05 + vec2(0.34, 0.2) * crop.b * up * aRoot.w;
+        transformed.y -= (lean * lean * 0.42 + crop.b * 0.78) * up * aRoot.w;
+      }`);
+  };
+  const cropMats = new Map();
+  const cropMat = (hex) => {
+    if (!cropMats.has(hex)) {
+      const m = T(hex, {});
+      m.onBeforeCompile = bendShader;
+      m.customProgramCacheKey = () => 'crop-bend';
+      cropMats.set(hex, m);
+    }
+    return cropMats.get(hex);
+  };
+  // the outline pass draws everything with one normal material: teach it the same bend (other meshes have no aRoot,
+  // read it as zero, and are left alone)
+  // (three keeps that material on the pass as `_normalMaterial`; older versions called it `normalMaterial`)
+  const pixelPass = app.look && app.look.pixelPass;
+  const normalMat = pixelPass && (pixelPass._normalMaterial || pixelPass.normalMaterial);
+  const pass = normalMat ? { normalMaterial: normalMat } : null;
+  if (pass && !pass.normalMaterial.userData.cropBend) {
+    pass.normalMaterial.userData.cropBend = cropUniforms;
+    pass.normalMaterial.onBeforeCompile = (shader) => {
+      const u = pass.normalMaterial.userData.cropBend;
+      shader.uniforms.uCrop = u.uCrop;
+      shader.uniforms.uCropRect = u.uCropRect;
+      bendShaderInto(shader);
+    };
+    pass.normalMaterial.customProgramCacheKey = () => 'crop-bend-normal';
+    pass.normalMaterial.needsUpdate = true;
+  } else if (pass) {
+    // a second landscape in the same app: point the shared uniforms at this one's texture when it is the visible one
+    pass.normalMaterial.userData.cropBendAll = (pass.normalMaterial.userData.cropBendAll || []).concat([cropUniforms]);
+  }
+  function bendShaderInto(shader) {
+    const keep = { uCrop: shader.uniforms.uCrop, uCropRect: shader.uniforms.uCropRect };
+    bendShader(shader);
+    shader.uniforms.uCrop = keep.uCrop;
+    shader.uniforms.uCropRect = keep.uCropRect;
+  }
+  const cropSlabs = [];
+  for (let i = 0; i < nSlabs; i++) cropSlabs.push(batcher(group, { cast: false }));
+  /** One piece of a stalk: a box whose every vertex knows the stalk's root and height. */
+  const stalk = (w, h, d, hex, x, y, z, rx, ry, rz, root, tall) => {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const n = geo.attributes.position.count;
+    const data = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) data.set([root[0], root[1], root[2], tall], i * 4);
+    geo.setAttribute('aRoot', new THREE.BufferAttribute(data, 4));
+    cropSlabs[slabOf(x)].geo(geo, cropMat(hex), x, y, z, rx, ry, rz);
+  };
+  // disturbances asked for since the last update
+  const pending = [];
+  const tracked = [];
+  /**
+   * Something is pushing through the crop at (x, z) this frame. radius in metres; strength 0..1 is how hard the stalks are
+   * shoved aside; flatten 0..1 presses them down (a kneeling or lying man). Call it every frame for every figure, or use
+   * trackFigure. Costs nothing where there is no crop.
+   */
+  const disturb = (x, z, radius = 0.9, strength = 1, flatten = 0.22) => {
+    if (pending.length < 32) pending.push([x, z, radius, strength, flatten]);
+  };
+  /**
+   * Follow a figure: anything with x and z (a kit character) or an Object3D. o.radius, o.kneeling() -> true while he is
+   * down (a smaller, flatter patch that recovers slowly). Returns a function that stops following.
+   */
+  const trackFigure = (fig, o = {}) => {
+    const entry = { fig, o };
+    tracked.push(entry);
+    return () => tracked.splice(tracked.indexOf(entry), 1);
+  };
+  let cropClock = 0;
+  let cropLive = false;
+  const updateCrops = (t, dt) => {
+    if (!group.visible) return;
+    // when two landscapes share an app, the outline pass must read the texture of the one on screen
+    if (pass && pass.normalMaterial.userData.cropBend !== cropUniforms && pass.normalMaterial.userData.cropBend) {
+      const shared = pass.normalMaterial.userData.cropBend;
+      shared.uCrop.value = cropTex;
+      shared.uCropRect.value.copy(cropUniforms.uCropRect.value);
+    }
+    for (const { fig, o } of tracked) {
+      const x = fig.x ?? fig.position.x;
+      const z = fig.z ?? fig.position.z;
+      if (fig.root && !fig.root.visible) continue;
+      if (!L.cropAt(x, z)) continue;
+      const down = o.kneeling ? o.kneeling() : fig.stance === 'kneel' || fig.stance === 'duck';
+      if (down) disturb(x, z, o.radius ?? 0.8, 0.55, 0.85);
+      else disturb(x, z, o.radius ?? 1.15, 1, fig.moving === false ? 0.15 : 0.5);
+    }
+    // the crop answers in steps, eight a second: stalks spring back in about a second, a flattened patch in five or six
+    cropClock += dt;
+    if (cropClock < 0.125) return;
+    const step = cropClock;
+    cropClock = 0;
+    if (!cropLive && !pending.length) return;
+    const springBack = Math.exp(-step / 0.55);
+    const recover = Math.exp(-step / 3.4);
+    let live = false;
+    for (let i = 0; i < flat.length; i++) {
+      if (push[i * 2] !== 0 || push[i * 2 + 1] !== 0 || flat[i] !== 0) {
+        push[i * 2] *= springBack;
+        push[i * 2 + 1] *= springBack;
+        flat[i] *= recover;
+        if (Math.abs(push[i * 2]) < 0.01 && Math.abs(push[i * 2 + 1]) < 0.01) {
+          push[i * 2] = 0;
+          push[i * 2 + 1] = 0;
+        }
+        if (flat[i] < 0.01) flat[i] = 0;
+        else live = true;
+        if (push[i * 2] !== 0 || push[i * 2 + 1] !== 0) live = true;
+      }
+    }
+    for (const [x, z, radius, strength, flatten] of pending) {
+      const cx = (x - ext.x0) / CELL;
+      const cz = (z - ext.z0) / CELL;
+      const r = radius / CELL;
+      for (let iz = Math.max(0, Math.floor(cz - r)); iz <= Math.min(ch - 1, Math.ceil(cz + r)); iz++) {
+        for (let ix = Math.max(0, Math.floor(cx - r)); ix <= Math.min(cw - 1, Math.ceil(cx + r)); ix++) {
+          const dx = ix + 0.5 - cx;
+          const dz = iz + 0.5 - cz;
+          const d = Math.hypot(dx, dz);
+          if (d > r) continue;
+          const k = 1 - d / r;
+          const i = iz * cw + ix;
+          // shoved straight away from him, hardest close in; the nearest figure wins
+          const amount = strength * Math.min(1, k * 1.6);
+          if (amount > Math.hypot(push[i * 2], push[i * 2 + 1])) {
+            const inv = d > 0.001 ? 1 / d : 0;
+            push[i * 2] = dx * inv * amount;
+            push[i * 2 + 1] = dz * inv * amount;
+          }
+          flat[i] = Math.max(flat[i], flatten * Math.min(1, k * 1.8));
+          live = true;
+        }
+      }
+    }
+    pending.length = 0;
+    cropLive = live;
+    for (let i = 0; i < flat.length; i++) {
+      cropData[i * 4] = 128 + Math.round(push[i * 2] * 127);
+      cropData[i * 4 + 1] = 128 + Math.round(push[i * 2 + 1] * 127);
+      cropData[i * 4 + 2] = Math.round(flat[i] * 255);
+    }
+    cropTex.needsUpdate = true;
+  };
+  app.onTick(updateCrops);
+
   // ---------- the ground function: a base roll, then stamps applied in the order they were added ----------
   const TONES = ['grass', 'lush', 'dry', 'mud', 'rut', 'earth', 'furrow', 'stubble', 'ballast', 'road', 'wet', 'floor'];
   const toneId = (name) => TONES.indexOf(name);
@@ -163,7 +338,7 @@ export function createLandscape(app, opts) {
   };
   const heightAt = (x, z) => sample(x, z).y;
 
-  const L = { group, bounds: B, extent: ext, heightAt, sample, tones: Tn, rng, wet: [] };
+  const L = { group, bounds: B, extent: ext, heightAt, sample, tones: Tn, rng, wet: [], disturb, trackFigure };
   const solids = [];
   const crops = [];
   const keepClear = [];
@@ -209,7 +384,7 @@ export function createLandscape(app, opts) {
       if (cut > 0.75 && o.wet !== false) s.tone = toneId('wet');
       else if (cut > 0.08) s.tone = toneId('earth');
     } });
-    if (o.wet !== false) L.wet.push({ kind: 'ditch', line: curve(points, 1.2), width: width * 0.42, depth });
+    if (o.wet !== false) L.wet.push({ kind: 'ditch', line: curve(points, 1.2), width: width * 0.3, depth });
     keepClear.push({ line, r: width / 2 + 0.3 });
     return L;
   };
@@ -280,7 +455,7 @@ export function createLandscape(app, opts) {
    * 'plots' (vegetable beds and bean rows). o.along: 'x' or 'z', the way the rows run (default 'x'). o.height for wheat.
    */
   L.field = (kind, rect, o = {}) => {
-    const groundTone = { wheat: 'stubble', stubble: 'stubble', plough: 'furrow', roots: 'earth', pasture: 'grass', orchard: 'lush', plots: 'earth' }[kind];
+    const groundTone = { wheat: 'earth', stubble: 'stubble', plough: 'furrow', roots: 'earth', pasture: 'grass', orchard: 'lush', plots: 'earth' }[kind];
     const id = toneId(groundTone);
     stamps.push({ box: rect, fn: (x, z, s) => {
       // a strip of rough grass is left round the edge of every field: the headland
@@ -513,8 +688,8 @@ export function createLandscape(app, opts) {
             const h = height * rng.range(0.86, 1.08);
             const y = heightAt(x, z);
             // a stalk and a heavier, paler ear on top of it, both leaning a little with the last wind
-            Ks(x).box(0.08, h, 0.08, lit(Tn.wheat[0]), x, y + h / 2, z, 0.08, 0, rng.range(-0.14, 0.02));
-            Ks(x).box(0.13, 0.26, 0.13, lit(Tn.wheat[1]), x - 0.03, y + h + 0.05, z + 0.04, 0.3, rng() * 3, 0);
+            stalk(0.08, h, 0.08, Tn.wheat[0], x, y + h / 2, z, 0.08, 0, rng.range(-0.14, 0.02), [x, y, z], h);
+            stalk(0.13, 0.26, 0.13, Tn.wheat[1], x - 0.03, y + h + 0.05, z + 0.04, 0.3, rng() * 3, 0, [x, y, z], h);
           }
         });
       }
@@ -663,6 +838,8 @@ export function createLandscape(app, opts) {
     // ---- water: ponds and the bottoms of ditches. Emitters of their own, so a time-of-day controller can recolour them ----
     L.water = G(Tn.water, 0.9).clone();
     L.glint = G(Tn.glint, 0.95).clone();
+    // a drain is narrow, shaded water: darker than a pond, so it never reads as a bright ribbon
+    L.stream = G(Tn.water, 0.55).clone();
     const W = batcher(group, { cast: false, receive: false });
     for (const w of L.wet) {
       if (w.kind === 'pond') {
@@ -674,9 +851,9 @@ export function createLandscape(app, opts) {
           const [x, z] = w.line[i];
           const [bx, bz] = w.line[i + 1];
           const len = Math.hypot(bx - x, bz - z);
-          const y = heightAt(x, z) + w.depth * 0.3;
-          W.box(w.width, 0.04, len + 0.1, L.water, (x + bx) / 2, y, (z + bz) / 2, 0, Math.atan2(bx - x, bz - z), 0);
-          if (i % 4 === 1) W.box(0.1, 0.03, rng.range(0.6, 1.4), L.glint, (x + bx) / 2, y + 0.03, (z + bz) / 2, 0, Math.atan2(bx - x, bz - z), 0);
+          const y = heightAt(x, z) + w.depth * 0.2;
+          W.box(w.width, 0.04, len + 0.1, L.stream, (x + bx) / 2, y, (z + bz) / 2, 0, Math.atan2(bx - x, bz - z), 0);
+          if (i % 9 === 1) W.box(0.07, 0.03, rng.range(0.4, 0.9), L.glint, (x + bx) / 2, y + 0.03, (z + bz) / 2, 0, Math.atan2(bx - x, bz - z), 0);
         }
       }
     }
@@ -761,7 +938,7 @@ export function createLandscape(app, opts) {
       }
     }
 
-    for (const slab of [...slabs, ...soft]) for (const m of slab.flush()) {
+    for (const slab of [...slabs, ...soft, ...cropSlabs]) for (const m of slab.flush()) {
       triangles += m.geometry.index.count / 3;
       meshes++;
     }

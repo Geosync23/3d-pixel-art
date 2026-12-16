@@ -109,6 +109,7 @@ export function drop(options = []) {
     hemi: sky,
     water: pasture.L.water,
     glint: pasture.L.glint,
+    stream: pasture.L.stream,
     mist: layMist(app, pasture.L, { extra: [[PASTURE.taff.x, PASTURE.taff.z, 9, 6], [-22, -3, 15, 9], [22, 12, 16, 10]] }),
   });
   // out of the pasture the picture goes back to the night palette and the plain moon
@@ -180,6 +181,8 @@ export function drop(options = []) {
     ch.who = WHO[id];
     men[id] = ch;
   }
+  // the corn parts round every one of them, and keeps a trail where they went
+  for (const id of Object.keys(men)) pasture.L.trackFigure(men[id]);
   const reece = men.reece;
   S.men = men;
   const chest = (ch) => [ch.x, ch.y + 1.25 * ch.who.scale, ch.z];

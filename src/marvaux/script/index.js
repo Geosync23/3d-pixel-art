@@ -99,8 +99,9 @@ export function validate(levels = []) {
       for (const id of leg.runs || []) if (!RUN[id]) errors.push(`${where}: leg ${leg.id} names run ${id}, which is not in the script`);
     }
     const acts = [];
-    for (const h of lv.hotspots || []) acts.push(...(h.do || []), ...(h.again || []));
-    for (const t of lv.triggers || []) acts.push(...(t.do || []));
+    const gather = (list) => { for (const a of list || []) { acts.push(a); if (a.do) gather(a.do); } };
+    for (const h of lv.hotspots || []) { gather(h.do); gather(h.again); }
+    for (const t of lv.triggers || []) gather(t.do);
     for (const a of acts) {
       needLines(a.say, 'an action');
       if (a.reply && !REPLY[a.reply]) errors.push(`${where}: reply ${a.reply} is not in the script`);

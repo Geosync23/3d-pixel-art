@@ -1,0 +1,336 @@
+// TALK — one speech channel for the whole squad, and everything that feeds it.
+//
+// Nobody ever talks over anybody. In order of priority:
+//   1. scripted beats          talk.beat(['2.15', '2.15a'], done)      cut a run at once, in the middle of a bubble if need be
+//   2. a reply moment          talk.reply('R05', done)                 prompt, two or three tap targets, an answer
+//   3. walk-and-talk runs      talk.walk({ leg, run, progress, ... })   paced by DISTANCE walked along the leg, not by the clock
+//   4. filler when walking     second-pass run for the sandbox, then idle exchanges, so no walk is ever silent
+//   5. idle exchanges          after twelve seconds standing still
+// Time is the simulation clock (app.time), so a headless run that steps the clock gets the same talk as a person does.
+//
+// Pacing rules (docs/WW2_CAMPAIGN.md section 10): a run releases a line about every 7 m and never less than 2.2 s after the
+// last; lines left when the leg ends play 2.6 s apart; a run cut by a beat resumes with the cut speaker's pick-up line
+// unless it was within its last two lines, in which case it is dropped.
+import { line as scriptLine, RUN, REPLY, NOTICE, PICKUPS, IDLES, SECOND_PASS, VARIANTS, SPEAKERS, holds } from './script/index.js';
+
+const SPACING = 7;          // metres between run lines
+const MIN_GAP = 2.2;        // seconds between run lines
+const LEFTOVER_GAP = 2.6;   // seconds between lines left over at the end of a leg
+const IDLE_AFTER = 12;      // seconds standing still before an idle exchange
+const FILL_AFTER = 2.4;     // seconds of silent walking before filler starts
+const words = (text) => text.split(/\s+/).filter(Boolean).length;
+/** How long a line stays up: long enough to read, short enough that the next one is due. */
+export const readTime = (text, kind) => Math.min(7, Math.max(kind === 'run' || kind === 'idle' || kind === 'pickup' ? 1.7 : 1.9, 0.85 + words(text) * 0.3));
+
+/**
+ * opts: state, present(speakerId) -> bool, onLine(entry) (draws the bubble), onObjective(text), replyUI { open, close },
+ *       context() -> { sandbox, leg, progress, odo, moving } for the transcript.
+ */
+export function createTalk(app, opts) {
+  const { state } = opts;
+  const talk = { transcript: [], current: null, replyOpen: null };
+  let now = 0;
+  // the line on screen: { entry, until }
+  let current = null;
+  let lastEnd = -10;
+  const speaking = () => current && now < current.until;
+
+  // ---------- showing one line ----------
+  function show(l, kind, extra = {}) {
+    const ctx = opts.context();
+    const entry = {
+      t: +now.toFixed(2), id: l.id || null, speaker: l.speaker, text: l.text, kind,
+      sandbox: ctx.sandbox, leg: ctx.leg, progress: ctx.progress === null ? null : +ctx.progress.toFixed(1), odo: +ctx.odo.toFixed(1), ...extra,
+    };
+    const dur = readTime(l.text, kind);
+    // a line that starts while another is still up overlaps it: that must never happen, and the check counts them
+    if (speaking()) entry.overlap = true;
+    current = { entry, until: now + dur, kind };
+    talk.current = current;
+    talk.transcript.push(entry);
+    if (l.m) opts.onObjective(l.m);
+    opts.onLine(entry, dur);
+    return dur;
+  }
+  /** Stop the line on screen now (a beat cutting a run). */
+  function cutCurrent() {
+    if (!speaking()) return;
+    current.until = now;
+    current.entry.cut = true;
+    opts.onCut(current.entry);
+  }
+
+  // ---------- 1. beats ----------
+  const beats = [];
+  /** Queue a scripted exchange. ids are line ids; lines whose condition fails or whose speaker is absent are skipped. */
+  talk.beat = (ids, done) => {
+    const lines = [];
+    for (const id of ids) {
+      const l = scriptLine(id);
+      if (!l) throw new Error(`talk.beat: no line ${id}`);
+      if (!holds(l.if, state)) continue;
+      // tally variants: a V line may replace this one or sit before or after it
+      const before = VARIANTS.filter((v) => v.line === id && v.where === 'before' && holds(v.if, state));
+      const replace = VARIANTS.find((v) => v.line === id && v.where === 'replaces' && holds(v.if, state));
+      const after = VARIANTS.filter((v) => v.line === id && v.where === 'after' && holds(v.if, state));
+      lines.push(...before, replace || l, ...after);
+    }
+    beats.push({ lines, i: 0, done });
+    interruptRun();
+    stopMinor();
+    if (talk.replyOpen) closeReply('beat');
+  };
+  talk.busy = () => beats.length > 0 || !!talk.replyOpen || replyTail.length > 0 || !!pendingReply || !!replyDone;
+  function tickBeats() {
+    const b = beats[0];
+    if (!b) return false;
+    if (speaking() && current.kind !== 'beat' && current.kind !== 'caption') cutCurrent();
+    if (speaking() || now < lastEnd + 0.22) return true;
+    if (b.i < b.lines.length) {
+      const l = b.lines[b.i++];
+      show(l, l.speaker === 'caption' ? 'caption' : 'beat');
+      return true;
+    }
+    beats.shift();
+    lastBeatEnd = now;
+    if (b.done) b.done();
+    return beats.length > 0;
+  }
+  let lastBeatEnd = -10;
+
+  // ---------- 2. replies ----------
+  // lines owed after a choice: Reece's reply, then the answer
+  const replyTail = [];
+  let replyDone = null;
+  let pendingReply = null;
+  /** Open a reply moment. The game goes on; it closes on a tap or on its timeout. */
+  talk.reply = (id, done) => {
+    const r = REPLY[id];
+    if (!r) throw new Error(`talk.reply: no reply ${id}`);
+    // never more than one at a time: a moment that would open during another is skipped
+    if (talk.replyOpen || state.replies[id]) {
+      if (done) done();
+      return;
+    }
+    // a prompt of its own must wait for the line before it to finish: nobody talks over anybody
+    if (r.prompt.text && speaking()) {
+      pendingReply = { id, done };
+      return;
+    }
+    replyDone = done || null;
+    const ctx = opts.context();
+    const timeout = r.pressure ? 2.5 : ctx.moving ? 4 : 6;
+    // a prompt of its own is spoken first; a prompt that was the last line said is already on screen
+    let promptDur = 0;
+    if (r.prompt.text) promptDur = show({ id: `${id}.prompt`, speaker: r.prompt.speaker, text: r.prompt.text }, 'prompt');
+    talk.replyOpen = { r, opened: now, closes: now + timeout + promptDur * 0.35, timeout };
+    opts.replyUI.open(r, (key) => choose(key));
+  };
+  function choose(key) {
+    const ro = talk.replyOpen;
+    if (!ro) return;
+    const o = ro.r.options.find((x) => x.key === key);
+    if (!o) return;
+    state.replies[ro.r.id] = key;
+    for (const k of Object.keys(o.moves)) state.tally[k] += o.moves[k];
+    replyTail.push({ l: { id: `${ro.r.id}${key}`, speaker: 'reece', text: o.text }, kind: 'reply', extra: { tag: o.tag } });
+    replyTail.push({ l: { id: `${ro.r.id}${key}.answer`, speaker: o.answer.speaker, text: o.answer.text }, kind: 'answer' });
+    endReply();
+  }
+  talk.choose = choose;
+  function closeReply(why) {
+    const ro = talk.replyOpen;
+    if (!ro) return;
+    const d = ro.r.def;
+    if (why === 'beat') {
+      // a beat arrived: the moment closes without a word
+      state.replies[ro.r.id] = 'skipped';
+      endReply();
+      return;
+    }
+    if (d.option) return choose(d.option);
+    state.replies[ro.r.id] = 'silence';
+    if (d.notice) replyTail.push({ l: NOTICE[d.notice], kind: 'notice' });
+    else if (d.line) replyTail.push({ l: { id: `${ro.r.id}.default`, ...d.line }, kind: 'notice' });
+    else if (d.then) replyTail.push({ l: scriptLine(d.then), kind: 'beat' });
+    endReply();
+  }
+  function endReply() {
+    talk.replyOpen = null;
+    opts.replyUI.close();
+    state.save();
+  }
+  function tickReply() {
+    if (talk.replyOpen) {
+      opts.replyUI.progress(1 - (now - talk.replyOpen.opened) / (talk.replyOpen.closes - talk.replyOpen.opened));
+      if (now >= talk.replyOpen.closes) closeReply('timeout');
+      return true;
+    }
+    if (pendingReply) {
+      if (speaking()) return true;
+      const p = pendingReply;
+      pendingReply = null;
+      talk.reply(p.id, p.done);
+      return true;
+    }
+    if (replyTail.length) {
+      // Reece's reply comes in as the prompt fades; the answer waits its turn
+      if (speaking() && replyTail[0].kind !== 'reply') return true;
+      if (speaking()) cutCurrent();
+      const item = replyTail.shift();
+      show(item.l, item.kind, item.extra || {});
+      return true;
+    }
+    if (replyDone && !speaking()) {
+      const d = replyDone;
+      replyDone = null;
+      d();
+    }
+    return false;
+  }
+
+  // ---------- 3. walk-and-talk runs ----------
+  // { run, lines, i, legId, base, lastP, lastT, spacing, cut: speaker | null, finished }
+  let rs = null;
+  let pickupTurn = 0;
+  const linesOf = (run) => {
+    const out = [];
+    for (const id of run.opens || []) out.push(scriptLine(id));
+    for (const [id, speaker, text] of run.lines) out.push({ id, speaker, text });
+    return out.filter((l) => opts.present(l.speaker));
+  };
+  function interruptRun() {
+    if (!rs || rs.finished || rs.i === 0) return;
+    const left = rs.lines.length - rs.i;
+    // cut within its last two lines: dropped
+    if (left <= 2 && !(left > 0 && rs.run.reply)) {
+      finishRun(true);
+      return;
+    }
+    rs.cut = rs.lines[rs.i - 1].speaker;
+  }
+  function finishRun(dropped) {
+    if (!rs) return;
+    rs.finished = true;
+    state.markDone('run:' + rs.run.id);
+    if (!dropped && rs.run.reply && !state.replies[rs.run.reply]) talk.reply(rs.run.reply, null);
+  }
+  /**
+   * Called every frame with where the player is on the map:
+   * { leg: id | null, run: id | null, progress, length, moving, sandbox }. progress is metres along the leg (it only grows).
+   */
+  talk.walk = (w) => {
+    walkInfo = w;
+  };
+  let walkInfo = { leg: null, run: null, progress: 0, length: 0, moving: false, sandbox: null };
+  function tickRun() {
+    const w = walkInfo;
+    if (w.leg && w.run && (!rs || rs.legId !== w.leg) && !state.isDone('run:' + w.run)) {
+      const run = RUN[w.run];
+      const lines = linesOf(run);
+      // the lines are spread over what is left of the leg, never tighter than the minimum gap allows at walking pace
+      const room = Math.max(0, w.length - w.progress - 1);
+      const spacing = lines.length > 1 ? Math.min(SPACING, Math.max(5.5, room / (lines.length - 1))) : SPACING;
+      rs = { run, lines, i: 0, legId: w.leg, base: w.progress, lastP: w.progress, lastT: -10, spacing, cut: null, finished: lines.length === 0 };
+      stopMinor();
+    }
+    if (!rs || rs.finished) return false;
+    // off the leg (he wandered away): the run waits
+    if (rs.legId !== w.leg) return false;
+    if (speaking()) return true;
+    if (rs.cut) {
+      if (!w.moving) return false;
+      // walking again: the man who was cut off picks it up
+      const mine = PICKUPS.filter((p) => p[1] === rs.cut);
+      const p = mine[pickupTurn++ % Math.max(1, mine.length)];
+      rs.cut = null;
+      if (p && opts.present(p[1])) {
+        show({ id: p[0], speaker: p[1], text: p[2] }, 'pickup', { run: rs.run.id });
+        rs.lastP = w.progress;
+        rs.lastT = now;
+        return true;
+      }
+    }
+    const atEnd = w.progress >= w.length - 1.2;
+    const due = rs.i === 0
+      ? w.progress - rs.base >= 0.8 || atEnd
+      : atEnd ? now - rs.lastT >= LEFTOVER_GAP : w.progress - rs.lastP >= rs.spacing && now - rs.lastT >= MIN_GAP;
+    if (!due) return rs.i > 0 && rs.i < rs.lines.length;
+    const l = rs.lines[rs.i++];
+    show(l, LINEKIND(l), { run: rs.run.id });
+    rs.lastP = w.progress;
+    rs.lastT = now;
+    if (rs.i >= rs.lines.length) finishRun(false);
+    return true;
+  }
+  const LINEKIND = (l) => (l.kind === 'beat' || l.kind === 'caption' ? 'run' : 'run');
+  talk.runState = () => rs;
+
+  // ---------- 4 and 5. filler and idle: short exchanges paced by the clock ----------
+  let minor = null;
+  let still = 0;
+  let silentWalk = 0;
+  const stopMinor = () => {
+    minor = null;
+  };
+  function startMinor(run, kind) {
+    const lines = run.lines.map(([id, speaker, text]) => ({ id, speaker, text }));
+    if (!lines.every((l) => opts.present(l.speaker))) return false;
+    minor = { run, lines, i: 0, kind, nextAt: now };
+    return true;
+  }
+  function nextIdle() {
+    // in rotation; none repeats until all have played; skip exchanges whose speakers have not joined yet
+    for (let k = 0; k < IDLES.length; k++) {
+      const run = IDLES[(state.idleNext + k) % IDLES.length];
+      if (startMinor(run, 'idle')) {
+        state.idleNext = (state.idleNext + k + 1) % IDLES.length;
+        return true;
+      }
+    }
+    return false;
+  }
+  function tickMinor(dt) {
+    const w = walkInfo;
+    if (minor) {
+      if (speaking() || now < minor.nextAt) return;
+      if (minor.i >= minor.lines.length) {
+        if (minor.kind === 'second') state.markDone('run:' + minor.run.id);
+        minor = null;
+        return;
+      }
+      const l = minor.lines[minor.i++];
+      const dur = show(l, minor.kind === 'second' ? 'run' : 'idle', { run: minor.run.id });
+      minor.nextAt = now + Math.max(dur + 0.3, minor.kind === 'second' ? LEFTOVER_GAP : 2.4);
+      return;
+    }
+    still = w.moving ? 0 : still + dt;
+    silentWalk = w.moving && !speaking() ? silentWalk + dt : 0;
+    if (opts.quiet && opts.quiet()) return;
+    if (still >= IDLE_AFTER) {
+      still = 0;
+      nextIdle();
+    } else if (silentWalk >= FILL_AFTER) {
+      silentWalk = 0;
+      // a leg already walked gets the sandbox's second-pass run once; after that, the idle rotation covers the walking
+      const second = SECOND_PASS.find((r) => r.sandbox === w.sandbox && !state.isDone('run:' + r.id));
+      if (!(second && w.wandering && startMinor(second, 'second'))) nextIdle();
+    }
+  }
+
+  // ---------- the clock ----------
+  app.onTick((t, dt) => {
+    now = t;
+    if (current && now >= current.until && lastEnd < current.until) lastEnd = current.until;
+    if (tickBeats()) return;
+    if (tickReply()) return;
+    // nothing lower starts within a moment of a beat ending, so a beat's last line can breathe
+    if (now < lastBeatEnd + 0.3) return;
+    if (tickRun()) return;
+    tickMinor(dt);
+  });
+  talk.speaking = speaking;
+  talk.now = () => now;
+  talk.names = SPEAKERS;
+  return talk;
+}
