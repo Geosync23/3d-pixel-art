@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Pixel look — neon street</title>
-<meta name="claude:search" content="A rainy street in a dystopian future megacity, shown as animated 3D pixel art. Neon signs flicker, traffic and a city bus drive by with headlights raking the wet road, an elevated train passes, pedestrians walk under umbrellas, steam rises from vents and a police cruiser flashes. Tap or click to walk the detective to that spot, or press and hold to keep him walking; right-drag or two fingers turn the view and scroll or pinch zooms. His thoughts appear as typed speech bubbles that open a short detective story, and a generated noir synth score plays over recorded rain after the first tap. Buttons cycle the pixel resolution and three colour looks, swap between two detectives (a woman in a mustard rain cape with a brisk walk, and the original man in a trench coat), toggle the sound, switch between two story openings and show a frame-rate and scene-cost readout. A cyberpunk pixel-art diorama and a demo of a reusable rendering style.">
+<title>Proof of Life — a walk through Larkin Row</title>
+<meta name="claude:search" content="Proof of Life: the playable opening chapter of a noir narrative adventure, drawn as animated 3D pixel art. You are Ines Vale, night clerk at the city Records Office, sent out at twenty to five on a rainy morning to certify that Odile Brandt, aged 104 and leaseholder of the whole of Larkin Row, is alive before her ground lease renews at six. Walk the neon street, the market passage and the corner diner you look into from outside, then a hotel room lit by a flickering sign and the records office up one flight of stairs. Tap the ground to walk, tap a glowing marker to examine something or talk to someone, tap again to move the conversation on; right-drag or two fingers turn the view and scroll or pinch zooms. About fifteen minutes, with an objective line and clock at the top, typed speech bubbles, a generated noir score over recorded rain that goes muffled indoors, and a title card at the end. Corner buttons change the pixel resolution, the colour look, the character model, the sound and a frame-rate readout. Not a murder mystery: a story about paperwork, a street that keeps a secret, and which box is true.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
 <style>
@@ -11,27 +11,58 @@
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; }
   #ui { position: fixed; left: 10px; bottom: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
   #ui button { min-height: 44px; padding: 10px 14px; font: inherit; font-size: 13px; font-weight: bold; letter-spacing: .1em; text-transform: uppercase; color: #dfe8f5; background: rgba(16,17,31,.85); border: 1px solid #5a6490; }
-  #title { position: fixed; left: 12px; top: 10px; color: #dfe8f5; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 1px 3px #000; pointer-events: none; }
-  /* speech bubble: typed paper with a hard neon offset, a little crooked */
-  #say { position: fixed; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(340px, 78vw); padding: 11px 14px 9px; background: #f3ebd7; color: #15131c; font: 17px/1.34 "Special Elite", "Courier New", Courier, monospace; letter-spacing: .01em; border: 3px solid #15131c; border-radius: 4px 16px 4px 16px; box-shadow: 6px 6px 0 #f065a8, -3px -3px 0 #7fe0d4; pointer-events: none; opacity: 0; transition: opacity .22s; will-change: transform; }
+  #title { position: fixed; left: 12px; top: 10px; z-index: 0; color: #dfe8f5; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  /* speech bubble: typed paper with a hard neon offset, a little crooked. Ines speaks in this one. */
+  #say { position: fixed; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(360px, 80vw); padding: 11px 14px 9px; background: #f3ebd7; color: #15131c; font: 17px/1.34 "Special Elite", "Courier New", Courier, monospace; letter-spacing: .01em; border: 3px solid #15131c; border-radius: 4px 16px 4px 16px; box-shadow: 6px 6px 0 #f065a8, -3px -3px 0 #7fe0d4; pointer-events: none; opacity: 0; transition: opacity .18s; will-change: transform; }
   #say.on { opacity: 1; }
   #say::before, #say::after { content: ""; position: absolute; left: var(--tx, 40px); top: 100%; border: solid transparent; }
   #say::before { margin-left: -13px; border-width: 17px 13px 0 3px; border-top-color: #15131c; }
   #say::after { margin-left: -8.5px; margin-top: -4px; border-width: 12px 8px 0 1px; border-top-color: #f3ebd7; }
   #sayB { opacity: 0; }
   #sayA::after { content: "▌"; margin-left: 1px; color: #f065a8; animation: blink .7s steps(1) infinite; }
+  #say.full #sayA::after { content: " ▸"; }
+  #sayN { display: none; position: absolute; left: 10px; top: -15px; padding: 2px 8px 1px; font: bold 11px/1.4 "Arial Narrow", Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; background: #7fe0d4; color: #10111f; border: 2px solid #10111f; }
+  /* everyone else speaks in a dark bubble with their name on it; the tail points the other way */
+  #say.npc { background: #171a2b; color: #e9eef6; border-color: #7fe0d4; border-radius: 16px 4px 16px 4px; box-shadow: 5px 5px 0 #0a0a12; }
+  #say.npc::before { border-width: 17px 3px 0 13px; border-top-color: #7fe0d4; margin-left: -3px; }
+  #say.npc::after { border-width: 12px 1px 0 8px; border-top-color: #171a2b; margin-left: 0.5px; }
+  #say.npc #sayA::after { color: #7fe0d4; }
+  /* something written: lined paper, no tail */
+  #say.paper { background: repeating-linear-gradient(#efe6cc 0 23px, #cfc4a4 23px 24px); color: #2a2440; border-color: #2a2440; border-radius: 2px; box-shadow: 5px 6px 0 rgba(0,0,0,.55); font-style: italic; }
+  #say.paper::before, #say.paper::after { display: none; }
+  #say.paper #sayN { background: #2a2440; color: #efe6cc; border-color: #2a2440; }
   @keyframes blink { 50% { opacity: 0; } }
   @media (max-width: 480px) { #say { font-size: 15.5px; } }
-  #stats { display: none; position: fixed; right: 10px; top: 10px; padding: 8px 10px; color: #dfe8f5; background: rgba(16,17,31,.85); border: 1px solid #5a6490; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre; pointer-events: none; text-align: right; }
+  /* the objective: one line at the top, with the clock */
+  #obj { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: stretch; max-width: calc(100vw - 20px); color: #e9eef6; font: 13px/1.3 "Special Elite", "Courier New", monospace; letter-spacing: .04em; background: rgba(16,17,31,.88); border: 1px solid #5a6490; pointer-events: none; opacity: 0; transition: opacity .6s; }
+  #obj.on { opacity: 1; }
+  #obj.new { animation: objnew 1.6s steps(6) 1; }
+  @keyframes objnew { 0%, 40% { border-color: #f7d58c; color: #f7d58c; } }
+  #objClock { padding: 7px 9px 5px; background: #f3ebd7; color: #15131c; font-weight: bold; white-space: nowrap; }
+  #objGoal { padding: 7px 11px 5px; }
+  /* cut between places: a black card whose opacity moves in steps, not a smooth dissolve */
+  #fade { position: fixed; inset: 0; background: #05050a; opacity: 0; pointer-events: none; }
+  /* the end card */
+  #card { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #05050a; color: #f3ebd7; text-align: center; }
+  #card.on { display: flex; animation: cardin 1.2s steps(5) 1; }
+  @keyframes cardin { from { opacity: 0; } }
+  #cardTitle { font: 44px/1.1 "Special Elite", "Courier New", monospace; letter-spacing: .12em; text-transform: uppercase; text-shadow: 4px 4px 0 #f065a8, -2px -2px 0 #7fe0d4; padding: 0 16px; }
+  #cardSub { font: 14px/1.5 "Special Elite", "Courier New", monospace; letter-spacing: .08em; opacity: .75; padding: 0 24px; }
+  #card button { margin-top: 12px; min-height: 44px; padding: 10px 18px; font: bold 13px "Arial Narrow", Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #dfe8f5; background: #171a2b; border: 1px solid #7fe0d4; }
+  @media (max-width: 480px) { #cardTitle { font-size: 30px; } #title span { display: none; } #title { font-size: 10px; top: auto; bottom: 64px; opacity: .6; } #obj { font-size: 12px; } }
+  #stats { display: none; position: fixed; right: 10px; top: 48px; padding: 8px 10px; color: #dfe8f5; background: rgba(16,17,31,.85); border: 1px solid #5a6490; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre; pointer-events: none; text-align: right; }
   #err { position: fixed; left: 8px; top: 40%; right: 8px; color: #ff9ad8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="title">Pixel look · neon street<br><span style="opacity:.7;letter-spacing:.08em;font-size:11px">tap or hold: walk · right-drag / two fingers: turn · scroll / pinch: zoom</span></div>
-<div id="ui"><button id="res">Resolution: 230 lines</button><button id="pal">Look: midnight (blend)</button><button id="feel">Feel: first light</button><button id="snd">Sound: tap to start</button><button id="story">Play story 2</button><button id="fps">Stats</button></div>
+<div id="title">Proof of Life<br><span style="opacity:.7;letter-spacing:.08em;font-size:11px">tap: walk · tap a marker: look · right-drag / two fingers: turn · scroll / pinch: zoom</span></div>
+<div id="ui"><button id="res">Resolution: 230 lines</button><button id="pal">Look: midnight (blend)</button><button id="feel">Feel: first light</button><button id="snd">Sound: tap to start</button><button id="fps">Stats</button></div>
 <div id="stats"></div>
-<div id="say"><span id="sayA"></span><span id="sayB"></span></div>
+<div id="obj"><span id="objClock"></span><span id="objGoal"></span></div>
+<div id="say"><span id="sayN"></span><span id="sayA"></span><span id="sayB"></span></div>
+<div id="fade"></div>
+<div id="card"><div id="cardTitle"></div><div id="cardSub">End of the first chapter.<br>The form is still on the desk.</div><button id="again">Start again</button></div>
 <div id="err"></div>
 <script type="module" src="./src/city.js"></script>
 </body>

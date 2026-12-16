@@ -98,10 +98,10 @@ export function createWorld(opts) {
     const t = Math.max(0, -b - Math.sqrt(disc));
     return t <= max ? t : -1;
   };
-  const rayGround = (o, d, max) => {
+  const rayGround = (o, d, max, from = 0) => {
     const STEP = 0.3;
-    let prev = 0;
-    for (let t = STEP; t < max + STEP; t += STEP) {
+    let prev = from;
+    for (let t = from + STEP; t < max + STEP; t += STEP) {
       const tt = Math.min(t, max);
       if (o.y + d.y * tt < world.heightAt(o.x + d.x * tt, o.z + d.z * tt) - 0.02) {
         // refine between the last clear sample and this one
@@ -122,7 +122,8 @@ export function createWorld(opts) {
 
   /**
    * Cast a ray. o = origin, d = unit direction, max = length.
-   * q: { chars (default true), team (volumes of this team are ignored), ignore (a char to skip), ground (default true) }.
+   * q: { chars (default true), team (volumes of this team are ignored), ignore (a char to skip), ground (default true),
+   *      nearFree (ground and blocks closer than this are ignored: for a round whose first metres were already checked clear) }.
    * Returns null or { t, point: { x, y, z }, kind: 'ground' | 'block' | 'char', ref, part }.
    */
   world.raycast = (o, d, max, q = {}) => {
@@ -131,7 +132,7 @@ export function createWorld(opts) {
     let ref = null;
     let part = null;
     if (q.ground !== false) {
-      const t = rayGround(o, d, max);
+      const t = rayGround(o, d, max, q.nearFree || 0);
       if (t >= 0 && t < best) {
         best = t;
         kind = 'ground';
@@ -139,7 +140,7 @@ export function createWorld(opts) {
     }
     for (const b of blocks) {
       const t = rayBlock(o, d, best, b);
-      if (t >= 0 && t < best) {
+      if (t >= 0 && t < best && !(q.nearFree && t < q.nearFree)) {
         best = t;
         kind = 'block';
         ref = b;

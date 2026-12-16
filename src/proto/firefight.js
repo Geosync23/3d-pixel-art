@@ -122,8 +122,11 @@ export function clearFrom(world, x, h, z, aim) {
  *   tall cover             slide to the nearer edge and swing out
  * Writes out = { ok, ox, oz (offset from the slot), h (absolute muzzle height), lift } and returns out.ok.
  * walkable(x, z) says whether he may stand at an edge position.
+ * accept(x, h, z), if given, is a further test a position must pass (for instance "the target can be seen from here"),
+ * so the solver keeps climbing or sidestepping until it finds a position that is both clear and useful.
  */
-export function findFirePos(world, slot, aim, walkable, out) {
+export function findFirePos(world, slot, aim, walkable, out, accept = null) {
+  const pass = (x, h, z) => clearFrom(world, x, h, z, aim) && (!accept || accept(x, h, z));
   const px = slot.pos.x;
   const pz = slot.pos.z;
   const floor = world.heightAt(px, pz);
@@ -138,18 +141,39 @@ export function findFirePos(world, slot, aim, walkable, out) {
     return true;
   }
   if (cover.ground) {
-    for (const lift of [0, 0.25, 0.5, 0.75, 1.0]) {
-      if (!clearFrom(world, px, floor + STAND_H + lift, pz, aim)) continue;
+    for (const lift of [0, 0.25, 0.5, 0.75, 1.0, 1.25]) {
+      if (!pass(px, floor + STAND_H + lift, pz)) continue;
       out.ok = true;
       out.lift = lift;
       out.h = floor + STAND_H + lift;
       return true;
     }
+    // still blocked straight up: step sideways along the lip, across the line of fire, and try again from there
+    let bx = aim.x - px;
+    let bz = aim.z - pz;
+    const bl = Math.hypot(bx, bz) || 1;
+    bx /= bl;
+    bz /= bl;
+    for (const side of [0.6, -0.6, 1.0, -1.0]) {
+      const x = px - bz * side;
+      const z = pz + bx * side;
+      // only where the floor of the hole still is: he does not climb out
+      if (world.heightAt(x, z) > floor + 0.5) continue;
+      for (const lift of [0.5, 1.0, 1.25]) {
+        if (!pass(x, floor + STAND_H + lift, z)) continue;
+        out.ok = true;
+        out.ox = x - px;
+        out.oz = z - pz;
+        out.lift = lift;
+        out.h = floor + STAND_H + lift;
+        return true;
+      }
+    }
     return false;
   }
   if (!cover.tall) {
     for (const h of [STAND_H, STRETCH_H]) {
-      if (!clearFrom(world, px, floor + h, pz, aim)) continue;
+      if (!pass(px, floor + h, pz)) continue;
       out.ok = true;
       out.h = floor + h;
       return true;
@@ -166,7 +190,7 @@ export function findFirePos(world, slot, aim, walkable, out) {
     const x = px + (alongX ? d : 0);
     const z = pz + (alongX ? 0 : d);
     const h = world.heightAt(x, z) + STAND_H;
-    if (!walkable(x, z) || !clearFrom(world, x, h, z, aim)) continue;
+    if (!walkable(x, z) || !pass(x, h, z)) continue;
     out.ok = true;
     out.ox = alongX ? d : 0;
     out.oz = alongX ? 0 : d;
@@ -174,6 +198,23 @@ export function findFirePos(world, slot, aim, walkable, out) {
     return true;
   }
   return false;
+}
+
+const _from = { x: 0, y: 0, z: 0 };
+/**
+ * Automatic elevation: the part of a man that can actually be seen from a firing position, chest first, then head.
+ * who has chest(out) and head(out). Writes the point to out and returns 'chest', 'head' or null (out is then left at
+ * his head: the top of whatever hides him).
+ */
+export function visiblePart(world, x, h, z, who, out) {
+  _from.x = x;
+  _from.y = h;
+  _from.z = z;
+  who.chest(out);
+  if (world.losClear(_from, out)) return 'chest';
+  who.head(out);
+  if (world.losClear(_from, out)) return 'head';
+  return null;
 }
 
 // ---------- a kit character that can take part ----------
@@ -277,7 +318,8 @@ export function createFirefight(opts) {
    * Near misses suppress: the player's rounds raise an enemy's `suppress`; enemy rounds call onNearMiss.
    */
   F.fireBullet = (o) => {
-    const hit = world.raycast(o.origin, o.dir, 90, { team: o.team });
+    // nearFree: the first metres were checked clear when the firing position was solved, so a round never clips the shooter's own lip
+    const hit = world.raycast(o.origin, o.dir, 90, { team: o.team, nearFree: o.nearFree || 0 });
     const t = hit ? hit.t : 90;
     end.x = o.origin.x + o.dir.x * t;
     end.y = o.origin.y + o.dir.y * t;
@@ -505,7 +547,11 @@ export function createFirefight(opts) {
       }
     }
     solve() {
-      const ok = findFirePos(world, this.slot, this.aimP, opts.walkable, fire);
+      // while he can be seen, look for a position the player can really be hit from; failing that, any clear one
+      const seeing = F.time - intel.sawT < 0.45;
+      const sees = (x, h, z) => visiblePart(world, x, h, z, player, vc) !== null;
+      let ok = seeing && findFirePos(world, this.slot, this.aimP, opts.walkable, fire, sees);
+      if (!ok) ok = findFirePos(world, this.slot, this.aimP, opts.walkable, fire);
       this.peekOff.x = fire.ox;
       this.peekOff.z = fire.oz;
       this.peekH = fire.h;
@@ -516,6 +562,8 @@ export function createFirefight(opts) {
       const ch = this.ch;
       aimPoint(this.aimP);
       va.set(ch.x, this.peekH, ch.z);
+      // automatic elevation: the part of him that shows, not the centre of a body that is behind something
+      if (F.time - intel.sawT < 0.45) visiblePart(world, va.x, va.y, va.z, player, this.aimP);
       vb.subVectors(this.aimP, va).normalize();
       const sp = 0.055;
       vb.x += rng.range(-sp, sp);
@@ -523,7 +571,7 @@ export function createFirefight(opts) {
       vb.z += rng.range(-sp, sp);
       vb.normalize();
       vc.copy(va).addScaledVector(vb, 0.9);
-      const hit = F.fireBullet({ origin: va, dir: vb, team: 'enemy', dmg: 14, muzzle: vc });
+      const hit = F.fireBullet({ origin: va, dir: vb, team: 'enemy', dmg: 14, muzzle: vc, nearFree: 2.5 });
       if (hit && hit.t < 2.2 && hit.kind !== 'char') this.blocked++;
       fx.muzzle(vc, 'enemy');
     }
@@ -650,6 +698,8 @@ export function createFirefight(opts) {
 
   F.update = (t, dt) => {
     F.time = t;
+    // the fight is over: everyone stays where he is
+    if (F.over) return;
     director.update(dt);
     for (const e of F.enemies) e.update(dt);
   };
