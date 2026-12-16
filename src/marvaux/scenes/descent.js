@@ -76,6 +76,7 @@ export default {
     reece.faceYaw = ISO_AZ + Math.PI;
     reece.yaw = reece.faceYaw;
     reece.armsLocked = true;
+    reece.model.gunMount.visible = false;
     reece.place(0, 0);
 
     const overflown = !!(state.drop && state.drop.overflown);
@@ -206,6 +207,7 @@ export default {
       }
       reece.model.root.rotation.z = 0;
       reece.armsLocked = false;
+      squad.shoulder(reece);
       reece.stance = 'stand';
       squad.following = true;
     };

@@ -129,13 +129,14 @@ export function createSquad(app, P, N) {
   }
 
   /** A figure that is not squad: the widow, the boy, a sentry. Stands where it is put and can lie down. */
-  const figure = (who, x, z, yaw = 0) => {
+  const figure = (who, x, z, yaw = 0, o = {}) => {
     const mats = who === 'sentry'
       ? { skin: T(P.skin[0]), top: T(P.sky[3]), pants: T(P.sky[2]), boot: T(P.sky[0]), glove: T(P.skin[0]) }
       : who === 'aubert'
         ? { skin: T(P.skin[1]), top: T(P.sky[1]), pants: T(P.sky[0]), boot: T(P.mud[0]), glove: T(P.skin[1]) }
         : { skin: T(P.skin[1]), top: T(P.fire[1]), pants: T(P.mud[2]), boot: T(P.mud[0]), glove: T(P.skin[1]) };
-    const ch = character(app, { x, z, yaw, scale: WHO[who].scale, build: BUILD, mats, stance: 'stand', gait: 'walk', speed: 0 });
+    // o.armed: a rifle in his hands and a soldier's gait, for the men the combat module fights with
+    const ch = character(app, { x, z, yaw, scale: WHO[who].scale, build: BUILD, mats, gun: o.armed ? newGun({ gun: T(P.mud[2]), gun2: T(P.sky[0]) }) : undefined, stance: o.armed ? 'kneel' : 'stand', gait: o.armed ? 'run' : 'walk', speed: o.armed ? 4.3 : 0 });
     if (who === 'sentry') {
       const helmet = part(ch.model.head, new THREE.SphereGeometry(0.13, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.62), T(P.sky[1]), 0, 0.02, 0);
       helmet.scale.set(1.05, 0.95, 1.15);
@@ -161,7 +162,7 @@ export function createSquad(app, P, N) {
     { back: 4.4, side: 0.9 },
     { back: 5.9, side: -0.8 },
   ];
-  const squad = { men, figure, uniform, trail, order: [], ground: null, tint, following: true };
+  const squad = { men, figure, shoulder, uniform, trail, order: [], ground: null, tint, following: true };
   /** Who walks nearest him: the speakers of the current run close up; otherwise the man with the highest tally (ties: Pryce). */
   squad.setOrder = (speakers, tally) => {
     const joined = SQUAD.filter((id) => id !== 'reece' && men[id].joined);

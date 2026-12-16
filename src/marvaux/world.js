@@ -120,6 +120,7 @@ export function createWorld(app, deps) {
       m.gait = 'walk';
       m.speed = 2.5;
       m.armsLocked = false;
+      squad.shoulder(m);
       m.model.root.rotation.set(0, m.yaw, 0);
       m.root.visible = m.joined;
       world.ground.track(m);
