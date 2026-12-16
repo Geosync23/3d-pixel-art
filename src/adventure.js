@@ -505,6 +505,9 @@ export function createAdventure(ctx) {
     camGoal = null;
     userZoom = false;
     hintKey = zone.hint ? zone.hint(H)[0] : '';
+    // the camera has just been placed at the zone's own angle: the swing starts again from the middle
+    drift.cont = drift.out = drift.az = drift.tilt = 0;
+    drift.phase = 0;
   }
   function cameraTick(dt) {
     const k = 1 - Math.exp(-dt * 3.5);
@@ -528,7 +531,7 @@ export function createAdventure(ctx) {
     if (camGoal) {
       let done = true;
       if (camGoal.az !== undefined) {
-        const cur = controls.getAzimuthalAngle();
+        const cur = controls.getAzimuthalAngle() - drift.az;
         const d = clamp(camGoal.az - cur, -camGoal.rate * dt, camGoal.rate * dt);
         if (Math.abs(camGoal.az - cur) > 0.004) {
           _off.copy(camera.position).sub(controls.target).applyAxisAngle(UP_AXIS, d);
@@ -546,6 +549,91 @@ export function createAdventure(ctx) {
       }
       if (done) camGoal = null;
     }
+  }
+
+  // ------------------------------------------------------------------------------------------------------------------------
+  // camera drift: while she walks, the view swings slowly a few degrees one way and then back the other, to show that the
+  // scene is solid. It is an offset on top of everything else (the follow, the player's own turning, the area hints):
+  // it is applied as a small change each frame and remembered in drift.az / drift.tilt, so turning the camera by hand
+  // simply moves the centre of the swing. Everything is scaled by drift.speed, which eases to exactly 0 when she stops:
+  // a camera that never rests makes every pixel crawl, so at rest nothing here touches the camera at all.
+  // ------------------------------------------------------------------------------------------------------------------------
+  const DRIFT_MODES = ['smooth', 'stepped', 'off'];
+  const DRIFT_PERIOD = 30;                  // seconds of walking for one swing there and back
+  const DRIFT_TILT = 0.12;                  // the tilt change, as a fraction of the turn
+  const DRIFT_STEP = 0.75 * Math.PI / 180;  // "stepped": the swing moves in steps of this size...
+  const DRIFT_HZ = 8;                       // ...at most this often
+  const DRIFT_MAX_RATE = 0.08;              // radians a second: the fastest the offset may ever change
+  // how far it swings each way, in radians: wide on the open street, small where a set has edges to hide
+  const driftArc = () => {
+    if (zone !== ZONES.street) return zone.cam.drift ?? 0.055;
+    if (hintKey === 'diner' || hintKey === 'corner') return 0.07;
+    if (hintKey === 'passage') return 0.1;
+    return 0.157;
+  };
+  const drift = { mode: 'smooth', phase: 0, speed: 0, amp: 0, cont: 0, out: 0, az: 0, tilt: 0, stepAt: 0, force: false };
+  try {
+    const saved = localStorage.getItem('pol-drift');
+    if (DRIFT_MODES.includes(saved)) drift.mode = saved;
+  } catch (e) {
+    // no storage: the default is fine
+  }
+  const driftLabel = () => {
+    if ($('drift')) $('drift').textContent = `Drift: ${drift.mode}`;
+  };
+  function setDrift(mode) {
+    drift.mode = DRIFT_MODES.includes(mode) ? mode : 'smooth';
+    try {
+      localStorage.setItem('pol-drift', drift.mode);
+    } catch (e) {
+      // not being able to remember the setting is harmless
+    }
+    driftLabel();
+  }
+  driftLabel();
+  $('drift') && $('drift').addEventListener('click', (e) => {
+    e.stopPropagation();
+    setDrift(DRIFT_MODES[(DRIFT_MODES.indexOf(drift.mode) + 1) % DRIFT_MODES.length]);
+  });
+  // turn and tilt the camera about its target by the given amounts, inside the zone's limits; returns what was really applied
+  function orbitBy(dAz, dTilt) {
+    _off.copy(camera.position).sub(controls.target);
+    const r = _off.length();
+    const theta = Math.atan2(_off.x, _off.z);
+    const phi = Math.acos(clamp(_off.y / r, -1, 1));
+    const theta2 = clamp(theta + dAz, Math.min(theta, controls.minAzimuthAngle), Math.max(theta, controls.maxAzimuthAngle));
+    const phi2 = clamp(phi + dTilt, Math.min(phi, controls.minPolarAngle), Math.max(phi, controls.maxPolarAngle));
+    _off.set(Math.sin(phi2) * Math.sin(theta2), Math.cos(phi2), Math.sin(phi2) * Math.cos(theta2)).multiplyScalar(r);
+    camera.position.copy(controls.target).add(_off);
+    return [theta2 - theta, phi2 - phi];
+  }
+  function driftTick(t, dt) {
+    const active = drift.force || (H.w > 0.3 && !H.sit && !story.busy && !fading);
+    drift.speed += ((active ? 1 : 0) - drift.speed) * Math.min(1, dt * 2.5);
+    if (!active && drift.speed < 0.03) drift.speed = 0;
+    if (drift.speed === 0) return;
+    const s = drift.speed;
+    drift.phase += dt * s * Math.PI * 2 / DRIFT_PERIOD;
+    // the arc eases to the one for this place (and to nothing when drift is switched off), only ever while she is moving
+    const arc = drift.mode === 'off' ? 0 : driftArc();
+    drift.amp += (arc - drift.amp) * Math.min(1, dt * 0.8 * s);
+    const want = drift.amp * Math.sin(drift.phase);
+    drift.cont += clamp(want - drift.cont, -DRIFT_MAX_RATE * dt * s, DRIFT_MAX_RATE * dt * s);
+    if (drift.mode === 'stepped') {
+      if (t - drift.stepAt >= 1 / DRIFT_HZ) {
+        const q = Math.round(drift.cont / DRIFT_STEP) * DRIFT_STEP;
+        if (q !== drift.out) {
+          drift.out = q;
+          drift.stepAt = t;
+        }
+      }
+    } else drift.out = drift.cont;
+    const dAz = drift.out - drift.az;
+    const dTilt = -drift.out * DRIFT_TILT - drift.tilt;
+    if (dAz === 0 && dTilt === 0) return;
+    const [a, b] = orbitBy(dAz, dTilt);
+    drift.az += a;
+    drift.tilt += b;
   }
 
   // move the camera to her at once, keeping its angle (used by the testing hooks)
@@ -625,6 +713,7 @@ export function createAdventure(ctx) {
     if (story.busy) held = null;
     heroTick(t, dt);
     cameraTick(dt);
+    driftTick(t, dt);
     if (zone.room) {
       // the key light follows the room's own light level, in a few hard steps (a neon sign does not fade)
       const level = zone.room.tick(t, story.flags);
@@ -667,6 +756,22 @@ export function createAdventure(ctx) {
       followNow();
       markTick(0);
       return story.trigger(h.id);
+    },
+    // camera drift: the setting, and hooks for the test script (force it on while she stands; jump to a point of the swing)
+    drift, setDrift, driftTick,
+    walkTarget() {
+      const end = path.length ? path[path.length - 1] : H.goal ? [H.goal.x, H.goal.z] : null;
+      return end;
+    },
+    driftPose(k) {
+      const arc = driftArc();
+      const [a, b] = orbitBy(k * arc - drift.az, -k * arc * DRIFT_TILT - drift.tilt);
+      drift.az += a;
+      drift.tilt += b;
+      drift.cont = drift.out = drift.az;
+      drift.amp = arc;
+      drift.phase = Math.asin(clamp(k, -1, 1));
+      return { az: drift.az, tilt: drift.tilt, arc };
     },
     screenAt(p) {
       return toScreen(p[0], p[1], p[2]);

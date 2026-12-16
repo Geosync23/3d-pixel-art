@@ -49,6 +49,32 @@ export const SUNRISE = [
     sun: [0xfff2dc, 2.4, 30, 0.75], hemi: [0xa8c4dc, 0x5a4a2a, 2.0], bg: 0x2b3a4c, water: 0x90aabe, glint: 0xe8f0f0, mist: [0xe8f0f0, 0.14] },
 ];
 
+/**
+ * A gentler sunrise: the same five keys with the pink taken out of the 'rose' hour. Every colour of that key whose hue
+ * lies in the pinks and magentas is turned toward peach and loses some of its saturation, and the water and the mist with
+ * it. The owner found the rose key too pink; use these keys for the WWII level.
+ */
+export const softenRose = (keys) => keys.map((key) => {
+  if (key.name !== 'rose') return key;
+  const c = new THREE.Color();
+  const hsl = {};
+  const peach = (hex, strength = 1) => {
+    c.setHex(hex).getHSL(hsl);
+    // hue runs 0..1: pinks and magentas sit above 0.8 and just above 0 (below about 0.04)
+    const pink = hsl.h > 0.8 || hsl.h < 0.045;
+    if (pink) {
+      const h = hsl.h > 0.5 ? hsl.h - 1 : hsl.h;
+      hsl.h = ((h + (0.075 - h) * 0.85 * strength) + 1) % 1;
+    }
+    if (hsl.h < 0.12 || pink) hsl.s *= 0.72;
+    return c.setHSL(hsl.h, hsl.s, hsl.l).getHex();
+  };
+  const ramps = {};
+  for (const name of Object.keys(key.ramps)) ramps[name] = name === 'fire' || name === 'skin' ? key.ramps[name] : key.ramps[name].map((hex) => peach(hex));
+  return { ...key, ramps, sun: [peach(key.sun[0]), key.sun[1], key.sun[2], key.sun[3]], water: peach(key.water), glint: peach(key.glint), mist: [peach(key.mist[0]), key.mist[1] * 0.85], bg: peach(key.bg) };
+});
+export const SUNRISE_PEACH = softenRose(SUNRISE);
+
 /** The 32 colours of a keyframe's ramps, in a fixed order. */
 export const flatRamps = (ramps) => ORDER.flatMap((name) => ramps[name]);
 

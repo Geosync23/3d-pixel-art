@@ -183,6 +183,11 @@ export function createApp(opts) {
     for (let i = 0; i < n; i++) advance(dt);
     look.render();
   };
+  /** The same as step(), without drawing a frame: for headless checks, where drawing is the slow part. */
+  app.run = (seconds, dt = 1 / 30) => {
+    const n = Math.round(seconds / dt);
+    for (let i = 0; i < n; i++) advance(dt);
+  };
   app.start = () => {
     let last = performance.now();
     const frame = () => {
@@ -570,6 +575,15 @@ export function character(app, opts) {
   };
   ch.place(opts.x, opts.z);
   app.onTick(ch.update);
+  /** Take the figure out of the scene: stops its tick and frees its geometry (its materials are the caller's). */
+  ch.dispose = () => {
+    const at = app.ticks.indexOf(ch.update);
+    if (at >= 0) app.ticks.splice(at, 1);
+    app.scene.remove(model.root);
+    model.root.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+    });
+  };
   return ch;
 }
 

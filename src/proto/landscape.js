@@ -315,6 +315,21 @@ export function createLandscape(app, opts) {
     cropTex.needsUpdate = true;
   };
   app.onTick(updateCrops);
+  /**
+   * Take the landscape out of the scene and free what it made: its tick, its meshes' geometry and the textures it owns.
+   * Materials from app.T / app.G are shared with the rest of the app and are left alone.
+   */
+  L.dispose = () => {
+    const at = app.ticks.indexOf(updateCrops);
+    if (at >= 0) app.ticks.splice(at, 1);
+    tracked.length = 0;
+    app.scene.remove(group);
+    group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material && o.material.map && o.material.userData.ownMap) o.material.map.dispose();
+    });
+    if (typeof cropTex !== 'undefined' && cropTex && cropTex.dispose) cropTex.dispose();
+  };
 
   // ---------- the ground function: a base roll, then stamps applied in the order they were added ----------
   const TONES = ['grass', 'lush', 'dry', 'mud', 'rut', 'earth', 'furrow', 'stubble', 'ballast', 'road', 'wet', 'floor'];
@@ -504,8 +519,15 @@ export function createLandscape(app, opts) {
 
   // ---------- gameplay queries ----------
   /** True where a man cannot stand: outside the sandbox, on a hedge or wall away from its gaps, or in a tree. */
+  /** Mark a rect { x0, x1, z0, z1 } a man cannot stand in (a wall, a cart). May be called before or after build(). */
+  const solidRects = [];
+  L.solid = (rect) => {
+    solidRects.push(rect);
+    return L;
+  };
   L.blocked = (x, z) => {
     if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1) return true;
+    for (const r of solidRects) if (x > r.x0 - 0.25 && x < r.x1 + 0.25 && z > r.z0 - 0.25 && z < r.z1 + 0.25) return true;
     for (const b of solids) {
       const n = nearest(b.line, x, z);
       if (n.d < 0.75 && !inGap(b, n.at)) return true;

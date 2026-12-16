@@ -142,11 +142,12 @@ export function createAudio(opts = {}) {
     const set = (a) => {
       const w = Math.min(1, a * 1.6);
       dry.gain.value = 1 - w;
-      wet.gain.value = w * (1 - 0.25 * a);
       hp.frequency.value = 100 + a * 170;
       lp.frequency.value = 9600 - a * 4400;
       slapGain.gain.value = a > 0 ? 0.05 + 0.13 * a : 0;
       const drive = 1 + a * 4;
+      // the clip makes quiet things louder; the wet level comes down to match, so the body of a shot does not bury its crack
+      wet.gain.value = (w * (1 - 0.25 * a)) / (1 + 0.45 * (drive - 1));
       // level steps: 16 bits until 0.75, coming down to about 6 at 1
       const bits = a <= 0.75 ? 16 : 16 - (a - 0.75) * 40;
       const steps = 2 ** (bits - 1);
@@ -167,6 +168,8 @@ export function createAudio(opts = {}) {
     if (!graph) return;
     graph.lofiWorld.set(lofiAmount);
     graph.lofiOwn.set(lofiAmount);
+    // the crack is kept clean and comes forward a little as the rest gets dirtier
+    for (const c of cats.values()) if (c.bright) c.bright.gain.value = (c.gain ?? 1) * (c.lofi ? 1 + 0.6 * lofiAmount : 1);
   };
   Object.defineProperty(A, 'lofi', { get: () => lofiAmount });
   function wireCategory(name, c) {
@@ -177,7 +180,7 @@ export function createAudio(opts = {}) {
     else c.node.connect(c.muffled === false ? graph.duck : graph.muffle);
     // the bright path: the first crack of a shot goes round the lo-fi bus, so nothing dulls or smears the transient
     c.bright = A.ctx.createGain();
-    c.bright.gain.value = c.gain ?? 1;
+    c.bright.gain.value = (c.gain ?? 1) * (c.lofi ? 1 + 0.6 * lofiAmount : 1);
     c.bright.connect(c.muffled === false ? graph.duck : graph.muffle);
     c.voices = [];
   }

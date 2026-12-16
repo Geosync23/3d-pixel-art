@@ -3,6 +3,9 @@
 //   without --tour: the quick smoke check (start, a tap, the three looks)
 //   with --tour:    also drives the whole chapter through the testing hooks on window.__city and photographs every location
 //   with --walk:    instead, really walks two routes by clicking markers (through the diner door to the booth; up the stairs)
+//   with --drift:   instead, checks the camera drift: both ends and the middle of the swing in every place, that the camera
+//                   is exactly still when she stops, that a tap lands where it was aimed mid-swing, and how much of the
+//                   picture changes from frame to frame for the smooth and the stepped drift
 //   with --guide:   instead, checks the wayfinding (src/guide.js): every guide step resolves from every place, and for each
 //                   objective of the chapter a screenshot of the arrow on screen, off screen, and with dialogue showing
 // Needs Playwright with Chromium available (`npm i -D playwright && npx playwright install chromium` if it is not already on the machine).
@@ -16,6 +19,7 @@ const args = process.argv.slice(2);
 const tour = args.includes('--tour');
 const walk = args.includes('--walk');
 const guide = args.includes('--guide');
+const driftCheck = args.includes('--drift');
 const page = fileURLToPath(new URL('../build/index.html', import.meta.url));
 const out = args.find((a) => !a.startsWith('--')) || fileURLToPath(new URL('../shots', import.meta.url));
 mkdirSync(out, { recursive: true });
@@ -85,6 +89,107 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     await clickMarker('mail');
     await p.waitForTimeout(70000);
     console.log('[walk] back down to the mailboxes:', JSON.stringify(await where()), 'height', await run(() => +window.__city.H.base.toFixed(2)));
+  }
+  if (driftCheck) {
+    const at = (x, z, az, zoom) => run(([x, z, az, zoom]) => { const a = window.__city.adv; a.teleport(x, z); if (az !== null) a.setCamera(az, zoom); }, [x, z, az ?? null, zoom ?? null]);
+    await run(() => window.__city.story.skip());
+    await p.waitForTimeout(1500);
+    await run(() => window.__city.story.skip());
+    // 1. both ends and the middle of the swing, in every place
+    const places = [['street', null, 0.5, 6.4], ['diner', null, 64, -5.5], ['passage', null, 55, -12], ['room9', 'room9', 0, 400], ['stairwell', 'records', 50.7, 399.5], ['office', 'records', 60.5, 401.2]];
+    for (const [label, zone, x, z] of places) {
+      if (zone) await run((zn) => { const a = window.__city.adv; if (a.zone.name !== zn) a.goZone(zn, 'start', true); }, zone);
+      await run(() => window.__city.story.skip());
+      await at(x, z, null);
+      await p.waitForTimeout(9000);                                                // the area's own camera hint settles first
+      await run(() => window.__city.story.skip());
+      for (const [k, tag] of [[-1, 'left'], [0, 'mid'], [1, 'right']]) {
+        const r = await run((k) => window.__city.adv.driftPose(k), k);
+        await p.waitForTimeout(1500);
+        await p.screenshot({ path: `${out}/${name}-drift-${label}-${tag}.png` });
+        if (k === 1) console.log(`[${name}] drift ${label}: arc ±${(r.arc * 180 / Math.PI).toFixed(1)}°, applied ${(r.az * 180 / Math.PI).toFixed(2)}° turn, ${(r.tilt * 180 / Math.PI).toFixed(2)}° tilt`);
+      }
+      await run(() => window.__city.adv.driftPose(0));
+    }
+    if (name === 'wide') {
+      await run(() => window.__city.adv.goZone('street', 'start', true));
+      await p.waitForTimeout(3000);
+      const cam = () => run(() => { const c = window.__city; const p = c.camera.position; const t = c.controls.target; return { az: c.adv.drift.az, speed: c.adv.drift.speed, d: [p.x - t.x, p.y - t.y, p.z - t.z], walking: !!c.H.goal }; });
+      // 2. a real walk: the offset must change while she walks, and the camera must be exactly still once she has stopped
+      await p.mouse.click(w * 0.9, h * 0.6);
+      const during = [];
+      for (let i = 0; i < 6; i++) { await p.waitForTimeout(2500); during.push(await cam()); }
+      await run(() => { const H = window.__city.H; H.goal = null; });
+      await p.waitForTimeout(9000);
+      const rest = [];
+      for (let i = 0; i < 8; i++) { await p.waitForTimeout(700); rest.push(await cam()); }
+      const spread = (list, f) => Math.max(...list.map(f)) - Math.min(...list.map(f));
+      console.log(`[drift] walking: offset went ${during.map((s) => (s.az * 180 / Math.PI).toFixed(2)).join(', ')}° (speed ${during.map((s) => s.speed.toFixed(2)).join(', ')})`);
+      console.log(`[drift] stopped: speed ${rest[0].speed}, offset spread ${spread(rest, (s) => s.az)}, camera-to-target spread x ${spread(rest, (s) => s.d[0])} y ${spread(rest, (s) => s.d[1])} z ${spread(rest, (s) => s.d[2])}`);
+      // 3. a tap mid-swing lands where it was aimed: held at one end, and while the swing is actually moving
+      for (const moving of [false, true]) {
+        await run((m) => { const a = window.__city.adv; a.driftPose(0.8); a.drift.force = m; }, moving);
+        await p.waitForTimeout(2500);
+        const aim = await run(() => { const c = window.__city; const x = c.H.x + 5; const z = 8.5; return { x, z, s: c.adv.screenAt([x, 0.12, z]) }; });
+        await p.mouse.click(aim.s.x, aim.s.y);
+        await p.waitForTimeout(300);
+        const got = await run(() => window.__city.adv.walkTarget());
+        console.log(`[drift] tap ${moving ? 'while the swing moves' : 'held at 80% of the swing'}: aimed (${aim.x.toFixed(2)}, ${aim.z.toFixed(2)}), walk target ${got ? `(${got[0].toFixed(2)}, ${got[1].toFixed(2)})` : 'none'}, error ${got ? Math.hypot(got[0] - aim.x, got[1] - aim.z).toFixed(2) : '-'} m`);
+        await run(() => { const c = window.__city; c.H.goal = null; c.adv.drift.force = false; });
+      }
+      // 4. shimmer: how much of the picture changes from one frame to the next when only the camera drift moves
+      //    (she stands still, traffic and rain are not advanced; 30 frames a second of game time, through the fast middle of the swing)
+      for (const zoneName of ['street', 'room9']) {
+        await run((zn) => window.__city.adv.goZone(zn, 'start', true), zoneName);
+        await p.waitForTimeout(3000);
+        await run(() => window.__city.story.skip());
+        for (const mode of ['none', 'smooth', 'stepped']) {
+          const r = await run(([mode]) => {
+            const c = window.__city;
+            const a = c.adv;
+            const gl = c.renderer.getContext();
+            const W = gl.drawingBufferWidth;
+            const Hh = gl.drawingBufferHeight;
+            a.driftPose(-0.5);
+            const keep = a.drift.mode;
+            a.drift.mode = mode === 'none' ? 'smooth' : mode;
+            a.drift.force = mode !== 'none';
+            a.drift.speed = mode === 'none' ? 0 : 1;
+            let prev = null;
+            let changedSum = 0, changedMax = 0, diffSum = 0, framesChanged = 0;
+            const N = 150;
+            for (let i = 0; i < N; i++) {
+              a.driftTick(1000 + i / 30, 1 / 30);
+              c.controls.update(0);
+              c.look.render();
+              const px = new Uint8Array(W * Hh * 4);
+              gl.readPixels(0, 0, W, Hh, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              if (prev) {
+                let changed = 0, diff = 0;
+                for (let k = 0; k < px.length; k += 4) {
+                  const d = Math.abs(px[k] - prev[k]) + Math.abs(px[k + 1] - prev[k + 1]) + Math.abs(px[k + 2] - prev[k + 2]);
+                  if (d > 0) changed++;
+                  diff += d;
+                }
+                const frac = changed / (W * Hh);
+                changedSum += frac;
+                changedMax = Math.max(changedMax, frac);
+                diffSum += diff / (W * Hh * 3);
+                if (changed) framesChanged++;
+              }
+              prev = px;
+            }
+            a.drift.force = false;
+            a.drift.speed = 0;
+            a.drift.mode = keep;
+            const swept = a.drift.az;
+            a.driftPose(0);
+            return { changedPerFrame: +(changedSum / (N - 1) * 100).toFixed(2), worstFrame: +(changedMax * 100).toFixed(2), meanDiff: +(diffSum / (N - 1)).toFixed(3), framesThatChanged: `${framesChanged}/${N - 1}`, endOffsetDeg: +(swept * 180 / Math.PI).toFixed(2) };
+          }, [mode]);
+          console.log(`[drift] shimmer ${zoneName} ${mode}: ${JSON.stringify(r)}`);
+        }
+      }
+    }
   }
   if (guide) {
     const G = () => run(() => { const c = window.__city; const g = c.adv.guide; const d = g.dest; const s = d ? c.adv.screenAt(d.point) : null; return { zone: c.adv.zone.name, mode: g.mode, kind: g.state.kind, chevron: g.state.chevron, edge: g.state.edge, trail: g.state.trail, pulse: g.state.pulse, via: d ? (d.kind === 'room' ? 'doorway' : d.target.id) : null, final: d ? d.final.id : null, screen: s ? [Math.round(s.x), Math.round(s.y)] : null }; });

@@ -671,12 +671,12 @@ export function ww2(options = []) {
   // ---------- state ----------
   // The weapon in his hands: one of PLAYER_WEAPONS (ww2-weapons.js), changed from the Weapon button or keys 1, 2, 3.
   // RIFLE reads through to it, so the code written when there was only a rifle follows whichever is selected.
-  let GUN = PLAYER_WEAPONS[0];
+  let ARM = PLAYER_WEAPONS[0];
   const RIFLE = {
-    get mag() { return GUN.mag; },
-    get reload() { return GUN.reload; },
-    get dmg() { return GUN.damage; },
-    get cadence() { return 60 / GUN.rpm; },
+    get mag() { return ARM.mag; },
+    get reload() { return ARM.reload; },
+    get dmg() { return ARM.damage; },
+    get cadence() { return 60 / ARM.rpm; },
   };
   const PL = {
     hp: 100,
@@ -861,7 +861,7 @@ export function ww2(options = []) {
   const fxApi = {
     tracer(from, to, team, hit, at) {
       // every round in the game passes here, so this is where it is heard: one sound a round, at the round's own time
-      snd.shot(S.playerShot ? 'player' : S.gunShot ? 'gun' : team === 'player' ? 'squad' : 'rifleman', from, at, GUN.key);
+      snd.shot(S.playerShot ? 'player' : S.gunShot ? 'gun' : team === 'player' ? 'squad' : 'rifleman', from, at, ARM.key);
       const tr = tracers.find((q) => !q.live) || tracers[0];
       tr.live = true;
       tr.age = 0;
@@ -1082,7 +1082,7 @@ export function ww2(options = []) {
   S.mg = mg;
   const mgFrom = new THREE.Vector3(GUN.x - 1.5, groundY(GUN.x - 1.5, GUN.z) + GUN.y, GUN.z);
   const mgDir = new THREE.Vector3();
-  const mgFire = () => {
+  const mgFire = (at) => {
     // the aim walks across the field; some rounds lean toward a man the crew can see in the open, never straight onto him
     let ax = THREE.MathUtils.clamp(sol.x + rng.range(-7, 7), -16, 16);
     let az = THREE.MathUtils.lerp(-7, LANE_Z + 0.6, mg.dir > 0 ? mg.sweep : 1 - mg.sweep) + rng.range(-0.8, 0.8);
@@ -1321,7 +1321,7 @@ export function ww2(options = []) {
     fireOrigin(origin);
     dir.subVectors(PL.aim, origin).normalize();
     // steady from cover, loose kneeling in the open, wild on the run; worse the longer he keeps the trigger down
-    const sp = (onRun() ? GUN.spread.run : !PL.inCover ? GUN.spread.kneel : GUN.spread.cover) + Math.min(GUN.heat.max, PL.heat * GUN.heat.per);
+    const sp = (onRun() ? ARM.spread.run : !PL.inCover ? ARM.spread.kneel : ARM.spread.cover) + Math.min(ARM.heat.max, PL.heat * ARM.heat.per);
     PL.heat = Math.min(12, PL.heat + 1);
     dir.x += rng.range(-sp, sp);
     dir.y += rng.range(-sp, sp) * 0.6;
@@ -1330,7 +1330,7 @@ export function ww2(options = []) {
     muzzle.copy(origin).addScaledVector(dir, 0.95);
     // recoil: a very small nudge against the shot
     kickDir.copy(dir).multiplyScalar(-1);
-    feel.kickAlong(app.camera, kickDir, GUN.recoil, { zoom: -0.004 });
+    feel.kickAlong(app.camera, kickDir, ARM.recoil, { zoom: -0.004 });
     S.playerShot = true;
     ff.fireBullet({ origin, dir, team: 'player', dmg: RIFLE.dmg, muzzle, nearFree: PL.inCover ? 3 : 1.5, at });
     S.playerShot = false;
@@ -1341,7 +1341,7 @@ export function ww2(options = []) {
     PL.ammo--;
     PL.burstLeft = Math.max(0, PL.burstLeft - 1);
     if (PL.ammo <= 0) {
-      if (GUN.ping) snd.clipOut(at);
+      if (ARM.ping) snd.clipOut(at);
       reload();
     }
   };
@@ -1589,7 +1589,7 @@ export function ww2(options = []) {
       // a hostile under the finger: two quick aimed rounds
       if (pickTarget(x, y)) {
         setAim(x, y);
-        PL.burstLeft = GUN.tap;
+        PL.burstLeft = ARM.tap;
         return;
       }
       const cover = app.pick(covers.filter((c) => inBounds(c.x, c.z)), x, y, (c) => [c.x, Math.max(c.y, 0) + 0.6, c.z], 48);
@@ -1597,7 +1597,7 @@ export function ww2(options = []) {
         // cover a hostile is using is a target, not somewhere to go
         if (cover.slots.some((s) => s.occupant && !s.occupant.ally && s.occupant !== PL)) {
           setAim(x, y);
-          PL.burstLeft = GUN.tap;
+          PL.burstLeft = ARM.tap;
         } else orderCover(cover, ground || cover);
         return;
       }
@@ -1619,24 +1619,24 @@ export function ww2(options = []) {
   hud.button('Reload', () => reload());
   // the weapon: cycle with the button, or keys 1, 2, 3. Each keeps its own magazine; changing takes a moment.
   const ammoOf = new Map(PLAYER_WEAPONS.map((w) => [w.key, w.mag]));
-  const weaponButton = hud.button(`Weapon: ${GUN.name}`, () => setWeapon((PLAYER_WEAPONS.indexOf(GUN) + 1) % PLAYER_WEAPONS.length));
+  const weaponButton = hud.button(`Weapon: ${ARM.name}`, () => setWeapon((PLAYER_WEAPONS.indexOf(ARM) + 1) % PLAYER_WEAPONS.length));
   const setWeapon = (i) => {
     const next = PLAYER_WEAPONS[i];
-    if (!next || next === GUN || PL.dead) return;
-    ammoOf.set(GUN.key, PL.reloadT > 0 ? 0 : PL.ammo);
-    GUN = next;
-    S.weapon = GUN;
-    PL.ammo = ammoOf.get(GUN.key);
+    if (!next || next === ARM || PL.dead) return;
+    ammoOf.set(ARM.key, PL.reloadT > 0 ? 0 : PL.ammo);
+    ARM = next;
+    S.weapon = ARM;
+    PL.ammo = ammoOf.get(ARM.key);
     PL.reloadT = 0;
     PL.heat = 0;
     PL.firing = false;
     // half a second to bring the other weapon up; an empty one is loaded first
     PL.nextShot = app.time + 0.5;
     if (PL.ammo <= 0) reload();
-    weaponButton.textContent = `Weapon: ${GUN.name}`;
+    weaponButton.textContent = `Weapon: ${ARM.name}`;
   };
   S.setWeapon = setWeapon;
-  S.weapon = GUN;
+  S.weapon = ARM;
   addEventListener('keydown', (e) => {
     if (e.key === '1' || e.key === '2' || e.key === '3') setWeapon(+e.key - 1);
   });
@@ -1712,9 +1712,9 @@ export function ww2(options = []) {
       }
     }
     PL.fireCd -= dt;
-    PL.heat = Math.max(0, PL.heat - dt * 2 * (GUN.mode === 'auto' ? 3 : 1));
+    PL.heat = Math.max(0, PL.heat - dt * 2 * (ARM.mode === 'auto' ? 3 : 1));
     // the cone his next round will leave in, for the aim reticle
-    S.spread = (onRun() ? GUN.spread.run : !PL.inCover ? GUN.spread.kneel : GUN.spread.cover) + Math.min(GUN.heat.max, PL.heat * GUN.heat.per);
+    S.spread = (onRun() ? ARM.spread.run : !PL.inCover ? ARM.spread.kneel : ARM.spread.cover) + Math.min(ARM.heat.max, PL.heat * ARM.heat.per);
     if (PL.inCover) PL.sameSlotT += dt;
 
     // the trigger: a held finger re-aims every frame; a scripted hold does the same for the headless check
@@ -1769,7 +1769,7 @@ export function ww2(options = []) {
         }
         for (let n = 0; n < 12 && PL.nextShot <= t && PL.ammo > 0 && PL.reloadT <= 0 && (PL.fireHeld || PL.burstLeft > 0); n++) {
           shoot(PL.nextShot);
-          PL.nextShot += 60 / GUN.rpm;
+          PL.nextShot += 60 / ARM.rpm;
         }
       } else PL.firing = false;
       PL.aimT = (PL.aimT || 0) + dt;
@@ -1909,8 +1909,8 @@ export function ww2(options = []) {
     // HUD
     hpMeter.set(PL.hp / 100);
     meter.set(S.pinned);
-    roundsTag.set(PL.reloadT > 0 ? `${GUN.name} · reloading` : `${GUN.name} · ${PL.ammo}/${GUN.mag}`, PL.reloadT > 0 || PL.ammo <= Math.ceil(GUN.mag / 5));
-    rateTag.set(GUN.rate);
+    roundsTag.set(PL.reloadT > 0 ? `${ARM.name} · reloading` : `${ARM.name} · ${PL.ammo}/${ARM.mag}`, PL.reloadT > 0 || PL.ammo <= Math.ceil(ARM.mag / 5));
+    rateTag.set(ARM.rate);
     hostTag.set(`hostiles ${left}`);
     noteT -= dt;
     if (noteT <= 0 && S.note) {
