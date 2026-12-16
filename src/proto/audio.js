@@ -127,6 +127,8 @@ export function createAudio(opts = {}) {
     A.ready = true;
     while (pending.length) A.bed(...pending.shift());
     for (const bed of beds.values()) if (bed.state) applyBed(bed, 0.01);
+    // the label may need to change now that it is known whether anything could be decoded
+    if (A.onChange) A.onChange();
   }
 
   /** Describe the sounds. Decoding starts when the context exists (after the first gesture, or at once when offline). */

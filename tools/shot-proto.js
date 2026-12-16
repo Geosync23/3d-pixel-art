@@ -31,6 +31,7 @@ const DRIVERS = {
     await p.waitForTimeout(400);
     log('sound after corner-button taps (must still be off): ' + await sound());
     // a key press is a gesture too, and unlike a tap it gives the soldier no order, so the scripted fight is undisturbed
+    await ev(() => { document.activeElement && document.activeElement.blur(); });
     await p.keyboard.press('a');
     await p.waitForTimeout(1500);
     log('sound after a gesture that is not a corner button (must be running): ' + await sound());
