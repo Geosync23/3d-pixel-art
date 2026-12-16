@@ -29,9 +29,8 @@ export function fields(options = []) {
     lines,
     viewHeight: 20,
     target: new THREE.Vector3(-44, 1, 6),
-    background: P.sky[1],
-    // the camera stands about 94 from its target: the far forest fades into the background colour
-    fog: { color: P.sky[1], near: 102, far: 146 },
+    // no fog: distance never tints the field. What lies beyond the last tree is simply the dark of the wood.
+    background: P.olive[0],
     look: LOOK.grade,
   });
   const { scene, T, G } = app;

@@ -872,7 +872,6 @@ export function drop(options = []) {
     // khaki smocks: against the grass they read as men once there is light to see them by
     uniform.top.color.setHex(MORNING.mud[5]);
     uniform.pants.color.setHex(MORNING.mud[4]);
-    scene.fog = new THREE.Fog(0x05070c, 100, 142);
     F.clock = landing.clock ?? 0;
     F.clockHeld = landing.clock !== undefined;
     day.refresh();

@@ -364,10 +364,12 @@ this on a phone.
 
 `createDaylight(app, { sun, hemi, water, glint, mist, keys = SUNRISE, steps = 72 })` returns `day`; `day.set(0..1)` and,
 each frame, `day.follow(target, t)`. A keyframe holds a full 32-colour palette built from ramps (the WWII ramps plus a
-five-step `dawn` ramp), the sun (colour, strength, elevation, bearing), the hemisphere light, the background and fog colour,
+five-step `dawn` ramp), the sun (colour, strength, elevation, bearing), the hemisphere light, the background colour,
 and the colour of water and mist. Neighbouring keys are blended entry by entry and the picture re-snapped in 72 steps over
 the whole run, never smoothly. The scene's own colours do not change: author it in `MORNING` and let the light and the
-palette make the night. `layMist(app, L, { extra })` lays mist over a landscape's water and any extra low ground.
+palette make the night. `layMist(app, L, { extra })` lays mist over a landscape's water and any extra low ground: separate soft-edged patches lying
+in the hollows, not a wash. Neither module uses scene fog: distance never tints the field, and the level's edges are hidden
+by the forest alone.
 
 ## `fields`: the reference landscape
 

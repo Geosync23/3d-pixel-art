@@ -325,6 +325,7 @@ export const BEATS = [
     ['say', 'ines', 'Lease renewals, framed, one a year. Each one stamped by my office: VERIFIED LIVING.'],
     ['say', 'ines', 'I count thirty-one frames. The file says she has held the lease for sixty years.'],
     ['say', 'ines', 'So for twenty-nine years nobody framed them. Then somebody started.'],
+    ['say', 'ines', 'There is a nail in the wall already, for this year’s.'],
     ['flag', 'receipts'],
   ] },
   { id: 'window9', tap: 'window9', run: [
@@ -365,7 +366,7 @@ export const BEATS = [
   // ================= THE STAIRS AND THE OFFICE =================
   { id: 'mail', tap: 'mail', run: [
     ['say', 'ines', 'RECORDS, DISCREPANCIES, first floor. Somebody has added “if any” in biro.'],
-    ['say', 'ines', 'It has been there eleven years. I think I know the handwriting now.'],
+    ['say', 'ines', 'It was there before I came. I think I know the handwriting now.'],
   ] },
   { id: 'leaveRec', tap: 'leaveRec', if: ['note'], run: [
     ['say', 'ines', 'It is nearly six. Whatever I do, I do it upstairs.'],
@@ -401,7 +402,7 @@ export const BEATS = [
   { id: 'file', tap: 'file', run: [
     ['say', 'ines', 'Brandt, Odile. Proof of life, annual.'],
     ['say', 'ines', 'Thirty-one forms. VERIFIED LIVING, every one, signed by the discrepancies officer of the day.'],
-    ['say', 'ines', 'Okafor. Okafor. Brill. Then eleven in a row, in a hand I would know anywhere: T. Lund.'],
+    ['say', 'ines', 'Okafor, for nine years. Brill, for eleven. Then eleven more, in a hand I would know anywhere: T. Lund.'],
     ['say', 'ines', 'There is an envelope stapled inside the cover. One staple, dead centre. “To the desk.”'],
     ['say', 'note', 'You will have been to room nine by now. I went, my first year. So did Brill.'],
     ['say', 'note', 'She was real, and she was kind, and she is buried at St. Anne’s. All of that is on record, somewhere you will not find it.'],
