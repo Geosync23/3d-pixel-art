@@ -11,7 +11,7 @@
 //   { play: 'engine' }              a prop's own staged moment (waits)   { event: 'name', data }   { stance: 'prone' }
 import * as THREE from 'three';
 import { SANDBOXES, lengthOf } from './level/index.js';
-import { RUN, holds } from './script/index.js';
+import { RUN, REPLY, line as scriptLine, holds } from './script/index.js';
 import { buildGround } from './ground.js';
 import { buildProps } from './props.js';
 import { SQUAD } from './squad.js';
@@ -165,6 +165,13 @@ export function createWorld(app, deps) {
   };
 
   // ---------- actions ----------
+  const warned = new Set();
+  const missing = (what, id) => {
+    if (!warned.has(id)) console.warn(`marvaux: ${what} ${id} is not in the script yet; passed over`);
+    warned.add(id);
+    world.missing = [...warned];
+    return false;
+  };
   function runList(list, done) {
     let i = 0;
     // the list belongs to the chain that started it: if the sandbox has changed under it, it stops where it is
@@ -173,8 +180,13 @@ export function createWorld(app, deps) {
       if (chain !== mine) return undefined;
       if (i >= list.length) return done && done();
       const a = list[i++];
-      if (a.say) return talk.beat(a.say, next);
-      if (a.reply) return talk.reply(a.reply, next);
+      // The sandbox data names lines, replies and runs by the script's ids. An id the script does not have (a section not
+      // transcribed yet) is passed over with one warning, so a place can be built and walked before its words exist.
+      if (a.say) {
+        const known = a.say.filter((id) => scriptLine(id) || missing('line', id));
+        return known.length ? talk.beat(known, next) : next();
+      }
+      if (a.reply) return REPLY[a.reply] || missing('reply', a.reply) ? talk.reply(a.reply, next) : next();
       if (a.wait) {
         waitUntil = app.time + a.wait;
         chain.resume = next;
@@ -397,7 +409,7 @@ export function createWorld(app, deps) {
     }
     let runId = null;
     if (active) {
-      runId = (active.runs || []).find((id) => holds(RUN[id].if, state) && (!RUN[id].first || RUN[id].first === state.firstFound)) || null;
+      runId = (active.runs || []).find((id) => (RUN[id] || missing('run', id)) && holds(RUN[id].if, state) && (!RUN[id].first || RUN[id].first === state.firstFound)) || null;
       const log = (world.legLog[sb.id][active.id] ??= { length: active.length, table: active.table, t0: t, t1: null, walked: 0, movingTime: 0 });
       log.walked += step;
       if (reece.moving) log.movingTime += dt;

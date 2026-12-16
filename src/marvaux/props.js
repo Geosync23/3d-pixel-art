@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { batcher, STANCES } from '../proto/kit.js';
 import { holds } from './script/index.js';
 import { moreKinds } from './props-rail.js';
+import { haltKinds } from './props-halt.js';
 
 // sitting at a table: thighs level, shins down (added under a new name; nothing else in the kit uses it)
 STANCES.sit ??= { tL: -1.5, kL: 1.5, tR: -1.5, kR: 1.5, spine: 0.08 };
@@ -336,6 +337,7 @@ export function buildProps(app, sandbox, ground, P, squad, state, events = { emi
   };
 
   Object.assign(kinds, moreKinds({ app, K, P, gy, own, items, ticks, state, holds, events, notes }));
+  Object.assign(kinds, haltKinds({ app, K, P, gy, own, items, ticks, state, holds, events, notes }));
   for (const p of sandbox.props || []) {
     if (!kinds[p.kind]) {
       console.warn('props: unknown kind', p.kind);

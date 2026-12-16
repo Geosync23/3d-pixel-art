@@ -6,12 +6,22 @@
 //   app.onTick(() => hud.update());     // after fight.update
 //   hud.dispose();
 
-/** opts: parent (default document.body), accent (css colour of filled cells), top / right (px), cells (default 10). */
+/**
+ * opts: parent (default document.body), accent (css colour of filled cells), cells (default 10),
+ * corner ('top-right' default, 'top-left', 'bottom-right', 'bottom-left'), and top / right / left / bottom in px.
+ * By default it sits in the top right, 64 px down, which leaves the top of the screen to an objective line; on a screen
+ * narrower than 480 px that is 96 px, since an objective there wraps to two or three lines.
+ */
 export function createFightHud(fight, opts = {}) {
   const cells = opts.cells ?? 10;
   const accent = opts.accent || '#e07a26';
   const root = document.createElement('div');
-  root.style.cssText = `position:fixed;top:${opts.top ?? 8}px;right:${opts.right ?? 8}px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font:bold 10px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:#e9e2cf;pointer-events:none;z-index:3`;
+  const corner = opts.corner || 'top-right';
+  const onTop = corner.startsWith('top');
+  const onRight = corner.endsWith('right');
+  const v = onTop ? `top:${opts.top ?? (innerWidth < 480 ? 96 : 64)}px` : `bottom:${opts.bottom ?? 140}px`;
+  const hz = onRight ? `right:${opts.right ?? 8}px` : `left:${opts.left ?? 8}px`;
+  root.style.cssText = `position:fixed;${v};${hz};display:flex;flex-direction:column;align-items:${onRight ? 'flex-end' : 'flex-start'};gap:4px;font:bold 10px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:#e9e2cf;pointer-events:none;z-index:3`;
   const meter = (label) => {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;align-items:center;gap:6px';

@@ -218,6 +218,179 @@ const DRIVERS = {
     }));
     log('end: ' + await state() + ' | panel: ' + JSON.stringify((await p.textContent('#panel')).slice(0, 160)) + ' ' + JSON.stringify(await ev(() => window.__proto.stats())));
   },
+  // The combat module's test host (#ww2-halt and its variants): assertions on everything the WWII tab does not exercise.
+  // Each group of checks starts from a freshly loaded page. The clock is the script's: adv() advances the simulation
+  // without drawing, so a run repeats and is quick; pictures are drawn only where one is saved.
+  async 'ww2-halt'(p, shot, log, { w, h }) {
+    const ev = (fn, arg) => p.evaluate(fn, arg);
+    let fails = 0;
+    const check = (name, ok, detail = '') => {
+      if (!ok) fails++;
+      log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' · ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`);
+    };
+    const open = async (variant = '') => {
+      await p.goto('file://' + pagePath + '#ww2-halt' + (variant ? '-' + variant : ''));
+      await p.reload();
+      await p.waitForTimeout(3000);
+      await ev(() => {
+        const a = window.__proto;
+        a.paused = true;
+        window.adv = (sec, dt = 1 / 30) => { const n = Math.round(sec / dt); for (let i = 0; i < n; i++) { a.time += dt; for (const f of a.ticks) f(a.time, dt); } };
+        window.heal = () => { const s = a.state; s.player.hp = 100; s.pinned = 0; };
+        // stop the gun where a check is about something else
+        window.gunOff = () => { const g = a.state.fight.guns[0]; g.timer = 1e9; g.firing = false; };
+        window.names = (n) => a.state.events.filter((e) => e.name === n);
+      });
+    };
+    const draw = async (label) => { await ev(() => window.__proto.step(0)); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/ww2-halt-${w > 600 ? 'wide' : 'phone'}-${label}.png` }); };
+
+    // ---- 1. size, groups, the HUD clear of the objective line ----
+    await open();
+    const size = await ev(() => { const a = window.__proto, f = a.state.fight; let tris = 0; a.scene.traverse((o) => { if (o.isMesh && o.visible) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+      const t0 = performance.now(); adv(10); const ms = (performance.now() - t0) / 300;
+      const hud = a.state.hudRoot.getBoundingClientRect(), title = document.getElementById('title').getBoundingClientRect();
+      return { ...a.stats(), tris: Math.round(tris / 1000) + 'k', live: f.count(), groups: ['foxholes', 'coal', 'shed', 'box', 'reserve'].map((g) => g + ':' + f.count(g)).join(' '), reserve: f.count('reserve', { reserve: true }), squad: f.squad.length, guns: f.guns.length, msPerUpdate: +ms.toFixed(2), maxFiring: f.S.ff.director.max, hudTop: Math.round(hud.top), titleBottom: Math.round(title.bottom), hudRight: Math.round(hud.right), titleRight: Math.round(title.right), hudLeft: Math.round(hud.left) }; });
+    log('halt: ' + JSON.stringify(size));
+    check('eleven defenders, a gun, three in reserve, a section of four', size.live === 12 && size.reserve === 3 && size.squad === 4 && size.guns === 1, size.groups);
+    check('more than two riflemen may fire at once in a big fight', size.maxFiring >= 3, 'tokens ' + size.maxFiring);
+    check('the HUD does not overlap the objective line', size.hudTop >= size.titleBottom || size.hudLeft >= size.titleRight, `hud top ${size.hudTop}, title bottom ${size.titleBottom}`);
+    await draw('start');
+    const grp = await ev(() => { const s = window.__proto.state, f = s.fight; for (const e of f.enemies.filter((q) => q.group === 'coal')) e.takeHit(999, null, null, false); adv(0.2); return { coal: f.count('coal'), down: names('groupDown').map((e) => e.group) }; });
+    check('groupDown fires when the last of a group falls', grp.coal === 0 && grp.down.includes('coal') && grp.down.length === 1, grp);
+
+    // ---- 2. raised posts: he stands up there, the rifle aims up at him, he can be hit, and height changes what cover hides ----
+    const up = await ev(() => { const a = window.__proto, s = a.state, f = s.fight, W = f.world; const e = f.enemies.find((q) => q.height); const gun = f.guns[0];
+      const V = a.camera.position.constructor; const chest = e.ch.chest(new V());
+      const pk = { ok: false, ox: 0, oz: 0, h: 0, lift: 0 }; const ok = s.solveFor(f.player.slot, e, null, pk);
+      // a kneeling man's head behind the 1.1 m wall, six metres from an eye at 1.5 m and at 4.5 m; and a man in a foxhole
+      const head = { x: -10.75, y: 1.0, z: 5 }; const low = W.losClear({ x: -4, y: 1.5, z: 5 }, head); const high = W.losClear({ x: -4, y: 4.5, z: 5 }, head);
+      // a man kneeling in a foxhole (checked 0.6 m above its floor), from a rifle on the ground and from the balcony gun
+      const hole = f.covers[s.startIdx]; const inHole = { x: hole.x, y: s.groundY(hole.x, hole.z) + 0.6, z: hole.z };
+      const holeLow = W.losClear({ x: 5, y: 1.5, z: 0 }, inHole); const holeHigh = W.losClear({ x: gun.from.x, y: gun.from.y, z: gun.from.z }, inHole);
+      return { y: +e.ch.y.toFixed(2), gunY: +gun.ch.y.toFixed(2), chestY: +chest.y.toFixed(2), solution: ok, fixed: e.fixed, wallHidesFromLow: !low, wallHidesFromHigh: !high, holeHidesFromLow: !holeLow, holeHidesFromHigh: !holeHigh }; });
+    check('a rifleman and the gun crew stand three metres up', Math.abs(up.y - 3) < 0.2 && Math.abs(up.gunY - 3) < 0.2 && up.fixed, up);
+    check('the player has a firing solution up at the balcony from the ditch', up.solution && up.chestY > 3.5, 'chest at y ' + up.chestY);
+    check('from above, a low wall hides less; a man down in a hole is still hidden from the balcony', up.wallHidesFromLow && !up.wallHidesFromHigh && up.holeHidesFromLow && up.holeHidesFromHigh, up);
+    const shotUp = await ev(() => { const s = window.__proto.state, f = s.fight; const e = f.enemies.find((q) => q.height); f.setWeapon('m1'); f.blind('all', 60); gunOff();
+      let aimY = 0;
+      for (let k = 0; k < 600 && !e.dead; k++) { heal(); if (!f.player.script) f.fireAt(e); adv(0.1); aimY = Math.max(aimY, f.player.aim.y); } f.fireAt(null);
+      return { dead: e.dead, aimY: +aimY.toFixed(2), shots: s.stats.shots, suppressed: e.suppress > 0 || e.dead }; });
+    check('scripted fire from the ground aims up and brings the balcony rifleman down', shotUp.dead && shotUp.aimY > 3.3, shotUp);
+    await draw('balcony');
+
+    // ---- 3. perception: blind(), and the gun's fire / quiet cycle ----
+    await open();
+    const per = await ev(() => { const s = window.__proto.state, f = s.fight; gunOff(); f.blind('all', 6);
+      // the page ran for a moment before the script took the clock: put the enemy back to knowing nothing
+      s.ff.alert = false; s.ff.intel.known = false; s.events.length = 0;
+      // the section is told to stay in the ditch, out of sight, so only the player can give the game away
+      f.order('hold'); f.orderMove(-13, 6); adv(4.5); const during = { alert: s.ff.alert, contact: names('contact').length };
+      adv(5); return { during, after: { alert: s.ff.alert, contact: names('contact').length }, blindEvents: names('blind').length }; });
+    check('blind: nobody notices a man in the open until it wears off', !per.during.alert && per.during.contact === 0 && per.after.alert && per.after.contact >= 1, per);
+    await open();
+    const cyc = await ev(() => { const s = window.__proto.state, f = s.fight; const g = f.guns[0]; const e = f.enemies.find((q) => q.height);
+      adv(2.5); const firing1 = g.firing; adv(4.2); const quiet = { firing: g.firing, gunBlind: g.blindUntil > window.__proto.time, mateBlind: (e.blindUntil || 0) > window.__proto.time }; adv(5.2);
+      const ev2 = names('gunCycle').map((x) => [x.t, x.firing]); const d = ev2.slice(1).map((x, i) => +(x[0] - ev2[i][0]).toFixed(1));
+      return { firing1, quiet, firingAgain: g.firing, gaps: d, events: ev2.length }; });
+    check('gun cycle: fires four seconds, quiet five, with gunCycle events', cyc.firing1 && !cyc.quiet.firing && cyc.firingAgain && Math.abs(cyc.gaps[0] - 4) < 0.3 && Math.abs(cyc.gaps[1] - 5) < 0.3, cyc);
+    check('while the gun is quiet its group sees nothing', cyc.quiet.gunBlind && cyc.quiet.mateBlind, cyc.quiet);
+
+    // ---- 4. squad orders ----
+    await open();
+    const ordC = await ev(() => { const a = window.__proto, s = a.state, f = s.fight; f.blind('foxholes', 30); const g = f.guns[0];
+      const first = f.order('cover'); const again = f.order('cover'); adv(0.5); const joe = f.squad.find((A) => A.gunner);
+      const setUp = { order: joe.order && joe.order.type, shots: joe.order ? joe.order.shots : -1 }; adv(3); const mid = { shots: joe.order ? joe.order.shots : -1, stance: joe.ch.stance, gunSuppress: +g.suppress.toFixed(2), target: joe.order && joe.order.target === g, othersHeld: a.time < s.holdUntil };
+      adv(5); return { first, again, refused: names('orderRefused').map((e) => e.why), setUp, mid, done: names('orderDone').map((e) => e.order), cooldown: +f.orders.cooldown.cover.toFixed(1), busyAfter: f.orders.busy.length, who: names('order')[0].who }; });
+    check('cover: the gunner sets up, then lays sustained fire on the nearest gun and suppresses it', ordC.first && ordC.who === 'Joe' && ordC.setUp.shots === 0 && ordC.mid.shots >= 10 && ordC.mid.stance === 'combat' && ordC.mid.gunSuppress > 0.6 && ordC.mid.target, ordC);
+    check('cover: refused while cooling down; finishes; the others hold meanwhile', !ordC.again && ordC.refused.includes('cooldown') && ordC.done.includes('cover') && ordC.busyAfter === 0 && ordC.mid.othersHeld && ordC.cooldown > 3, { cooldown: ordC.cooldown, done: ordC.done });
+    await draw('cover-order-done');
+    const ordD = await ev(() => { const a = window.__proto, s = a.state, f = s.fight; f.blind('all', 60); gunOff();
+      // out of the ditch and onto open ground first: a man already in a hole has nothing to dig
+      f.squad.forEach((A, i) => { A.release(); A.ch.stop(); A.ch.place(-15.5, -6 + i * 4); A.state = 'cover'; });
+      const before = f.covers.length; const y0 = f.squad.map((A) => f.world.heightAt(A.ch.x, A.ch.z)); const ok = f.order('digIn'); adv(0.5); const digging = f.orders.busy.map((b) => b.order).join(','); const stances = f.squad.map((A) => A.ch.stance).join(',');
+      adv(2.3); const afterTaff = names('dug').map((e) => e.who); adv(3); const dug = names('dug').map((e) => e.who);
+      return { ok, digging, stances, afterTaff, dug, covers: f.covers.length - before, inHoles: f.squad.every((A) => A.slot && A.slot.cover.kind === 'scrape'), drop: f.squad.map((A, i) => +(y0[i] - f.world.heightAt(A.ch.x, A.ch.z)).toFixed(2)), bodiesDown: f.squad.map((A) => +A.ch.y.toFixed(2)),
+        hidden: f.squad.map((A) => !f.world.losClear({ x: A.ch.x + 14, y: 1.5, z: A.ch.z }, { x: A.ch.x, y: f.world.heightAt(A.ch.x, A.ch.z) + 0.6, z: A.ch.z })) }; });
+    check('digIn: all four dig, Taff finishes first, each ends in a real hole', ordD.ok && ordD.afterTaff.length === 1 && ordD.afterTaff[0] === 'Taff' && ordD.dug.length === 4 && ordD.covers === 4 && ordD.inHoles && ordD.drop.every((d) => d > 0.45), ordD);
+    check('digIn: a man in his scrape is hidden from a rifle fourteen metres off', ordD.hidden.every(Boolean), ordD.hidden);
+    await draw('dug-in');
+    await open();
+    const ordA = await ev(() => { const a = window.__proto, s = a.state, f = s.fight; f.blind('all', 90); gunOff(); const ax = (A) => A.ch.x;
+      f.orderCover(f.covers.findIndex((c) => c.kind === 'cart')); adv(5); f.order('hold'); const held0 = f.squad.map(ax); adv(8); const held1 = f.squad.map(ax);
+      adv(1); f.order('advance'); adv(14); const adv1 = f.squad.map(ax);
+      return { px: +s.soldier.x.toFixed(1), held: held0.every((x, i) => Math.abs(x - held1[i]) < 0.2), ahead: adv1.filter((x) => x > s.soldier.x + 1).length, mode: f.orders.mode, xs: adv1.map((x) => +x.toFixed(1)), byIndex: f.player.slot && f.player.slot.cover.kind }; });
+    check('orderCover accepts an index', ordA.byIndex === 'cart', ordA.byIndex);
+    check('hold: nobody moves; advance: men go to cover ahead of the player', ordA.held && ordA.ahead >= 2 && ordA.mode === 'advance', ordA);
+
+    // ---- 5. mines, and going down in 'drag' ----
+    await open();
+    const mine = await ev(() => { const a = window.__proto, s = a.state, f = s.fight, W = f.world; f.blind('all', 120); gunOff();
+      // the marked strip is walked round: no leg of a path across it enters it
+      const r = f.hazards[1].rect; const path = [{ x: -6, z: 10 }, ...W.findPath({ x: -6, z: 10 }, { x: 7, z: 10 })]; let inside = 0;
+      for (let i = 0; i + 1 < path.length; i++) for (let k = 0; k <= 20; k++) { const x = path[i].x + (path[i + 1].x - path[i].x) * k / 20, z = path[i].z + (path[i + 1].z - path[i].z) * k / 20; if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) inside++; }
+      const last = f.player.slot.cover; f.orderMove(-0.6, -8.5); let t = 0; for (; t < 12 && s.mode !== 'down'; t += 0.1) adv(0.1);
+      const down = { mode: s.mode, hazard: names('hazard').length, revealed: f.hazards[0].revealed, manDown: names('manDown').length, at: [+s.soldier.x.toFixed(1), +s.soldier.z.toFixed(1)] };
+      adv(1.0); const coming = { rescue: names('rescue').map((e) => e.by), fade: document.querySelector('div[style*="z-index: 5"]').style.opacity };
+      let u = 0; for (; u < 40 && s.mode !== 'free'; u += 0.2) adv(0.2);
+      return { waypoints: path.length, inside, down, coming, seconds: +u.toFixed(1), mode: s.mode, hp: Math.round(f.player.hp), backIn: f.player.slot && f.player.slot.cover === last, recovered: names('recovered').length, restarts: names('restart').length, helperFree: f.orders.busy.length === 0 }; });
+    check('a marked minefield is walked round', mine.inside === 0 && mine.waypoints > 2, { waypoints: mine.waypoints });
+    check('stepping into an unmarked one downs the man and marks it', mine.down.mode === 'down' && mine.down.hazard === 1 && mine.down.revealed, mine.down);
+    check("drag: a squadmate comes, brings him to his last cover, and he is up hurt, with no restart", mine.coming.rescue.length === 1 && mine.coming.fade === '0' && mine.mode === 'free' && mine.backIn && mine.hp === 60 && mine.recovered === 1 && mine.restarts === 0 && mine.helperFree, mine);
+    await draw('after-drag');
+    const rev = await ev(() => { const a = window.__proto, s = a.state, f = s.fight; const [A, B] = f.squad; gunOff(); f.blind('all', 200);
+      // the others well away from the first man, so only time can get him up
+      f.squad.forEach((M, i) => { if (M !== A) { M.release(); M.ch.stop(); M.ch.place(-19, -8 + i * 2.5); } }); f.order('hold'); f.orderMove(-19, 8); adv(4);
+      A.takeHit(999); adv(0.2); const down = A.down;
+      adv(24); const still = A.down; adv(2); const byTime = !A.down;
+      // the second is revived by the player standing beside him
+      B.takeHit(999); adv(0.2); f.orderMove(B.ch.x - 0.9, B.ch.z + 0.6); let t = 0; for (; t < 14 && B.down; t += 0.2) adv(0.2);
+      return { down, still, byTime, byNear: !B.down, nearSeconds: +t.toFixed(1), revived: names('revived').map((e) => e.who + ':' + e.by) }; });
+    check('a squadmate who is down gets up after a time, or sooner with someone beside him', rev.down && rev.still && rev.byTime && rev.byNear && rev.nearSeconds < 12, rev);
+    const all = await ev(() => { const a = window.__proto, s = a.state, f = s.fight; for (const A of f.squad) A.takeHit(999); adv(0.2); f.player.takeHit(999); adv(0.5); const mode = s.mode; adv(2.2);
+      const start = f.covers[s.startIdx]; return { mode, after: s.mode, restarts: names('restart').length, atEntry: Math.hypot(s.soldier.x - start.x, s.soldier.z - start.z) < 0.6, squadUp: f.squad.filter((A) => !A.down).length, hp: Math.round(f.player.hp) }; });
+    check('everyone down: the section restarts from the entry, all on their feet', all.mode === 'down' && all.after === 'free' && all.restarts === 1 && all.atEntry && all.squadUp === 4 && all.hp === 100, all);
+
+    // ---- 6. the objectives in sequence: silence the gun, take three foxholes, reach the steps ----
+    await open();
+    const seq = await ev(() => { const a = window.__proto, s = a.state, f = s.fight; const out = { first: null };
+      f.fireAt({ x: 5, y: 1, z: 0 }); adv(1.5); f.fireAt(null); out.first = names('firstShot').map((e) => e.by).concat(names('playerFirstShot').length ? ['playerFirstShot'] : []);
+      // the gun and the men in the first three foxholes are removed by hand: this checks the sequence, not marksmanship
+      f.guns[0].takeHit(999, null, null, false); for (const e of f.enemies.filter((q) => q.height)) e.takeHit(999, null, null, false); adv(0.3);
+      out.afterGun = { objective: f.state.objective, boxDown: names('groupDown').some((e) => e.group === 'box') };
+      for (const e of f.enemies) if (!e.dead && !e.reserve) e.takeHit(999, null, null, false); adv(0.3); out.wave = names('wave').length; out.reserveIn = f.count('reserve');
+      for (const e of f.enemies) if (!e.dead) e.takeHit(999, null, null, false); adv(0.3);
+      // the mines on the north route are marked first, so he is not walked across them
+      f.reveal(0);
+      const inHole = []; for (const i of s.holeIdx.slice(0, 3)) { heal(); f.orderCover(i); adv(9); inHole.push({ kind: f.player.slot && f.player.slot.cover.kind, inCover: f.player.inCover, y: +s.soldier.y.toFixed(2) }); }
+      out.inHole = inHole; out.taken = names('taken').length; out.afterTake = f.state.objective; out.modeBefore = s.mode;
+      f.orderMove(s.steps.x, s.steps.z); for (let k = 0; k < 200 && s.mode !== 'won'; k++) adv(0.1);
+      out.mode = s.mode; out.objectives = names('objective').map((e) => e.type); out.won = names('won').length; return out; });
+    check('firstShot and playerFirstShot are sent once', seq.first.length === 2 && seq.first[1] === 'playerFirstShot', seq.first);
+    check('silence (by group), then the wave comes in', seq.afterGun.objective === 1 && seq.afterGun.boxDown && seq.wave === 1 && seq.reserveIn === 3, seq.afterGun);
+    check('captured enemy foxholes are real cover for the player, and count toward take', seq.inHole.every((q) => q.kind === 'hole' && q.inCover && q.y < -0.8) && seq.taken === 3 && seq.afterTake === 2, seq.inHole);
+    check('reach ends the fight: silence, take, reach in order, then won', seq.mode === 'won' && seq.objectives.join(',') === 'silence,take,reach' && seq.won === 1, seq.objectives);
+    await draw('won');
+
+    // ---- 7. the variants: hold, protect, input: false ----
+    await open('hold');
+    const hold = await ev(() => { const a = window.__proto, s = a.state, f = s.fight; f.blind('all', 90); gunOff(); adv(3); const early = s.mode;
+      // three seconds out of the ditch do not count
+      f.orderMove(-15, 0); adv(3); f.orderCover(s.startIdx); adv(2.5); const mid = s.mode; let t = 0; for (; t < 10 && s.mode !== 'won'; t += 0.1) adv(0.1); return { early, mid, mode: s.mode, extra: +t.toFixed(1) }; });
+    check('hold: six seconds in the named cover, and time out of it does not count', hold.early === 'free' && hold.mid === 'free' && hold.mode === 'won' && hold.extra > 0.5, hold);
+    await open('protect');
+    const prot = await ev(() => { const a = window.__proto, s = a.state, f = s.fight; f.blind('all', 90); gunOff(); adv(8.5); return { mode: s.mode, won: names('won').length }; });
+    await open('protect');
+    const prot2 = await ev(() => { const a = window.__proto, s = a.state, f = s.fight; f.blind('all', 90); gunOff(); adv(2); f.squad.find((A) => A.name === 'Taff').takeHit(999); adv(0.3); return { mode: s.mode, lost: names('lost').map((e) => e.why) }; });
+    check('protect: won if he stays up for the time, lost the moment he goes down', prot.mode === 'won' && prot2.mode === 'lost' && prot2.lost[0] === 'protect', { prot, prot2 });
+    await open('noinput');
+    const spot = await ev(() => window.__proto.toScreen(-14, 0, 3));
+    await p.mouse.click(spot.x, spot.y);
+    const ni = await ev((spot) => { const a = window.__proto, s = a.state, f = s.fight; f.blind('all', 90); gunOff(); adv(1.5); const ignored = !s.soldier.moving && f.player.inCover;
+      f.tap(spot.x, spot.y); adv(0.3); const moving = s.soldier.moving; adv(4); const tgt = a.toScreen(5, 1, 0); for (let k = 0; k < 20; k++) { f.hold(tgt.x, tgt.y); adv(0.1); } f.release(); adv(0.3);
+      return { ignored, moving, x: +s.soldier.x.toFixed(1), shots: s.stats.shots, heldAfter: f.player.fireHeld }; }, spot);
+    check('input: false: the pointer does nothing; tap(), hold() and release() drive him', ni.ignored && ni.moving && ni.shots > 5 && !ni.heldAfter, ni);
+    log(fails ? `HALT ASSERTIONS FAILED: ${fails}` : 'halt: every assertion passed');
+  },
   async breach(p, shot, log, { w, h }) {
     await shot('start');
     // plan with real clicks where the target is on screen; fall back to the debug handle where it is not (phone)

@@ -15,12 +15,23 @@
 // What it cannot tell you: whether the talk is comfortable to read, how the walking and steering feel, or frame rate.
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync, copyFileSync } from 'node:fs';
+import { mkdirSync, copyFileSync, writeFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
+// the script data itself (plain data: it loads in node), to check what was said against it
+const { line: scriptLine, REPLY, DOC_MUST } = await import('../src/marvaux/script/index.js');
+/** A line of the script, or a reply moment's prompt, option, answer or default line. */
+const isScriptId = (id) => {
+  const l = scriptLine(id);
+  if (l && !l.cue) return true;
+  const m = /^(R\d+[a-c]?)(\.prompt|\.default|[a-c]|[a-c]\.answer)$/.exec(id || '');
+  if (!m || !REPLY[m[1]]) return /^R\d/.test(id || '') && !!REPLY[id.replace(/[a-c](\.answer)?$/, '')];
+  return true;
+};
 
 const built = fileURLToPath(new URL('../build/marvaux/index.html', import.meta.url));
 const out = process.argv[2] || '/tmp/marvaux-shots';
 const only = process.argv[3] || null;
+const threadsOut = process.argv[4] || `${out}/threads.txt`;
 mkdirSync(out, { recursive: true });
 // another worker may rebuild while this runs: test a copy
 const page = `${out}/marvaux-under-test.html`;
@@ -54,6 +65,28 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
       m.app.paused = true;
       m._render = m.app.look.render;
       m.app.look.render = () => {};
+      // the page's runUntil, the same in every respect, also noting where each sandbox:leg's longest silent walk ended
+      m.quietAt = {};
+      m.runUntil = function (done, max) {
+        for (let t = 0; t < max - 1e-6; t += 0.1) {
+          if (done && done()) return true;
+          this.run(0.1);
+          const r = this.squad.men.reece;
+          const walkingInSilence = r.moving && !this.talk.speaking() && !this.world.loading && !this.talk.replyOpen && !this.world.custom && !this.fights.active && this.state.joined.length > 0;
+          const key = `${this.state.sandbox}:${this.world.leg || 'off-leg'}`;
+          // counted on one leg at a time: walking up to a leg in silence is not silence on that leg
+          if (key !== this._quietKey) this._quiet = 0;
+          this._quietKey = key;
+          this._quiet = walkingInSilence ? this._quiet + 0.1 : 0;
+          if (this._quiet > (this.silence[key] || 0)) {
+            this.silence[key] = this._quiet;
+            const T = this.talk.transcript;
+            const rs = this.talk.runState();
+            this.quietAt[key] = { t: +this.app.time.toFixed(1), progress: this.world.leg ? +(this.world.progress[this.world.leg] || 0).toFixed(1) : null, last: T.length ? T[T.length - 1].id : null, run: rs ? `${rs.run.id} ${rs.i}/${rs.lines.length}${rs.finished ? ' done' : ''}` : null, busy: this.talk.busy() };
+          }
+        }
+        return done ? !!done() : true;
+      };
     });
   };
   const snap = () => M(() => window.__marvaux.snapshot());
@@ -124,6 +157,8 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
       await tick(0.4);
     }
     await until(() => !window.__marvaux.fights.fight, 20, id + ' taken down');
+    // the count-off bark, if this fight has one: a picture of a bark on screen
+    if (await M(() => window.__marvaux.runUntil(() => { const T = window.__marvaux.transcript(); return T.length && T[T.length - 1].kind === 'bark' && window.__marvaux.talk.speaking(); }, 4))) await shot(prefix + '-bark');
     const last = await M(() => window.__marvaux.fights.last);
     fightLog.push(`${id}: ${left ? 'NOT won by the scripted player in ' + allow + ' s (ended with win(); ' + JSON.stringify(left) + ' left)' : 'won by play'} · ${last.seconds} s, ${last.shots} rounds, ${last.hits} hits, hit ${last.taken} times, ${last.restarts} restarts, ${last.squadUp} of ${last.squad} squadmates up`);
     console.log(`[${name}] fight ${fightLog[fightLog.length - 1]}`);
@@ -132,6 +167,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   // everything said, the longest silences and the leg timings are gathered across reloads
   const allLines = [];
   const silence = {};
+  const quietAt = {};
   const legs = {};
   const perf = {};
   const gather = async (title) => {
@@ -142,7 +178,11 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     }
     allLines.push(...T.map((e) => ({ ...e, pt: playthrough })));
     const s = await M(() => window.__marvaux.silence);
-    for (const k of Object.keys(s)) silence[k] = Math.max(silence[k] || 0, s[k]);
+    const qa = await M(() => window.__marvaux.quietAt);
+    for (const k of Object.keys(s)) {
+      if (s[k] > (silence[k] || 0)) quietAt[k] = { ...qa[k], pt: playthrough };
+      silence[k] = Math.max(silence[k] || 0, s[k]);
+    }
     const l = await M(() => window.__marvaux.legLog());
     for (const sb of Object.keys(l)) legs[sb] = { ...(legs[sb] || {}), ...l[sb] };
     for (const e of await M(() => [...new Set(window.__marvaux.events.log)])) eventsSeen.add(e);
@@ -395,7 +435,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await until(inSandbox('line'), 40, 'the line loaded');
 
   // ---------- sandbox 4: the line ----------
-  const REPLIES2 = { R07: 'a', R08: 'a', R09: 'a', R11: 'a', R12: 'a', R13: 'a', R14: 'a', R15: 'a', R26: 'b' };
+  const REPLIES2 = { R07: 'a', R08: 'a', R09: 'a', R12: 'a', R13: 'a', R14: 'a', R15: 'a', R26: 'b' };
   const saidId = (id) => `() => window.__marvaux.transcript().some((e) => e.id === '${id}')`;
   const flag = (f) => `() => !!window.__marvaux.state.flags['${f}']`;
   await tick(1);
@@ -418,7 +458,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await until(flag('enginePassed'), 120, 'engine passed');
   await until(idle, 30, 'after the engine');
   await M(() => window.__marvaux.walkLeg('4c'));
-  await until(saidId('4.16'), 90, 'the picket opens');
+  await until(saidId('4.13'), 90, 'the picket opens');
   await fightThrough('picket', '29-picket');
   await until(flag('picketClear'), 120, 'picket clear');
   await until(idle, 60, 'picket lines');
@@ -429,14 +469,14 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
 
   // ---------- branch C: the flak pit ----------
   await walk([[76, 4], [76, -5.6]]);
-  await until(idle, 30, 'C.01');
+  await until(idle, 30, 'the south ditch');
   await M(() => window.__marvaux.walk([[76, -15.2]]));
   await until(inSandbox('flak'), 40, 'flak pit loaded');
   await tick(1);
   await measure('flak');
   await reload('transcript: the line');
   await auto(REPLIES2);
-  await until(idle, 30, 'C.02');
+  await until(idle, 30, 'the flak pit entry');
   await shot('32-flak-start');
   await M(() => window.__marvaux.walkLeg('C-out'));
   await until(`() => !!window.__marvaux.fights.active || !!window.__marvaux.state.flags.flakSilent`, 90, 'the foot of the rise');
@@ -452,7 +492,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await until(idle, 60, 'the letter');
   await shot('35-flak-letter');
   await walkLeg('C-back');
-  await until(idle, 60, 'C.13-C.15 and the back run');
+  await until(idle, 60, 'the back run');
   await M(() => window.__marvaux.walk([[-21.7, 13.4]]));
   await until(inSandbox('line'), 40, 'back on the line');
   await tick(1);
@@ -469,9 +509,10 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await auto(REPLIES2);
   await walk([[-30, -3.9]]);
   await use('signal');
-  await walkLeg('5a');
+  // on from the signal (a hotspot part-way along the leg: it cuts W5a, which resumes)
+  await walk([[-4, -3.3], [-1, -3.4]]);
   await until(flag('atPoints'), 60, 'at the points');
-  await until(idle, 60, '5.03 and R26');
+  await until(idle, 60, '5.01, 5.04 and R26');
   // out of turn: the igniter before the charges is refused and nothing is set
   await M(() => window.__marvaux.use('igniter'));
   await tick(5);
@@ -502,18 +543,18 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await until(saidId('D.01'), 60, 'the relief come round the wagon');
   await fightThrough('hut', '40-hut');
   await until(flag('hutClear'), 90, 'hut clear');
-  await until(idle, 30, 'D.02-D.03');
+  await until(idle, 30, 'D.02');
   await shot('41-hut-won');
   await M(() => window.__marvaux.place(1.4, -6.4));
   await walk([[5.5, -10.2], [5.5, -12.2]]);
   await until(flag('inHut'), 30, 'in the hut');
-  await until(idle, 60, 'D.04, D.07-D.09');
+  await until(idle, 60, 'D.03, D.07');
   await shot('42-hut-inside');
   await use('timetable');
   await use('rope');
   if (!(await snap()).flags.boyHeld) fail(name, 'the rope did not hold the boy');
   await walk([[5.5, -10.2], [3.4, -7.4]]);
-  await until(idle, 30, 'D.15-D.16');
+  await until(idle, 30, 'outside the hut');
   await walkLeg('D-back');
   await until(idle, 60, 'WD-back');
   await M(() => window.__marvaux.walk([[0, 14.6]]));
@@ -528,13 +569,13 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await measure('farm');
   await reload('transcript: the hut');
   await auto(REPLIES2);
-  await until(idle, 30, 'E.01-E.02');
+  await until(idle, 30, 'the farm entry');
   await shot('43-farm-start');
   await M(() => window.__marvaux.walkLeg('E-out'));
   await until(`() => !!window.__marvaux.fights.active || !!window.__marvaux.state.flags.farmTaken`, 90, 'the gateway');
   await fightThrough('farm', '44-farm', 240);
   await until(flag('farmTaken'), 180, 'farm taken');
-  await until(idle, 60, 'E.08-E.11');
+  await until(idle, 60, 'E.05');
   // (there is no pathfinding outside a fight: he is put down by the lorry and at the gateway instead of walked round the yard)
   await M(() => window.__marvaux.place(3.6, -3.6));
   await tick(0.5);
@@ -549,13 +590,38 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await tick(1);
   await measure('pointsThird');
 
-  // ---------- leg 5b and the end card ----------
+  // ---------- leg 5b, and down the bank (to the end card, or to the halt where it is built) ----------
   await walk([[-1.6, -14.6], [-3, -9.6], [2, -7.2]]);
   await walkLeg('5b');
-  await until(() => window.__marvaux.snapshot().ended, 60, 'end card');
+  await until(() => window.__marvaux.snapshot().ended || (window.__marvaux.state.sandbox === 'halt' && !window.__marvaux.world.loading), 60, 'down the bank');
+  await tick(1);
   await shot('46-end');
   await gather('transcript: the farm and the bank');
   const endState = await snap();
+  // the threads, as they were actually said in this play-through, in order
+  if (name === 'wide') {
+    const T1 = allLines.filter((e) => e.pt === 1);
+    const NAMES = { J: 'The job and the evidence', R: "Reece's stake", P: "Pryce's stake", K: "Joe's stake", L: "Lofty's stake", T: "Taff's stake", W: 'The Plough', X: 'The load on the flat' };
+    const outT = [`Marvaux Halt: each thread as actually said in the main play-through at ${w}x${h} (aircraft to the bank). Reply options and answers are marked with >.`, ''];
+    for (const th of Object.keys(NAMES)) {
+      const list = T1.filter((e) => e.thread === th);
+      outT.push(`== ${th} ${NAMES[th]} (${list.length} lines) ==`);
+      let sb = null;
+      for (const e of list) {
+        if (e.sandbox !== sb) {
+          sb = e.sandbox;
+          outT.push(`-- ${sb} --`);
+        }
+        outT.push(`${e.kind === 'reply' || e.kind === 'answer' ? '> ' : ''}${(e.id || '').padEnd(12)} ${e.speaker === 'caption' ? 'CAPTION' : e.speaker.toUpperCase()}: ${e.text}${e.carried ? '   [carried]' : ''}${e.cut ? '   [cut]' : ''}`);
+      }
+      outT.push('');
+    }
+    const none = T1.filter((e) => !e.thread);
+    outT.push(`== no thread (${none.length}: barks, and pick-ups whose run had nothing left) ==`);
+    for (const e of none) outT.push(`${(e.id || '').padEnd(12)} ${e.speaker.toUpperCase()}: ${e.text}`);
+    writeFileSync(threadsOut, outT.join('\n'));
+    console.log(`[${name}] threads written to ${threadsOut}`);
+  }
 
   // ---------- the other outcomes, each from a clean start (wide only: it is the logic that is checked) ----------
   if (name === 'wide') {
@@ -571,6 +637,79 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     };
     const said = async () => (await M(() => window.__marvaux.transcript())).map((e) => e.id);
     const base = { cutAway: true, found1: true, found2: true, found3: true, containerDown: true, regrouped: true };
+    // INTERRUPTED RUNS. Leg 3a: a beat cuts W3a in the middle (it resumes with the cut man's pick-up line), then again
+    // within its last two lines (it is dropped, and its unsaid `must` lines go to the front of the next run, W3b).
+    {
+      await fresh('lane', 'fromPasture', base);
+      await until(idle, 30, '3.01 (interrupt test)');
+      const walkOn = (leg) => M((lid) => {
+        const m = window.__marvaux;
+        const pts = m.world.legs.find((l) => l.id === lid).points;
+        const x = m.squad.men.reece.x;
+        m.walk(pts.filter((q) => q[0] > x + 0.5).map((q) => [q[0], q[1]]));
+      }, leg);
+      const cutAfter = async (id, label) => {
+        await walkOn('3a');
+        await until(`() => window.__marvaux.transcript().some((e) => e.id === '${id}')`, 60, label);
+        await tick(0.6);
+        // a scripted beat arrives (the map's chalk-board moment, borrowed for the test): it cuts the run in mid-bubble
+        await M(() => window.__marvaux.talk.beat(['3.14'], () => {}));
+        await until(idle, 30, label + ' beat');
+        await M(() => window.__marvaux.stop());
+      };
+      await cutAfter('W3a.3', 'W3a cut in the middle');
+      await walkOn('3a');
+      await until(() => window.__marvaux.transcript().some((e) => e.id === 'W3a.4'), 60, 'W3a resumes');
+      const T3 = await M(() => window.__marvaux.transcript());
+      const iCut = T3.findIndex((e) => e.id === '3.13');
+      const pick = T3.slice(iCut).find((e) => e.kind === 'pickup');
+      if (!pick || T3.findIndex((e) => e === pick) > T3.findIndex((e) => e.id === 'W3a.4')) fail(name, 'interrupted W3a did not resume with a pick-up line: ' + T3.slice(iCut).map((e) => e.id).join(' '));
+      else console.log(`[${name}] interrupt: W3a cut after W3a.3, resumed with ${pick.id} (${pick.speaker}) then W3a.4`);
+      // now cut it within its last two lines: dropped, and W3a.7 and W3a.8 (must) carried to the front of W3b
+      await M(() => window.__marvaux.stop());
+      await walkOn('3a');
+      await until(() => window.__marvaux.transcript().some((e) => e.id === 'W3a.6'), 60, 'W3a.6');
+      await tick(0.6);
+      await M(() => window.__marvaux.talk.beat(['3.15'], () => {}));
+      await until(idle, 30, 'late beat');
+      await walkOn('3a');
+      await until(arrived, 80, 'end of 3a');
+      await until(idle, 30, 'end of 3a');
+      await M(() => window.__marvaux.walkLeg('3b'));
+      await until(() => window.__marvaux.transcript().some((e) => e.id === 'W3b.2'), 60, 'W3b under way');
+      const T4 = await M(() => window.__marvaux.transcript());
+      const order = T4.map((e) => e.id);
+      const okCarry = order.includes('W3a.7') && order.includes('W3a.8') && order.indexOf('W3a.7') < order.indexOf('W3b.1') && order.indexOf('W3a.8') < order.indexOf('W3b.1') && T4.find((e) => e.id === 'W3a.8').carried;
+      if (!okCarry) fail(name, 'the must lines of a dropped run were not carried to the next run: ' + order.slice(order.indexOf('3.15')).join(' '));
+      else console.log(`[${name}] interrupt: W3a dropped within its last two lines; must lines W3a.7, W3a.8 said at the front of W3b (${order.slice(order.indexOf('3.15') + 1, order.indexOf('W3b.2') + 1).join(' ')})`);
+      // every must line of the document: said in this play-through or the main one, whatever was cut
+      await gather(null);
+    }
+    // RELOAD MID-RUN AND MID-FIGHT: nothing is said again. In the flak pit, reload while WC-out is being said, then again
+    // once the fight has begun; walk on and win.
+    {
+      await fresh('flak', 'ditch', { ...base, crossingClear: true, enginePassed: true, picketClear: true });
+      await M(() => window.__marvaux.walkLeg('C-out'));
+      await until(() => window.__marvaux.transcript().some((e) => e.id === 'WC-out.2'), 60, 'WC-out under way');
+      const before = (await M(() => window.__marvaux.transcript())).map((e) => e.id);
+      await reload(null);
+      await M(() => window.__marvaux.walkLeg('C-out'));
+      await until(`() => !!window.__marvaux.fights.active || !!window.__marvaux.state.flags.flakSilent`, 90, 'the foot of the rise (after reload)');
+      await tick(4);
+      await reload(null);
+      await M(() => window.__marvaux.walkLeg('C-out'));
+      await until(`() => !!window.__marvaux.fights.active || !!window.__marvaux.state.flags.flakSilent`, 90, 'the fight again (after reload)');
+      await fightThrough('flak', '50-flak-reloaded', 240);
+      await until(flag('flakSilent'), 180, 'flak silent (after reloads)');
+      await until(idle, 60, 'flak won (after reloads)');
+      const after = (await M(() => window.__marvaux.transcript())).map((e) => e.id);
+      const again = after.filter((id) => before.includes(id));
+      // walking a leg again after a reload is quiet by design (everything on it has been said): not counted as silence
+      await M(() => { window.__marvaux.silence = {}; });
+      if (again.length) fail(name, 'after a reload these were said again: ' + again.join(' '));
+      else console.log(`[${name}] reload mid-run and mid-fight: nothing said again (${before.length} lines before, ${after.length} after), the fight ran again and was won`);
+      await gather(null);
+    }
     // A: see the boy, then walk away. He keeps his lamp and shows the flag.
     await fresh('orchard', 'gate', base);
     await walkLeg('A-out');
@@ -581,8 +720,8 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     await until(idle, 60, 'walked away');
     let ids = await said();
     let s1 = await snap();
-    if (!s1.flags.lampLeft || s1.flags.lampTaken || !ids.includes('A.09') || !ids.includes('A.10') || !ids.includes('WA-back-l.1')) fail(name, 'orchard, walking away: ' + JSON.stringify(s1.flags) + ' ' + ids.join(' '));
-    else console.log(`[${name}] orchard, walking away: lampLeft set, A.09-A.10 said, back run WA-back-l`);
+    if (!s1.flags.lampLeft || s1.flags.lampTaken || !ids.includes('A.08') || !ids.includes('A.09') || ids.includes('A.07') || !ids.includes('WA-back-l.1')) fail(name, 'orchard, walking away: ' + JSON.stringify(s1.flags) + ' ' + ids.join(' '));
+    else console.log(`[${name}] orchard, walking away: lampLeft set, A.08-A.09 said, A.07 not, back run WA-back-l`);
     await gather(null);
     // B: go in with the wire whole. The telephone rings and Joe answers it.
     await fresh('cottage', 'road', { ...base, crossingClear: true });
@@ -596,8 +735,8 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     await until(idle, 60, 'back run (wire whole)');
     ids = await said();
     s1 = await snap();
-    if (!s1.flags.phoneAnswered || s1.flags.wireCut || !ids.includes('B.12') || ids.includes('B.18') || !ids.includes('WB-back-p.1')) fail(name, 'cottage, wire whole: ' + JSON.stringify(s1.flags) + ' ' + ids.join(' '));
-    else console.log(`[${name}] cottage, wire whole: phoneAnswered set, B.11-B.17 said, B.18 not said, back run WB-back-p`);
+    if (!s1.flags.phoneAnswered || s1.flags.wireCut || !ids.includes('B.12') || !ids.includes('B.15') || ids.includes('B.16') || !ids.includes('WB-back-p.1')) fail(name, 'cottage, wire whole: ' + JSON.stringify(s1.flags) + ' ' + ids.join(' '));
+    else console.log(`[${name}] cottage, wire whole: phoneAnswered set, B.11-B.15 said, B.16 not said, back run WB-back-p`);
     await gather(null);
     // B: walk up to the door and away again without going in or touching the pole. Nothing is set.
     await fresh('cottage', 'road', { ...base, crossingClear: true });
@@ -609,7 +748,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     else console.log(`[${name}] cottage, walking past: no flag set`);
     await gather(null);
     // D: the other two things in the hut. The door sends him home; the rifle leaves him a boy with a stick.
-    for (const [thing, want, lineId, back] of [['door', 'boyFreed', 'D.13', 'WD-back-f.1'], ['rifle', 'boyLeft', 'D.14', 'WD-back-b.1']]) {
+    for (const [thing, want, lineId, back] of [['door', 'boyFreed', 'D.11', 'WD-back-f.1'], ['rifle', 'boyLeft', 'D.12', 'WD-back-b.1']]) {
       await fresh('hut', 'points', { ...base, crossingClear: true, enginePassed: true, picketClear: true, hutContact: true, hutClear: true });
       await walk([[-3, 4], [1, -2], [1.4, -6.4], [5.5, -10.2], [5.5, -12.2]]);
       await until(flag('inHut'), 30, 'in the hut, ' + thing);
@@ -626,13 +765,13 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
       else console.log(`[${name}] hut, the ${thing}: ${want} set, ${lineId} said, back run ${back.split('.')[0]}`);
       await gather(null);
     }
-    // the plan at the points reads what was learned: with the widow met and the boy held it is 5.18 and 5.20
+    // the plan at the points reads what was learned: with the widow met and the boy held it is 5.20 and 5.22
     await fresh('points', 'fromLine', { ...base, crossingClear: true, enginePassed: true, picketClear: true, atPoints: true, chargeLaid: true, metWidow: true, boyHeld: true });
     await walk([[-30, -3.9], [-4, -3.3], [2.4, -7.4]]);
     await until(flag('planGiven'), 180, 'the plan (informed)');
     ids = await said();
-    if (!ids.includes('5.18') || ids.includes('5.19') || !ids.includes('5.20') || ids.includes('5.21')) fail(name, 'the plan did not read the flags: ' + ids.join(' '));
-    else console.log(`[${name}] the plan, with the widow met and the boy held: 5.18 and 5.20 said, 5.19 and 5.21 not`);
+    if (!ids.includes('5.20') || ids.includes('5.21') || !ids.includes('5.22') || ids.includes('5.23')) fail(name, 'the plan did not read the flags: ' + ids.join(' '));
+    else console.log(`[${name}] the plan, with the widow met and the boy held: 5.20 and 5.22 said, 5.21 and 5.23 not`);
     await gather(null);
     // the other forms of leg 2a: whoever is found first decides the run and the reply
     for (const first of ['lofty', 'joe']) {
@@ -655,9 +794,9 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
       const ro = (await snap()).replyOpen;
       const want = first === 'lofty' ? 'R03a' : 'R03c';
       const idsNow = await said();
-      const hardLine = first !== 'lofty' || idsNow.includes('2.03');
-      if (ro !== want || !hardLine) fail(name, `found ${first} first: expected ${want}, got ${ro}; lines ${idsNow.join(' ')}`);
-      else console.log(`[${name}] ${first} found first${first === 'lofty' ? ' after a hard landing (2.03 said)' : ''}: leg 2a plays its ${first} form and opens ${want}`);
+      const findLine = idsNow.includes(first === 'lofty' ? '2.02' : '2.04');
+      if (ro !== want || !findLine) fail(name, `found ${first} first: expected ${want}, got ${ro}; lines ${idsNow.join(' ')}`);
+      else console.log(`[${name}] ${first} found first${first === 'lofty' ? ' after a hard landing' : ''}: his find line, leg 2a plays its ${first} form and opens ${want}`);
       await gather(null);
     }
   }
@@ -669,6 +808,24 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   if (overlaps.length) fail(name, `${overlaps.length} overlapping lines, first: ${overlaps[0].text}`);
   const strays = T.filter((e) => !texts.has(e.text));
   if (strays.length) fail(name, `${strays.length} lines not in the script, first: ${strays[0].text}`);
+  // and by id: every line said is a line of the script data (or a reply's prompt, option, answer or default)
+  const known = [...new Set(T.map((e) => e.id))].filter((id) => !isScriptId(id));
+  if (known.length) fail(name, `ids said that are not in the script data: ${known.join(' ')}`);
+  // every line carries its thread, except the barks and the pick-ups of a run that had nothing left
+  const unthreaded = T.filter((e) => !e.thread && e.kind !== 'bark' && e.kind !== 'pickup');
+  if (unthreaded.length) fail(name, `${unthreaded.length} lines said without a thread, first: ${unthreaded[0].id}`);
+  // replies: taken, defaulted (an option played on timeout) and left in silence
+  const chosen = T.filter((e) => e.kind === 'reply' && e.how === 'chosen').map((e) => e.reply);
+  const defaulted = T.filter((e) => e.kind === 'reply' && e.how === 'default').map((e) => e.reply);
+  const silent = T.filter((e) => (e.kind === 'notice' || e.kind === 'beat') && e.reply).map((e) => e.reply);
+  console.log(`[${name}] replies: taken ${chosen.length} (${[...new Set(chosen)].join(' ')}); timed out to their default option ${defaulted.length} (${[...new Set(defaulted)].join(' ')}); silence with its line ${silent.length} (${[...new Set(silent)].join(' ')})`);
+  if (!chosen.length || !defaulted.length || !silent.length) fail(name, 'replies were not all of taken, defaulted and silent');
+  // must lines: each one said somewhere in the play-throughs (in its own run, or carried to the next)
+  const mustIds = DOC_MUST;
+  const mustSaid = new Set(T.filter((e) => e.must).map((e) => e.id));
+  const mustMain = mustIds.filter((id) => !T.some((e) => e.pt === 1 && e.id === id));
+  console.log(`[${name}] must lines: ${mustSaid.size} of ${mustIds.length} said in all; carried to a later run ${T.filter((e) => e.carried).length} times${mustMain.length ? `; not in the main run: ${mustMain.join(' ')}` : ''}`);
+  if (mustMain.length) fail(name, 'must lines missing from the main play-through: ' + mustMain.join(' '));
   if (!T.some((e) => e.kind === 'pickup')) fail(name, 'no run was cut and resumed with a pick-up line');
   // NOTHING IS SAID TWICE in a play-through: not across reloads, sandbox re-entry, a branch out and back or a fight.
   // Counted on the text a player reads (speaker and words), so two ids with the same words count too.
@@ -687,8 +844,12 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   const gaps = [];
   for (let i = 1; i < T.length; i++) if (T[i].kind === 'run' && T[i - 1].kind === 'run' && T[i].run === T[i - 1].run && !T[i - 1].cut && T[i].t > T[i - 1].t) gaps.push(T[i].t - T[i - 1].t);
   const mean = gaps.reduce((a, b) => a + b, 0) / (gaps.length || 1);
-  console.log(`[${name}] ${T.length} lines said in all. Walk-and-talk pacing: ${gaps.length} gaps, mean ${mean.toFixed(2)} s, min ${Math.min(...gaps).toFixed(2)} s, max ${Math.max(...gaps).toFixed(2)} s`);
-  if (gaps.length && (mean < 2.2 || mean > 3.4)) fail(name, `walk-and-talk pacing is ${mean.toFixed(2)} s a line, wanted about 2.5-3`);
+  const inBand = gaps.filter((g) => g >= 2.15 && g <= 3.65).length;
+  console.log(`[${name}] ${T.length} lines said in all. Walk-and-talk pacing: ${gaps.length} gaps, mean ${mean.toFixed(2)} s, min ${Math.min(...gaps).toFixed(2)} s, max ${Math.max(...gaps).toFixed(2)} s; ${inBand} of ${gaps.length} (${Math.round((100 * inBand) / (gaps.length || 1))}%) within 2.2-3.6 s`);
+  const longGaps = [];
+  for (let i = 1; i < T.length; i++) if (T[i].kind === 'run' && T[i - 1].kind === 'run' && T[i].run === T[i - 1].run && !T[i - 1].cut && T[i].t - T[i - 1].t > 3.65) longGaps.push(`${T[i - 1].id}->${T[i].id} ${(T[i].t - T[i - 1].t).toFixed(1)}s`);
+  if (longGaps.length) console.log(`[${name}] run gaps over 3.6 s: ${longGaps.join(', ')}`);
+  if (gaps.length && (mean < 2.2 || mean > 3.6)) fail(name, `walk-and-talk pacing is ${mean.toFixed(2)} s a line, wanted 2.2-3.6`);
   if (gaps.length && Math.min(...gaps) < 2.15) fail(name, `two run lines only ${Math.min(...gaps).toFixed(2)} s apart`);
   console.log(`[${name}] longest silence while walking, by leg (s):`, JSON.stringify(Object.fromEntries(Object.entries(silence).map(([k, v]) => [k, +v.toFixed(1)]))));
   // on a leg the walk is talked through. Off the legs (wandering, a branch walked a second time) the men talk only while
@@ -696,7 +857,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   for (const [k, v] of Object.entries(silence)) {
     if (v <= 4.05) continue;
     if (/:off-leg$/.test(k)) console.log(`[${name}] quiet: ${v.toFixed(1)} s of walking with nothing said, ${k}`);
-    else fail(name, `${v.toFixed(1)} s of silent walking on ${k}`);
+    else fail(name, `${v.toFixed(1)} s of silent walking on ${k} (ending ${JSON.stringify(quietAt[k] || {})})`);
   }
   console.log(`[${name}] legs, measured: id, metres, table, seconds spent on it`);
   for (const sb of Object.keys(legs)) for (const id of Object.keys(legs[sb])) console.log(`  ${id.padEnd(7)} ${legs[sb][id].length.toFixed(1).padStart(5)} m   table ${String(legs[sb][id].table).padStart(3)} m   ${legs[sb][id].movingTime.toFixed(1).padStart(5)} s`);

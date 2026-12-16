@@ -43,6 +43,8 @@ export function buildGround(app, sandbox, P, lights) {
       bounds: sandbox.bounds, cell: spec.cell ?? 0.5, tones, seed: spec.seed ?? 1, margin: spec.margin ?? 32,
       // no noise blotches: the ground is plain grass until the sandbox draws a shape on it
       patch: spec.patch || { lush: 0, dry: 1 },
+      // an interior stands on a bare board with nothing round it
+      forest: spec.forest !== false,
     });
     if (spec.roll) L.roll(spec.roll);
     const late = [];

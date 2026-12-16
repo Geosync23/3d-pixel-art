@@ -125,7 +125,7 @@ export default {
         ] },
         { id: 'toHut', at: [6, 17], r: 1.6, repeat: true, do: [{ exit: { to: 'hut', entry: 'points' } }] },
         { id: 'toFarm', at: [12, -17.2], r: 1.4, repeat: true, do: [{ exit: { to: 'farm', entry: 'road' } }] },
-        { id: 'end', at: [57, -3.3], r: 2.2, when: 'planGiven', do: [{ end: true }] },
+        { id: 'toHalt', at: [57, -3.3], r: 2.2, repeat: true, when: 'planGiven', do: [{ exit: { to: 'halt', entry: 'fromPoints' } }] },
       ],
       hotspots: [
         { id: 'signal', at: [-30, 3.2, 5.0], label: 'The outer home', reach: 6.5, do: [{ say: ['5.01', '5.02'] }] },

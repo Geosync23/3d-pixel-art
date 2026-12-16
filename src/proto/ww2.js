@@ -15,6 +15,7 @@ import { createApp, batcher, heightField, groundGlow, character, caption, hud, b
 import { WW2, WW2_LOOKS, flat } from './palettes.js';
 import { createWw2Sound, renderWw2Demo, renderWw2Weapons, renderWw2Single, GUN_FEELS } from './ww2-sound.js';
 import { PLAYER_WEAPONS } from './ww2-weapons.js';
+import { haltTest } from './ww2-halt.js';
 
 // The ramps of the selected look. Scene code names colours by ramp and step (P.mud[4]), so it follows whichever look is chosen.
 let P = WW2;
@@ -234,6 +235,8 @@ function dressField({ K, T, rng, groundY, terrain, pits, craters, WALL, FX, FZ, 
 }
 
 export function ww2(options = []) {
+  // a hidden debug address, #ww2-halt (and -hold, -protect, -noinput, -restart): the combat module's test host
+  if (options[0] === 'halt') return haltTest(options.slice(1));
   // options come from the page address: look name, lines of resolution, detail level (ww2-bocage-480-hi)
   const lookName = WW2_LOOKS[options[0]] ? options[0] : 'bocage';
   const LOOK = WW2_LOOKS[lookName];

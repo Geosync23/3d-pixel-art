@@ -388,23 +388,134 @@ export const FIGHTS = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Sandbox 6. The foxhole battle at the halt: NOT BUILT. Noted here so the earlier fights' flags have somewhere to land.
+  // Sandbox 6. THE FOXHOLE BATTLE at Marvaux Halt: the set piece. Eleven men dug in facing the sea, a machine gun laid
+  // down the line, an officer in the signal box; the squad comes in behind them and takes the place hole by hole.
+  // Coordinates are level/halt.js's (he attacks +x; +z is the script's north).
+  // The fight plays as a marked placeholder until the combat module documents the features listed under `needs`.
   halt: {
     id: 'halt',
     sandbox: 'halt',
     name: 'Marvaux Halt',
     size: 'set piece',
-    notBuilt: true,
-    reads: {
-      wireCut: 'B: the halt is not warned by telephone',
-      metWidow: 'B: garrison numbers known; the officer is in the signal box (5.18)',
-      flakSilent: 'C: no tracer on the train roofs later; nothing at the halt',
-      boyHeld: 'D: the mines on the north verge are marked and the coal-stage route is given (5.20)',
-      boyFreed: 'D: one platform foxhole is empty',
-      farmTaken: 'E: no counter-attack from the east during the foxhole battle; no lorry alongside the train',
-      noise: 'C or E fought: the garrison is stood to when the squad arrives',
+    area: { x0: -40, x1: 68, z0: -26, z1: 16 },
+    entry: { reece: [-33, -5.2], pryce: [-34.4, -8.4], lofty: [-33.6, -11.4], joe: [-35.6, -3.4], taff: [-36.4, -6.8] },
+    coverFromLandscape: { hedgebank: 'tall', ditch: 'ground', wall: 'low', hollow: 'foxhole', props: { cart: 'tall', trough: 'low', woodpile: 'low', wagon: 'tall' } },
+    cover: [
+      { kind: 'tall', what: 'the hedge at the foot of the bank (the start line)', line: [[-31, -27], [-30, -14], [-31, -7.6]] },
+      { kind: 'tall', what: 'the hedge north of the line', line: [[-30, 4.8], [-31, 14]] },
+      { kind: 'tall', what: 'wagon on the siding', at: [-23, -4.2] },
+      { kind: 'tall', what: 'wagon at the buffers', at: [-13, -4.55] },
+      // route 2, the coal-stage side
+      { kind: 'ground', what: 'the north ditch', line: [[-46, 13], [-24, 11.6], [-6, 12.6], [9, 11.6]], route: 'coal' },
+      { kind: 'tall', what: 'the coal stage', rect: { x0: -4, x1: 4, z0: 7.3, z1: 9.9 }, route: 'coal' },
+      { kind: 'low', what: 'the loading bank', line: [[10, 6], [30, 6]], route: 'coal' },
+      // route 4, the goods shed
+      { kind: 'tall', what: 'the goods shed (through it: crates inside)', rect: { x0: -1, x1: 9, z0: -12.8, z1: -7.2 }, route: 'shed' },
+      { kind: 'low', what: 'crates in the shed', at: [1.4, -11.4], route: 'shed' },
+      { kind: 'low', what: 'crates in the shed', at: [6.5, -9.2], route: 'shed' },
+      { kind: 'tall', what: 'the station building', rect: { x0: 18, x1: 30, z0: -12.1, z1: -7.1 } },
+      { kind: 'low', what: 'the platform edge, from the track side', line: [[-2, -2.4], [46, -2.4]] },
+      { kind: 'low', what: 'the yard walls', line: [[-2, -20.4], [16, -20.6]] },
+      { kind: 'low', what: 'the yard walls', line: [[28, -20.4], [48, -20.6]] },
+      { kind: 'tall', what: 'cart in the yard', at: [12, -16] },
+      // the garrison's foxholes: cover for whoever holds them. Clear one and it is the squad's: tap it to bound in
+      { kind: 'foxhole', id: 'fox1', what: 'platform foxhole', at: [12, -4.4], taken: 'fox1' },
+      { kind: 'foxhole', id: 'fox2', what: 'platform foxhole', at: [26, -4.4], taken: 'fox2' },
+      { kind: 'foxhole', id: 'fox3', what: 'platform foxhole (empty if boyFreed)', at: [40, -4.4], taken: 'fox3' },
+      { kind: 'foxhole', id: 'yard1', what: 'yard foxhole', at: [18, -17], taken: 'yard1' },
+      { kind: 'foxhole', id: 'yard2', what: 'yard foxhole', at: [34, -16.4], taken: 'yard2' },
+      { kind: 'foxhole', id: 'coal', what: 'coal-stage foxhole', at: [7.5, 9.2], taken: 'coal', route: 'coal' },
+      { kind: 'low', what: 'the gun post, once the gun is silent', ring: { at: [56.5, -2.6], r: 1.6 }, taken: 'gun' },
+      { kind: 'tall', what: 'the signal box base', rect: { x0: 48.5, x1: 53.5, z0: -8.2, z1: -4.6 } },
+    ],
+    blockers: [
+      { what: 'goods shed back wall', rect: { x0: -1.2, x1: 9.2, z0: -13, z1: -12.6 }, h: 5 },
+      { what: 'station building', rect: { x0: 18, x1: 30, z0: -12.1, z1: -7.1 }, h: 3.6 },
+      { what: 'signal box', rect: { x0: 48.5, x1: 53.5, z0: -8.2, z1: -4.6 }, h: 5.2 },
+      { what: 'coal stage', rect: { x0: -4, x1: 4, z0: 7.3, z1: 9.9 }, h: 1.9 },
+    ],
+    // ELEVEN. group: who goes down together for the purposes of lines and objectives
+    enemies: [
+      { id: 'fox1', figure: 'haltFox1', group: 'platform', role: 'rifle', weapon: 'rifle', at: [12, -4.4], faces: 'west (+x)', cover: 'fox1', behaviour: 'facing the sea; turns when the first shot is fired behind him' },
+      { id: 'fox2', figure: 'haltFox2', group: 'platform', role: 'rifle', weapon: 'rifle', at: [26, -4.4], faces: 'west (+x)', cover: 'fox2', behaviour: 'as fox1. WARNED: already turned east' },
+      { id: 'fox3', figure: 'haltFox3', group: 'platform', role: 'rifle', weapon: 'rifle', at: [40, -4.4], faces: 'west (+x)', cover: 'fox3', unless: 'boyFreed', behaviour: 'the boy from the hut would have been in this one: with boyFreed the hole is empty, a blanket folded on its lip (6.14). WARNED: already turned east' },
+      { id: 'yard1', figure: 'haltYard1', group: 'yard', role: 'rifle', weapon: 'rifle', at: [18, -17], faces: 'west (+x)', cover: 'yard1', behaviour: 'covers the yard and the shed door: the reason the shed route is short and violent' },
+      { id: 'yard2', figure: 'haltYard2', group: 'yard', role: 'rifle', weapon: 'smg', at: [34, -16.4], faces: 'west (+x)', cover: 'yard2', behaviour: 'falls back to the station building when yard1 is down' },
+      { id: 'coal', figure: 'haltCoal', group: 'north', role: 'rifle', weapon: 'rifle', at: [7.5, 9.2], faces: 'west (+x)', cover: 'coal', behaviour: 'alone on the north side: the first man the coal-stage route meets' },
+      { id: 'gunner', figure: 'haltGunA', group: 'gun', role: 'mg', weapon: 'mg', at: [56, -2.2], faces: 'west (+x)', cover: 'gun post', behaviour: 'the gun. Laid down the line to the sea; dragged round to cover the track east 20 s after the first shot' },
+      { id: 'loader', figure: 'haltGunB', group: 'gun', role: 'rifle', weapon: 'rifle', at: [56.9, -3.4], faces: 'west (+x)', cover: 'gun post', behaviour: 'UNWARNED: asleep in the waiting room with the others; one man only is on the gun' },
+      { id: 'stnA', figure: 'haltStnA', group: 'station', role: 'rifle', weapon: 'rifle', at: [20.4, -6.4], cover: 'station door', behaviour: 'in the station building: fires from the door and the booking-office window' },
+      { id: 'stnB', figure: 'haltStnB', group: 'station', role: 'rifle', weapon: 'rifle', at: [27.4, -6.5], cover: 'station window', behaviour: 'as stnA' },
+      { id: 'officer', figure: 'haltOfficer', group: 'officer', role: 'officer', weapon: 'pistol', at: [51, -4.05], up: 2.84, cover: 'balcony rail', behaviour: 'on the signal-box balcony: sees the whole platform, shouts (6.L5), fires a pistol; does not die: at the top of the steps he puts it down on the train register (6.15)' },
+    ],
+    // how the garrison starts, by what the squad did on the way
+    states: {
+      warned: { if: '!wireCut && !phoneAnswered || noise && !wireCut', note: 'all in their holes, fox2 and fox3 turned east; the gun is manned by both' },
+      unwarned: { note: 'the six foxhole men are in the waiting room (they come out of the station door one at a time from 20 s to 90 s), one man on the gun: the first ninety seconds are the squad\'s' },
     },
-    needs: ['foxholes the garrison holds and Taff digs (digging bark group)', 'squad orders', 'the two routes (coal stage, shed)', 'R17 under pressure', 'lulls L.H1 to L.H4', 'section 6 and 6b of the script (not transcribed yet)'],
+    waves: [
+      { id: 'garrison', when: 'start', enemies: ['fox1', 'fox2', 'fox3', 'yard1', 'yard2', 'coal', 'gunner', 'loader', 'stnA', 'stnB', 'officer'] },
+      { id: 'lorry', when: 'time:120', unless: 'farmTaken', count: 5, from: [[-40, -22.6], [-40, -24]], event: 'counterAttack', note: 'the section from the farm, in a lorry up the east road, two minutes after the first shot: five men at the squad\'s back and right. Not if branch E was fought' },
+    ],
+    rules: {
+      routes: [
+        { id: 'track', what: 'the track', line: [[-30, 0], [46, 0]], note: 'open for twenty seconds, then the gun has it from end to end' },
+        { id: 'coal', what: 'the coal-stage side', line: [[-30, 11], [-6, 12.6], [0, 10.6], [20, 7.4], [36, 5], [47.8, -7.2]], note: 'ditch, coal stage, loading bank, then across the track behind the gun\'s arc to the steps. The good route; marked from the start if boyHeld' },
+        { id: 'verge', what: 'the north verge', rect: { x0: 32, x1: 64, z0: 3.4, z1: 10 }, note: 'mined' },
+        { id: 'shed', what: 'the goods shed', line: [[-30, -9], [-1, -10], [9, -10], [14, -6.4]], note: 'through the shed and out beside the platform foxholes. Short and violent' },
+      ],
+      gunTurn: { after: 20, event: 'gunTurned', lane: { before: { x0: 58, x1: 68, z0: -3, z1: 3 }, after: { x0: -30, x1: 55, z0: -2.4, z1: 2.4 } }, arc: 'covers the track east; cannot bear on the coal stage, the loading bank or the shed', note: 'twenty seconds from the first shot the gun is dragged round (6.09). From then anyone on the track is pinned at once' },
+      behindArc: { rect: { x0: 30, x1: 50, z0: -2, z1: 6 }, event: 'behindArc', note: 'the player on the loading bank past x = 30 is behind the gun\'s arc: 6.12, and the crossing to the steps is open' },
+      mines: { hazard: { x0: 32, x1: 64, z0: 3.4, z1: 10 }, marked: 'boyHeld', event: 'onVerge', note: 'nobody is hurt by a mine. Unmarked: as the player steps on the verge Taff sees the first one (6.07); the player stands still for twenty seconds and takes a full pinned bar while Taff comes to him and clears a lane (6.08). Marked (boyHeld): the strip is hatched and men path round it' },
+      foxholes: { capture: 'a garrison foxhole whose man is down is cover for the squad: tap it to bound in', intended: 'the squad should end having held seven or eight holes' },
+      digIn: { who: 'taff', seconds: 6, alone: 18, uses: 3, intended: [[0, 10.8], [28, 7.6], [46.6, -9.6]], note: 'Dig in sends Taff to dig a foxhole at the player\'s position (taff >= 3: five seconds). The intended places: the coal stage, the loading bank, the foot of the steps' },
+      coverMe: { who: 'lofty', seconds: 8, cooldown: 20, radius: 1.5, note: 'eight seconds of fire on the position the player last fired at, or the gun if none; anyone within 1.5 m of his rounds is suppressed (lofty >= 3: back in 16 s). He stands to do it' },
+      squad: { pryce: 'one cover behind the player; calls targets', joe: 'one cover behind the player', nearer: 'of Pryce and Joe, the one with the higher tally takes the slot nearer the player' },
+      down: { revive: { hold: 3, taffAfter: 10 }, note: 'a squadmate who is hit goes down until the player reaches him and holds for three seconds, or Taff does (automatic after ten). Nobody in the squad dies' },
+      r17: { when: 'lull 6.L5-6.L6', effect: { a: 'two defenders keep their heads in for five seconds' } },
+    },
+    // in sequence; the fight is won at the top of the signal-box steps with the gun silent
+    objectives: [
+      { id: 'approach', type: 'reach', text: 'The signal box. Hole to hole. Nobody on the track', at: [10, 6], or: 'group:platform:down', phase: 'approach' },
+      { id: 'gun', type: 'silence', target: 'gunner', text: 'The gun. From behind its arc', phase: 'gun silenced' },
+      { id: 'steps', type: 'reach', at: [47.8, -7.2], r: 1.8, text: 'The gun is down. Up the steps of the signal box', phase: 'platform' },
+    ],
+    objective: { type: 'reach', text: 'The signal box. Hole to hole. Nobody on the track' },
+    win: { sets: ['haltTaken'], say: ['6.15', '6.16', '6.17', '6.18', '6.19'], then: [{ event: 'halt:taken' }] },
+    lose: { when: 'Reece at zero, or all four squadmates down at once', restart: 'the last cover he held; the fight reset to the start of its phase (approach; gun silenced; platform)', entry: 'firstCover', clears: [] },
+    talk: {
+      contact: [],
+      firstShot: [],
+      // the scripted lines of section 6, by the fight event that says them (ids only: the words are the script's)
+      events: {
+        digInFirst: { say: ['6.05'] },
+        dug: { say: ['6.06'] },
+        onVerge: { say: ['6.07'], if: '!boyHeld' },
+        laneCleared: { say: ['6.08'], if: '!boyHeld' },
+        gunTurned: { say: ['6.09'] },
+        counterAttack: { say: ['6.10'], if: '!farmTaken' },
+        whistle: { say: ['6.11'], when: 'time:150' },
+        behindArc: { say: ['6.12'] },
+        gunSilenced: { say: ['6.13'] },
+      },
+      barks: { move: true, coverMe: true, pinned: true, reload: true, noShot: true, target: true, hit: true, manDown: true, revived: true, digging: true },
+      lulls: 'halt',
+      replies: [{ id: 'R17', when: 'after lull 6.L5-6.L6', pressure: true }],
+      clear: [],
+    },
+    orders: [{ id: 'coverMe', label: 'Cover me', who: 'lofty' }, { id: 'digIn', label: 'Dig in', who: 'taff' }],
+    suspend: SUSPEND,
+    noise: false,
+    reads: {
+      'wireCut / phoneAnswered / noise': 'B, C, E: whether the halt is warned (states)',
+      metWidow: 'B: the plan named the signal box (5.20); nothing changes in the fight',
+      boyHeld: 'D: the mined verge is hatched and the coal-stage route is marked from the start',
+      boyFreed: 'D: the third platform foxhole is empty (6.14)',
+      farmTaken: 'E: no lorry at two minutes (6.10 is not said)',
+      flakSilent: 'C: nothing here; the train later',
+    },
+    // what the combat module has to offer before this can be more than the placeholder (docs/COMBAT_MODULE.md)
+    needs: ['enemy groups and a groupDown event', 'an elevated enemy (the officer on the balcony) who is captured, not killed', 'a gun whose lane changes on a timer (gunTurn) with an arc it cannot bear on', 'a hazard strip that pins, with an event on entering it', 'squad orders on an order bar: Cover me (Lofty), Dig in (Taff)', 'capture of pre-dug foxholes', 'down-and-revive for squadmates and for the player', 'a reinforcement wave on a timer with a condition', 'objectives in sequence with phases to restart from', 'eleven riflemen at once'],
   },
 };
 

@@ -138,7 +138,8 @@ world = createWorld(app, {
   onLoad(sb) {
     if (!sb.scene) {
       rig.target.set(reece.x, 1 + reece.y, reece.z);
-      rig.az = rig.azWant = ISO_AZ;
+      // a sandbox may ask to be seen from another quarter to begin with (turn: eighths of a circle)
+      rig.az = rig.azWant = ISO_AZ + ((sb.turn || 0) * Math.PI) / 4;
     }
     document.getElementById('where').textContent = sb.name;
     hint(sb.hint || DEFAULT_HINT);
@@ -148,7 +149,7 @@ world = createWorld(app, {
     reece.stop();
     const t = state.tally;
     const flags = Object.keys(state.flags).filter((k) => state.flags[k]).join(', ') || 'none';
-    hud.panel(`<b>End of this build</b><br>Aircraft to the outer points. The halt and the train come next.<br><br>Replies: ${Object.keys(state.replies).length}<br>` +
+    hud.panel(`<b>The train is on the section.</b><br>To be continued: the 07:10, and the stand.<br><br>Replies: ${Object.keys(state.replies).length}<br>` +
       `Pryce ${t.pryce} · Lofty ${t.lofty} · Joe ${t.joe} · Taff ${t.taff}<br>doubt ${t.doubt} · open ${t.open}<br>Flags: ${flags}`);
     state.save();
   },
@@ -216,7 +217,8 @@ app.onTick((t, dt) => {
       }
     }
     world.ground.clampTarget(rig.want);
-    rig.viewWant = Math.min(innerWidth < innerHeight ? 21 : 17, world.ground.maxView(innerWidth / innerHeight));
+    // an interior says how much of itself the camera shows (sandbox.view); outdoors the forest margin decides
+    rig.viewWant = world.sandbox.view ? world.sandbox.view * (innerWidth < innerHeight ? 1.5 : 1) : Math.min(innerWidth < innerHeight ? 21 : 17, world.ground.maxView(innerWidth / innerHeight));
   } else return;
   rig.target.lerp(rig.want, 1 - Math.exp(-dt * 4));
   rig.view += (rig.viewWant - rig.view) * Math.min(1, dt * 4);
@@ -354,6 +356,7 @@ window.__marvaux = {
     const who = [];
     for (const id of Object.keys(squad.men)) if (squad.men[id].joined) who.push([id, squad.men[id]]);
     if (fights.fight) fights.fight.targets().forEach((e, i) => who.push(['hostile' + i, e.ch]));
+    else if (world.props) world.props.figures.forEach((ch, i) => ch.root.visible && who.push(['figure' + i, ch]));
     const hidden = [];
     for (const [id, ch] of who) {
       const at = new THREE.Vector3(ch.x, ch.y + 1.0, ch.z);

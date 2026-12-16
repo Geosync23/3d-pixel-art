@@ -22,6 +22,7 @@ import { buildCover, coverFromLandscape, PROP_COVER } from './cover.js';
 export { coverFromLandscape, PROP_COVER };
 export { createFightCamera } from './camera.js';
 export { createFightHud } from './hud.js';
+export { createOrderBar } from './orders.js';
 
 // colours of the things the fight draws, as hex. The defaults are the WWII ramps; a host on another palette passes its own.
 const COLORS = {
@@ -51,12 +52,33 @@ const LINES = {
   covering: 'Covering. Go when you like.',
   bound0: 'Coming up on your left.',
   bound1: 'Moving. Do not wait for me.',
+  orderCover: 'Covering fire. Keep their heads down.',
+  orderCoverAck: 'On it. Go.',
+  orderDigIn: 'Dig in. Here. Now.',
+  orderDug: 'That will do. I am in.',
+  orderAdvance: 'Go forward. I will follow you up.',
+  orderHold: 'Hold what you have.',
+  rescue: 'I have him. Keep them off me.',
+  revived: 'I am up. I am all right.',
+  mine: 'Mines. Mark it and go round.',
 };
 const TUNING = {
   playerHp: 100, regenAfter: 3.5, regenRate: 20,
   enemyHp: 100, enemyDamage: 12, boltEvery: OTHER_WEAPONS.bolt.every, allyChance: 0.3,
   squadDamage: 12, squadEvery: OTHER_WEAPONS.squad.every, squadHp: 100,
   gunDamage: 9, gunEvery: OTHER_WEAPONS.mg.every,
+  // going down and getting up: seconds a dragged player lies in cover before he is up, and what he comes back with;
+  // a squadmate who is down gets up after reviveAfter seconds (0: never by time), or after reviveNear seconds with
+  // the player or another squadmate beside him
+  recoverSeconds: 3, recoverHp: 0.6, reviveAfter: 25, reviveNear: 3, reviveHp: 0.5,
+};
+// squad orders: how long each lasts, how long before it can be given again, and the gunner's rate of covering fire
+const ORDERS = {
+  cover: { seconds: 6, cooldown: 14, every: 0.2, setUp: 0.7 },
+  digIn: { seconds: 5, cooldown: 20 },
+  advance: { cooldown: 2 },
+  hold: { cooldown: 1 },
+  follow: { cooldown: 1 },
 };
 const silent = new Proxy({}, { get: () => () => {} });
 
@@ -78,12 +100,25 @@ const silent = new Proxy({}, { get: () => () => {} });
 export function createFight(app, opts) {
   const { scene, T, G } = app;
   const rng = opts.rng || app.rng;
-  const heightAt = opts.heightAt;
+  // The ground the fight sees: the host's, less any scrape the fight has dug itself (when the host gave no dig callback).
+  const hostHeight = opts.heightAt;
+  const scrapes = [];
+  const heightAt = (x, z) => {
+    let y = hostHeight(x, z);
+    for (const h of scrapes) {
+      const d = Math.hypot((x - h.x) / h.rx, (z - h.z) / h.rz);
+      // a flat floor and a short sloped lip
+      if (d < 1.25) y -= h.depth * Math.min(1, (1.25 - d) / 0.45);
+    }
+    return y;
+  };
   const BOUNDS = opts.bounds;
   const axis = opts.axis || { x: 1, z: 0 };
   const C = { ...COLORS, ...opts.colors };
   const TEXT = { ...LINES, ...opts.lines };
   const TUNE = { ...TUNING, ...opts.tuning };
+  const ORD = {};
+  for (const k of Object.keys(ORDERS)) ORD[k] = { ...ORDERS[k], ...(opts.orders && opts.orders[k]) };
   const WEAPONS = opts.weapons || PLAYER_WEAPONS;
   const snd = opts.sound || silent;
   const showMarkers = opts.markers !== false;
@@ -126,12 +161,18 @@ export function createFight(app, opts) {
     world.addBlock({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y1: heightAt((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2) + b.h, solid: b.solid !== false });
   }
 
+  // ---- hazards: strips the host declares (mines). Unrevealed, a man who steps in one goes down; revealed, it is drawn
+  // and everyone walks round it. The enemy laid them, so the enemy never walks in one either way. ----
+  const inRect = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+  const hazards = (opts.hazards || []).map((h, i) => ({ kind: 'mine', revealed: false, ...h, index: i, drawn: false }));
+  const hazardAt = (x, z, hiddenOnly = false) => hazards.find((h) => (!hiddenOnly || !h.revealed) && inRect(h.rect, x, z)) || null;
+
   // ---- where people may stand ----
   const inBounds = (x, z) => x >= BOUNDS.x0 && x <= BOUNDS.x1 && z >= BOUNDS.z0 && z <= BOUNDS.z1;
   const hostBlocked = opts.blocked || (() => false);
-  const blocked = (x, z) => !inBounds(x, z) || world.blocked(x, z) || hostBlocked(x, z);
+  const blocked = (x, z) => !inBounds(x, z) || world.blocked(x, z) || hostBlocked(x, z) || hazards.some((h) => h.revealed && inRect(h.rect, x, z));
   const ENEMY_AREA = opts.enemyBounds || BOUNDS;
-  const enemyWalkable = (x, z) => x >= ENEMY_AREA.x0 && x <= ENEMY_AREA.x1 && z >= ENEMY_AREA.z0 && z <= ENEMY_AREA.z1 && !world.blocked(x, z) && !hostBlocked(x, z);
+  const enemyWalkable = (x, z) => x >= ENEMY_AREA.x0 && x <= ENEMY_AREA.x1 && z >= ENEMY_AREA.z0 && z <= ENEMY_AREA.z1 && !world.blocked(x, z) && !hostBlocked(x, z) && !hazardAt(x, z);
   const walkOK = (x, z) => !blocked(x, z);
   // distance up the fight's axis: how far toward the enemy a point is
   const along = (x, z) => x * axis.x + z * axis.z;
@@ -239,6 +280,8 @@ export function createFight(app, opts) {
     objective: 0,
     objT: 0,
     stats: { t0: -1, shots: 0, hits: 0, taken: 0, restarts: 0 },
+    // covers an objective asked for that have been taken (indexes)
+    taken: new Set(),
     covers,
     slots,
     world,
@@ -309,7 +352,17 @@ export function createFight(app, opts) {
   const fxApi = {
     tracer(from, to, team, hit, at) {
       // every round in the fight passes here, so this is where it is heard: one sound a round, at the round's own time
-      snd.shot(S.playerShot ? 'player' : S.gunShot ? 'gun' : team === 'player' ? 'squad' : 'rifleman', from, at, ARM.key);
+      const by = S.playerShot ? 'player' : S.gunShot ? 'gun' : team === 'player' ? 'squad' : 'rifleman';
+      snd.shot(by, from, at, ARM.key);
+      // the first round of the fight, whoever fires it, and the player's own first round
+      if (!S.opened) {
+        S.opened = true;
+        emit('firstShot', { by });
+      }
+      if (by === 'player' && !S.playerOpened) {
+        S.playerOpened = true;
+        emit('playerFirstShot', {});
+      }
       const tr = tracers.find((q) => !q.live) || tracers[0];
       tr.live = true;
       tr.age = 0;
@@ -374,8 +427,6 @@ export function createFight(app, opts) {
 
   // ---------- suppression ----------
   const exposed = () => !PL.inCover || (PL.peeking && PL.peekOK);
-  const guns = [];
-  const inRect = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
   // is he standing in the beaten zone of a gun that is still crewed?
   const inLane = () => guns.some((g) => !g.dead && inRect(g.lane, sol.x, sol.z));
   const gunFiring = () => guns.some((g) => g.firing);
@@ -423,9 +474,45 @@ export function createFight(app, opts) {
     onEnemyDown: (e) => {
       if (e && e.ch) snd.down(e.ch);
       bark('enemyDown');
-      emit('enemyDown', { enemy: e, byPlayer: !!S.playerShot });
+      emit('enemyDown', { enemy: e, byPlayer: !!S.playerShot, group: e ? e.group : null });
+      if (e) checkGroup(e.group);
     },
+    maxFiring: opts.maxFiring,
   });
+  // ---- groups: any enemy, gun or wave may carry a group name; the fight says when the last of a group is down ----
+  const guns = [];
+  const everyEnemy = () => [...ff.enemies, ...guns];
+  const members = (group) => everyEnemy().filter((m) => m.group === group);
+  /** How many of a group (or of everyone, with no argument) are still in the fight. reserve: also count men not yet called in. */
+  const count = (group, o = {}) => (group === undefined ? everyEnemy() : members(group)).filter((m) => !m.dead || (o.reserve && m.reserve)).length;
+  const downGroups = new Set();
+  const checkGroup = (group) => {
+    if (!group || downGroups.has(group)) return;
+    const all = members(group);
+    if (!all.length || !all.every((m) => m.dead && !m.reserve)) return;
+    downGroups.add(group);
+    emit('groupDown', { group });
+  };
+  // ---- raised posts: a balcony, a loft door, a tower. The man stands `height` above the ground on a deck, behind a lip. ----
+  // Both are boxes in the collision world (not solid: people walk underneath), so rounds up at him and down from him are
+  // judged by the same rays as everything else: his lip covers him from below, and from up there low cover hides less.
+  const perch = (d) => {
+    const floor = heightAt(d.at.x, d.at.z) + d.height;
+    const lip = d.lip === false ? null : { h: 0.9, w: 2.4, ...d.lip };
+    const half = lip ? lip.w / 2 : 1.2;
+    if (d.deck !== false) world.addBlock({ x0: d.at.x - half, x1: d.at.x + half, z0: d.at.z - half, z1: d.at.z + half, y0: floor - 0.25, y1: floor, solid: false });
+    // the lip stands on the side the player's side is on
+    const cx = d.at.x - axis.x * 0.6;
+    const cz = d.at.z - axis.z * 0.6;
+    const ex = Math.abs(axis.x) * 0.15 + Math.abs(axis.z) * half;
+    const ez = Math.abs(axis.z) * 0.15 + Math.abs(axis.x) * half;
+    const fp = { minX: cx - ex, maxX: cx + ex, minZ: cz - ez, maxZ: cz + ez };
+    if (lip) world.addBlock({ x0: fp.minX, x1: fp.maxX, z0: fp.minZ, z1: fp.maxZ, y0: floor, y1: floor + lip.h, solid: false });
+    const cover = { kind: 'perch', perch: true, tall: false, ground: false, noEnemy: true, noPlayer: true, fp, x: cx, z: cz, y: floor, rimY: floor, slots: [] };
+    const slot = { pos: { x: d.at.x, z: d.at.z }, normal: { x: -axis.x, z: -axis.z }, cover: lip ? cover : null, pseudo: !lip, floor, occupant: null };
+    cover.slots.push(slot);
+    return { floor, slot };
+  };
   S.ff = ff;
   const telegraphs = [];
   const enemyChars = [];
@@ -450,11 +537,19 @@ export function createFight(app, opts) {
   // the slot of a cover that faces away from the player's side: where a defender starts
   const defendSlot = (cover) => cover.slots.find((s) => !s.normal || s.normal.x * axis.x + s.normal.z * axis.z < -0.5) || cover.slots[0];
   const addRifleman = (d, reserve = false) => {
-    const slot = typeof d.cover === 'number' ? defendSlot(covers[d.cover]) : { pos: { x: d.at.x, z: d.at.z }, normal: { x: -axis.x, z: -axis.z }, cover: null, pseudo: true, occupant: null };
+    const up = d.height ? perch(d) : null;
+    const slot = up ? up.slot : typeof d.cover === 'number' ? defendSlot(covers[d.cover]) : { pos: { x: d.at.x, z: d.at.z }, normal: { x: -axis.x, z: -axis.z }, cover: null, pseudo: true, occupant: null };
     const ch = spawn('rifleman', slot.pos.x, slot.pos.z);
-    fighter(ch, { world, groundY: heightAt, team: 'enemy' });
+    fighter(ch, { world, groundY: up ? () => up.floor : heightAt, team: 'enemy' });
     const e = ff.addEnemy(ch, slot);
     e.hp = d.hp ?? TUNE.enemyHp;
+    e.group = d.group || null;
+    if (up) {
+      // a man on a raised post stays on it
+      e.fixed = true;
+      e.height = d.height;
+    }
+    if (d.fixed) e.fixed = true;
     if (reserve) {
       // out of the fight, unseen and untouchable, until called
       e.dead = true;
@@ -466,7 +561,7 @@ export function createFight(app, opts) {
   };
   for (const d of opts.enemies || []) addRifleman(d);
   // reinforcement waves: built now, hidden, and brought in when their condition is met
-  const waves = (opts.waves || []).map((w) => ({ ...w, called: false, men: (w.from || []).map(([x, z]) => addRifleman({ at: { x, z } }, true)) }));
+  const waves = (opts.waves || []).map((w, i) => ({ ...w, called: false, men: (w.from || []).map(([x, z]) => addRifleman({ at: { x, z }, group: w.group || null }, true)) }));
   const callWave = (i) => {
     const w = waves[i];
     if (!w || w.called) return false;
@@ -486,11 +581,25 @@ export function createFight(app, opts) {
 
   // ---------- machine guns: crewed set pieces that sweep a lane in bursts, and can be silenced ----------
   const mgDir = new THREE.Vector3();
+  // ---- scripted blindness: for `seconds`, these men neither see nor hear (and a gun does not lean its fire onto anyone) ----
+  const resolveMen = (what) => (what === 'all' ? everyEnemy() : typeof what === 'string' ? members(what) : Array.isArray(what) ? what.flatMap(resolveMen) : [what]);
+  /** what: a group name, an enemy or gun object, an array of those, or 'all'. */
+  const blind = (what, seconds) => {
+    const until = app.time + seconds;
+    const men = resolveMen(what);
+    for (const m of men) m.blindUntil = Math.max(m.blindUntil || 0, until);
+    emit('blind', { what, seconds, count: men.length });
+    return men.length;
+  };
   for (const d of opts.guns || []) {
     const ch = spawn('gunner', d.at.x, d.at.z);
+    // a gun on a raised post (a balcony, a tower): its crew stand on the deck and its muzzle is over the lip
+    const up = d.height ? perch(d) : null;
     const from = d.muzzle
       ? new THREE.Vector3(d.muzzle.x, d.muzzle.y, d.muzzle.z)
-      : new THREE.Vector3(d.at.x - axis.x * 1.4, heightAt(d.at.x - axis.x * 1.4, d.at.z - axis.z * 1.4) + 1.1, d.at.z - axis.z * 1.4);
+      : up
+        ? new THREE.Vector3(d.at.x - axis.x * 0.9, up.floor + 1.15, d.at.z - axis.z * 0.9)
+        : new THREE.Vector3(d.at.x - axis.x * 1.4, heightAt(d.at.x - axis.x * 1.4, d.at.z - axis.z * 1.4) + 1.1, d.at.z - axis.z * 1.4);
     const flash = own(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.5), G(C.flash, 1.6)));
     flash.position.copy(from);
     flash.visible = false;
@@ -500,6 +609,10 @@ export function createFight(app, opts) {
       gun: true,
       ch,
       from,
+      group: d.group || null,
+      height: d.height || 0,
+      // a fixed cycle instead of random bursts: { fire, quiet } seconds, and who goes blind while it is quiet
+      cycle: d.cycle || null,
       lane: d.lane,
       // how far past the lane's far edge the sweep runs: rounds land a little beyond the ground the gun owns
       over: d.over ?? 0,
@@ -533,10 +646,12 @@ export function createFight(app, opts) {
         bark('gunSilenced', null, false);
         // one bigger thump for the moment the field changes
         feel.kick({ up: -0.4, roll: 0.03, zoom: 0.03 });
-        emit('gunSilenced', { gun, index: guns.indexOf(gun) });
+        emit('gunSilenced', { gun, index: guns.indexOf(gun), group: gun.group });
+        emit('gunCycle', { gun, index: guns.indexOf(gun), firing: false, silenced: true });
+        checkGroup(gun.group);
       },
     };
-    fighter(ch, { world, groundY: heightAt, team: 'enemy', owner: gun });
+    fighter(ch, { world, groundY: up ? () => up.floor : heightAt, team: 'enemy', owner: gun });
     ch.stance = 'kneel';
     ff.extras.push(gun);
     guns.push(gun);
@@ -554,7 +669,7 @@ export function createFight(app, opts) {
     let ax = wide ? THREE.MathUtils.clamp(sol.x + rng.range(-7, 7), L.x0, L.x1) : THREE.MathUtils.lerp(L.x0, L.x1 + gun.over, k) + rng.range(-0.8, 0.8);
     let az = wide ? THREE.MathUtils.lerp(L.z0, L.z1 + gun.over, k) + rng.range(-0.8, 0.8) : THREE.MathUtils.clamp(sol.z + rng.range(-7, 7), L.z0, L.z1);
     const inIt = inRect(L, sol.x, sol.z);
-    if (exposed() && inIt && ff.time - ff.intel.sawT < 2.5 && rng() < 0.5) {
+    if (exposed() && inIt && !(app.time < (gun.blindUntil || 0)) && ff.time - ff.intel.sawT < 2.5 && rng() < 0.5) {
       const a = rng.range(0, Math.PI * 2);
       const r = rng.range(0.8, 2.4);
       ax = sol.x + Math.cos(a) * r;
@@ -574,10 +689,11 @@ export function createFight(app, opts) {
     if (!crewUp) gun.firing = false;
     if (crewUp && !gun.firing && gun.timer <= 0) {
       gun.firing = true;
-      gun.left = rng.range(gun.burst[0], gun.burst[1]);
+      gun.left = gun.cycle ? gun.cycle.fire : rng.range(gun.burst[0], gun.burst[1]);
       gun.sweep = 0;
       gun.dir = -gun.dir;
       gun.span = gun.left;
+      emit('gunCycle', { gun, index: guns.indexOf(gun), firing: true, seconds: gun.left });
     }
     if (gun.firing) {
       gun.left -= dt;
@@ -590,7 +706,11 @@ export function createFight(app, opts) {
       }
       if (gun.left <= 0) {
         gun.firing = false;
-        gun.timer = rng.range(gun.rest[0], gun.rest[1]);
+        gun.timer = gun.cycle ? gun.cycle.quiet : rng.range(gun.rest[0], gun.rest[1]);
+        // quiet: the crew are changing a belt, deaf from their own gun and looking at it. Whoever the cycle names sees
+        // and hears nothing until it fires again (true: the gun's own group, or just the gun when it has none).
+        if (gun.cycle && gun.cycle.blind) blind(gun.cycle.blind === true ? gun.group || gun : gun.cycle.blind, gun.timer);
+        emit('gunCycle', { gun, index: guns.indexOf(gun), firing: false, seconds: gun.timer });
       }
     }
     const lit = gun.firing && Math.floor(t * 11) % 2 === 0;
@@ -645,7 +765,10 @@ export function createFight(app, opts) {
   };
   // Dropship's orderCover: pick the slot of this cover that hides him best from everyone who could shoot.
   // There is no limit on how far away the cover may be: a long run is simply a long time in the open.
-  const orderCover = (cover, tap, force = false) => {
+  const orderCover = (which, tap, force = false) => {
+    // a cover object, or its index in the covers the fight was given
+    const cover = typeof which === 'number' ? covers[which] : which;
+    if (!cover) return false;
     // the player has first call on any cover: a squadmate sitting in it gives it up
     for (const s of cover.slots) if (s.occupant && s.occupant.ally) s.occupant.evict();
     const slot = bestSlot(world, cover, PL, threats(), tap || cover);
@@ -714,6 +837,8 @@ export function createFight(app, opts) {
   };
   const setAimAt = (point, picked) => {
     PL.target = picked || (point && nearLine(point)) || null;
+    // remembered for the squad: 'cover' fire goes onto whatever he last laid on
+    if (PL.target) S.lastTarget = PL.target;
     if (point) {
       // with nobody near the line he fires at chest height above the spot touched, and never at anything nearer than 4 m:
       // a round aimed at the ground in front of him would only go into his own parapet
@@ -834,11 +959,19 @@ export function createFight(app, opts) {
       fireCd: 0,
       peek: { ok: false, ox: 0, oz: 0, h: 0, lift: 0 },
       aim: new THREE.Vector3(),
+      // the man who lays covering fire when ordered; how long he takes to dig a scrape; what he has been told to do
+      gunner: !!d.gunner,
+      digSeconds: d.digSeconds,
+      order: null,
+      startSlot: slot,
+      downT: 0,
+      nearT: 0,
     };
     fighter(ch, { world, groundY: heightAt, team: 'player', owner: A });
     ch.blocked = blocked;
     ch.gait = 'run';
     ch.speed = d.speed ?? 4.7;
+    ch.fightSpeed = ch.speed;
     ch.stance = 'kneel';
     if (slot) {
       slot.occupant = A;
@@ -862,11 +995,16 @@ export function createFight(app, opts) {
       if (A.hp > 0) return;
       A.down = true;
       A.state = 'down';
+      A.downT = 0;
+      A.nearT = 0;
+      if (A.order) endOrder(A, false);
       ch.stop();
       ch.lift = 0;
       ch.stance = 'duck';
       bark('allyHit-' + A.name, A, true, 'allyHit');
       emit('manDown', { who: A });
+      // the man who was bringing the player in has gone down himself: someone else, or nobody
+      if (rescue && rescue.helper === A) rescue = null;
     };
     // a small marker over his head, so he can be found in a hole from any side
     if (showMarkers) A.marker = own(new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.34, 4).rotateX(Math.PI), G(C.squad, 1.2)));
@@ -875,6 +1013,175 @@ export function createFight(app, opts) {
   };
   (opts.squad || []).forEach(addAlly);
   S.allies = allies;
+  S.squadMode = 'follow';
+  S.holdUntil = 0;
+  const revive = (A, by) => {
+    A.down = false;
+    A.state = 'cover';
+    A.hp = TUNE.squadHp * TUNE.reviveHp;
+    A.sinceHit = 0;
+    A.timer = 1.5;
+    A.moveCd = 1;
+    A.ch.stance = 'kneel';
+    bark('revived-' + A.name, A, false, 'revived');
+    emit('revived', { who: A, by });
+  };
+
+  // ---------- scrapes: holes dug during the fight, by the player or by the squad when told to dig in ----------
+  // With a dig callback the host reshapes its own ground (and its picture of it). Without one the fight lowers the
+  // ground it sees by itself and draws the spoil, so the hole protects and the man stands down in it either way.
+  const spoil = [T(C.dirt[0]), T(C.dirt[1])];
+  const digAt = (x, z, who = null) => {
+    if (opts.dig) opts.dig(x, z, { who: who ? who.name : null });
+    else {
+      scrapes.push({ x, z, rx: 1.0, rz: 0.85, depth: 0.6 });
+      // a dark floor and a ring of thrown-up earth on the enemy side
+      const y = hostHeight(x, z);
+      const floor = own(new THREE.Mesh(new THREE.CircleGeometry(0.95, 10).rotateX(-Math.PI / 2), T(C.dirt[1])));
+      floor.position.set(x, y + 0.03, z);
+      floor.scale.set(1, 1, 0.85);
+      for (let i = 0; i < 6; i++) {
+        const a = Math.atan2(axis.z, axis.x) + (i - 2.5) * 0.42;
+        const clod = own(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.42), spoil[i % 2]));
+        clod.position.set(x + Math.cos(a) * 1.15, y + 0.12, z + Math.sin(a) * 1.0);
+        clod.rotation.y = a;
+        clod.castShadow = true;
+      }
+    }
+    world.rebuildGround();
+    const cover = dressCover(built.add({ kind: 'scrape', ground: true, x, z }));
+    emit('dug', { cover, who });
+    return cover;
+  };
+
+  // ---------- orders from the player to the squad ----------
+  //   cover     the gunner stands, sets up, and lays sustained fire on the player's last target (or the nearest gun, or the
+  //             nearest hostile) for some seconds; everyone near it keeps his head down. The others hold meanwhile.
+  //   digIn     every squadmate who is up digs a scrape where he is, each at his own speed, and gets into it
+  //   advance   each squadmate goes forward once to cover ahead of the player;  hold: nobody moves;  follow: the default
+  const cool = {};
+  const endOrder = (A, done = true) => {
+    const o = A.order;
+    A.order = null;
+    A.state = 'cover';
+    A.timer = rng.range(0.6, 1.2);
+    if (A.marker) A.marker.material = squadMat;
+    if (o) emit('orderDone', { name: o.type, who: A, done });
+  };
+  const squadMat = G(C.squad, 1.2);
+  const busyMat = G(C.hot, 1.6);
+  const nearestOf = (list, ch) => list.slice().sort((p, q) => Math.hypot(p.ch.x - ch.x, p.ch.z - ch.z) - Math.hypot(q.ch.x - ch.x, q.ch.z - ch.z))[0] || null;
+  const coverTarget = (ch) => (S.lastTarget && !S.lastTarget.dead ? S.lastTarget : nearestOf(guns.filter((g) => !g.dead), ch) || nearestOf(targets(), ch));
+  /** Give the squad an order: 'cover', 'digIn', 'advance', 'hold' or 'follow'. o: { target, seconds }. Returns true if given. */
+  const order = (name, o = {}) => {
+    const t = app.time;
+    const up = allies.filter((A) => !A.down);
+    const refuse = (why) => {
+      emit('orderRefused', { name, why });
+      return false;
+    };
+    if (!ORD[name]) return refuse('unknown');
+    if (S.mode !== 'free' && S.mode !== 'driven') return refuse('mode');
+    if ((cool[name] || 0) > t) return refuse('cooldown');
+    if (!up.length) return refuse('nobody');
+    if (name === 'cover') {
+      const A = up.find((m) => m.gunner && !m.order) || up.find((m) => !m.order);
+      if (!A) return refuse('nobody');
+      const target = o.target || coverTarget(A.ch);
+      if (!target) return refuse('target');
+      const seconds = o.seconds ?? ORD.cover.seconds;
+      A.order = { type: 'cover', until: t + ORD.cover.setUp + seconds, next: t + ORD.cover.setUp, target, shots: 0 };
+      A.state = 'order';
+      if (A.marker) A.marker.material = busyMat;
+      // the rest stay where they are while he fires
+      S.holdUntil = A.order.until;
+      bark('orderCover-' + Math.floor(t), null, false, 'orderCover');
+      bark('orderCoverAck', A);
+      emit('order', { name, who: A, target, seconds });
+    } else if (name === 'digIn') {
+      const diggers = up.filter((A) => !A.order && !(A.slot && A.slot.cover && A.slot.cover.ground) && A.state !== 'move');
+      if (!diggers.length) return refuse('nobody');
+      for (const A of diggers) {
+        A.order = { type: 'dig', until: t + (o.seconds ?? A.digSeconds ?? ORD.digIn.seconds) };
+        A.state = 'order';
+        if (A.marker) A.marker.material = busyMat;
+      }
+      // dug in means staying put: the squad holds until told to follow or advance again
+      S.squadMode = 'hold';
+      bark('orderDigIn-' + Math.floor(t), null, false, 'orderDigIn');
+      emit('order', { name, who: diggers });
+    } else {
+      // advance, hold, follow: a standing instruction about how they move
+      S.squadMode = name;
+      for (const A of up) {
+        A.advanced = false;
+        A.moveCd = 0;
+      }
+      if (name !== 'follow') bark('order-' + name + Math.floor(t), null, false, name === 'advance' ? 'orderAdvance' : 'orderHold');
+      emit('order', { name });
+    }
+    cool[name] = t + ORD[name].cooldown;
+    return true;
+  };
+  const orderTick = (A, dt) => {
+    const ch = A.ch;
+    const o = A.order;
+    const t = app.time;
+    // bringing the player in: the rescue itself moves him (see downTick)
+    if (o.type === 'rescue') return;
+    if (o.type === 'dig') {
+      // down and digging: nothing else until it is done
+      ch.lift = 0;
+      ch.stance = 'duck';
+      if (t < o.until) return;
+      A.release();
+      const cover = digAt(ch.x, ch.z, A);
+      A.slot = cover.slots[0];
+      A.slot.occupant = A;
+      ch.place(A.slot.pos.x, A.slot.pos.z);
+      bark('orderDug', A);
+      endOrder(A);
+      return;
+    }
+    if (o.type === 'cover') {
+      if (o.target.dead) o.target = coverTarget(ch);
+      if (t >= o.until || !o.target) {
+        endOrder(A);
+        return;
+      }
+      // he fires from his slot if he has one, and from where he kneels if he has not
+      const slot = A.slot || { pos: { x: ch.x, z: ch.z }, normal: null, cover: null, pseudo: true };
+      o.target.ch.chest(part);
+      const aimC = { x: part.x, y: part.y, z: part.z };
+      if (!findFirePos(world, slot, aimC, walkOK, A.peek, (x, h, z) => visiblePart(world, x, h, z, o.target.ch, part) !== null)) findFirePos(world, slot, aimC, walkOK, A.peek);
+      const k = 1 - Math.exp(-12 * dt);
+      ch.x += (slot.pos.x + A.peek.ox - ch.x) * k;
+      ch.z += (slot.pos.z + A.peek.oz - ch.z) * k;
+      ch.lift = A.peek.lift;
+      ch.stance = 'combat';
+      ch.faceYaw = Math.atan2(o.target.ch.x - ch.x, o.target.ch.z - ch.z);
+      // sustained fire on an accumulator, like every other weapon here
+      for (let n = 0; n < 8 && o.next <= t; n++) {
+        origin.set(ch.x, A.peek.h, ch.z);
+        if (visiblePart(world, origin.x, origin.y, origin.z, o.target.ch, A.aim) === null) o.target.ch.head(A.aim);
+        dir.subVectors(A.aim, origin).normalize();
+        const sp = 0.06;
+        dir.x += rng.range(-sp, sp);
+        dir.y += rng.range(-sp, sp) * 0.5;
+        dir.z += rng.range(-sp, sp);
+        dir.normalize();
+        muzzle.copy(origin).addScaledVector(dir, 0.95);
+        ff.fireBullet({ origin, dir, team: 'player', dmg: TUNE.squadDamage, muzzle, nearFree: 3, at: o.next });
+        fxApi.muzzle(muzzle);
+        // this is what the order is for: whoever is near where it is landing keeps his head down
+        for (const m of everyEnemy()) {
+          if (!m.dead && Math.hypot(m.ch.x - o.target.ch.x, m.ch.z - o.target.ch.z) < 3) m.suppress = Math.max(m.suppress, 1.4);
+        }
+        o.shots++;
+        o.next += ORD.cover.every;
+      }
+    }
+  };
   // Where a squadmate should be: a free slot near the player, level with him or behind, hidden from most of the enemy.
   const tmpA = { x: 0, y: 0, z: 0 };
   const allySlot = (A) => {
@@ -885,15 +1192,17 @@ export function createFight(app, opts) {
     for (const s of slots) {
       if (s.occupant && s.occupant !== A) continue;
       if (!inBounds(s.pos.x, s.pos.z)) continue;
-      if (along(s.pos.x, s.pos.z) > here + 0.5) continue;
+      // never ahead of him, unless told to advance: then up to ten metres ahead, and forward is better
+      const fwd = along(s.pos.x, s.pos.z) - here;
+      if (fwd > (S.squadMode === 'advance' ? 10 : 0.5)) continue;
       const toPlayer = Math.hypot(s.pos.x - sol.x, s.pos.z - sol.z);
-      if (toPlayer > 9 || toPlayer < 1.2) continue;
+      if (toPlayer > (S.squadMode === 'advance' ? 13 : 9) || toPlayer < 1.2) continue;
       tmpA.x = s.pos.x;
       tmpA.z = s.pos.z;
       tmpA.y = world.heightAt(s.pos.x, s.pos.z) + 0.6;
       let hidden = 0;
       for (const t of th) if (!world.losClear(t, tmpA)) hidden++;
-      const score = (hidden / th.length) * 6 - toPlayer * 0.45 - Math.hypot(s.pos.x - A.ch.x, s.pos.z - A.ch.z) * 0.08;
+      const score = (hidden / th.length) * 6 - toPlayer * 0.45 - Math.hypot(s.pos.x - A.ch.x, s.pos.z - A.ch.z) * 0.08 + (S.squadMode === 'advance' ? fwd * 0.5 : 0);
       if (score > bestScore) {
         bestScore = score;
         best = s;
@@ -916,7 +1225,16 @@ export function createFight(app, opts) {
       A.marker.position.set(ch.x, Math.max(ch.y, A.slot && A.slot.cover ? A.slot.cover.rimY : ch.y) + 2.75, ch.z);
       A.marker.visible = !A.down || Math.floor(app.time * 2) % 2 === 0;
     }
-    if (A.down || S.mode === 'won' || S.mode === 'lost') return;
+    if (S.mode === 'won' || S.mode === 'lost') return;
+    if (A.down) {
+      // down, not dead: he gets up after a while, sooner with someone beside him
+      A.downT += dt;
+      const near = (S.mode === 'free' && Math.hypot(sol.x - ch.x, sol.z - ch.z) < 1.9) || allies.some((o) => o !== A && !o.down && Math.hypot(o.ch.x - ch.x, o.ch.z - ch.z) < 1.9);
+      A.nearT = near ? A.nearT + dt : 0;
+      const by = TUNE.reviveNear && A.nearT >= TUNE.reviveNear ? 'near' : TUNE.reviveAfter && A.downT >= TUNE.reviveAfter ? 'time' : null;
+      if (by) revive(A, by);
+      return;
+    }
     A.sinceHit += dt;
     if (A.sinceHit > 4) A.hp = Math.min(TUNE.squadHp, A.hp + 12 * dt);
     A.moveCd -= dt;
@@ -932,11 +1250,21 @@ export function createFight(app, opts) {
       }
       return;
     }
-    // bound: once he has settled somewhere new, one man at a time comes up to him
+    // an order from the player comes before everything else he does
+    if (A.order) {
+      orderTick(A, dt);
+      return;
+    }
+    // bound: once he has settled somewhere new, one man at a time comes up to him. Told to hold, nobody moves; told to
+    // advance, each man goes forward once to cover ahead of him.
     const s = A.slot;
     const here = along(sol.x, sol.z);
-    const lost = !s || here - along(s.pos.x, s.pos.z) > 6 || along(s.pos.x, s.pos.z) > here + 1.5 || Math.hypot(s.pos.x - sol.x, s.pos.z - sol.z) > 11;
-    if (lost && !sol.moving && A.moveCd <= 0 && A.state === 'cover' && !allies.some((o) => o !== A && o.state === 'move')) {
+    const holding = S.squadMode === 'hold' || app.time < S.holdUntil;
+    const lost = S.squadMode === 'advance'
+      ? !s || !A.advanced
+      : !s || here - along(s.pos.x, s.pos.z) > 6 || along(s.pos.x, s.pos.z) > here + 1.5 || Math.hypot(s.pos.x - sol.x, s.pos.z - sol.z) > 11;
+    if (lost && !holding && (!sol.moving || S.squadMode === 'advance') && A.moveCd <= 0 && A.state === 'cover' && !allies.some((o) => o !== A && o.state === 'move')) {
+      A.advanced = true;
       const next = allySlot(A);
       if (next && next !== s) {
         A.release();
@@ -1044,7 +1372,7 @@ export function createFight(app, opts) {
   // ---------- digging in: only in the open, standing still; it takes a few seconds and he is exposed while he does it ----------
   const DIG_SECONDS = opts.digSeconds ?? 2.4;
   const dig = () => {
-    if (!opts.dig) return false;
+    if (opts.digging === false) return false;
     if (S.mode !== 'free' || PL.inCover || sol.moving) {
       note(PL.inCover ? 'already in cover' : 'stop first', 1.2);
       return false;
@@ -1053,17 +1381,14 @@ export function createFight(app, opts) {
     return true;
   };
   const finishDig = () => {
-    // the host reshapes its ground; the fight re-reads it and makes the scrape a piece of cover
-    opts.dig(sol.x, sol.z);
-    world.rebuildGround();
-    const scrape = dressCover(built.add({ kind: 'scrape', ground: true, x: sol.x, z: sol.z }));
+    // the ground is reshaped (by the host, or by the fight itself) and the scrape becomes a piece of cover
+    const scrape = digAt(sol.x, sol.z, null);
     S.digProgress = 0;
     leaveSlot();
     PL.slot = scrape.slots[0];
     PL.slot.occupant = PL;
     arrive(PL.slot);
     bark('dig');
-    emit('dug', { cover: scrape });
   };
   S.finishDig = finishDig;
 
@@ -1186,10 +1511,26 @@ export function createFight(app, opts) {
     S.objT += dt;
     const left = hostilesLeft();
     let done = false;
-    if (o.type === 'eliminate') done = left === 0 && !reservesLeft() && (o.guns === false || gunsUp() === 0);
-    else if (o.type === 'silence') done = typeof o.gun === 'number' ? guns[o.gun].dead : gunsUp() === 0;
+    if (o.type === 'eliminate') done = o.group ? members(o.group).every((m) => m.dead && !m.reserve) : left === 0 && !reservesLeft() && (o.guns === false || gunsUp() === 0);
+    else if (o.type === 'silence') done = o.group ? guns.filter((g) => g.group === o.group).every((g) => g.dead) : typeof o.gun === 'number' ? guns[o.gun].dead : gunsUp() === 0;
+    else if (o.type === 'take') {
+      // each named cover counts once the player or a squadmate has been in it; it stays counted
+      for (const i of o.covers) {
+        const c = covers[i];
+        if (S.taken.has(i)) continue;
+        if ((PL.inCover && PL.slot && PL.slot.cover === c) || allies.some((A) => !A.down && A.state !== 'move' && A.slot && A.slot.cover === c)) {
+          S.taken.add(i);
+          emit('taken', { cover: c, index: i, count: o.covers.filter((j) => S.taken.has(j)).length, of: o.need ?? o.covers.length });
+        }
+      }
+      done = o.covers.filter((j) => S.taken.has(j)).length >= (o.need ?? o.covers.length);
+    }
     else if (o.type === 'reach') done = Math.hypot(sol.x - o.x, sol.z - o.z) < (o.r ?? 3.2) || (!!o.orClear && left === 0 && !reservesLeft());
-    else if (o.type === 'hold') done = S.objT >= o.seconds;
+    else if (o.type === 'hold') {
+      // with a cover named, the clock only runs while he is in it
+      if (typeof o.cover === 'number' && !(PL.inCover && PL.slot && PL.slot.cover === covers[o.cover])) S.objT -= dt;
+      done = S.objT >= o.seconds;
+    }
     else if (o.type === 'protect') {
       const who = typeof o.who === 'string' ? allies.find((A) => A.name === o.who) : allies.find((A) => A.ch === o.who);
       if (who && who.down) {
@@ -1242,37 +1583,179 @@ export function createFight(app, opts) {
     downT = 0;
     emit('manDown', { who: null });
   };
-  const downTick = (dt) => {
-    downT += dt;
-    // fade out in steps, then put him back
-    fade.style.opacity = String(Math.min(1, Math.floor(downT / 0.25) / 4));
-    if (downT < 1.6) return;
-    const helper = onDown === 'drag' ? allies.find((A) => !A.down) : null;
-    const back = helper && PL.lastSlot && (!PL.lastSlot.occupant || PL.lastSlot.occupant === PL) ? PL.lastSlot : entrySlot;
-    const at = back ? back.pos : entryAt;
+  // A squadmate who is up runs to him, drags him to the last cover he held (or back to where the fight began), and he
+  // lies there a few seconds before he is up again. Nobody up to do it, or onDown 'restart': the picture fades and the
+  // whole section is back at the entry, on its feet.
+  let rescue = null;
+  const standUp = (slot, at, hp) => {
     sol.fallen = false;
     sol.fallT = 0;
     sol.model.root.rotation.x = 0;
     sol.lift = 0;
     sol.place(at.x, at.z);
-    PL.slot = back;
-    if (back) back.occupant = PL;
-    PL.inCover = !!back;
-    PL.lastSlot = back || PL.lastSlot;
-    PL.hp = helper ? TUNE.playerHp * 0.6 : TUNE.playerHp;
+    if (PL.slot && PL.slot.occupant === PL) PL.slot.occupant = null;
+    PL.slot = slot;
+    if (slot) slot.occupant = PL;
+    PL.inCover = !!slot;
+    PL.lastSlot = slot || PL.lastSlot;
+    PL.hp = hp;
     PL.ammo = ARM.mag;
     PL.reloadT = 0;
     PL.dead = false;
     PL.hasAim = false;
     S.pinned = 0;
     S.mode = 'free';
+    sol.stance = 'kneel';
+  };
+  const restart = () => {
+    standUp(entrySlot, entryAt, TUNE.playerHp);
+    // everyone is back, and back on his feet
+    for (const A of allies) {
+      if (A.order) endOrder(A, false);
+      A.down = false;
+      A.hp = TUNE.squadHp;
+      A.state = 'cover';
+      A.release();
+      const home = A.startSlot && (!A.startSlot.occupant || A.startSlot.occupant === A) ? A.startSlot : null;
+      if (home) {
+        A.slot = home;
+        home.occupant = A;
+        A.ch.place(home.pos.x, home.pos.z);
+      } else A.ch.place(entryAt.x - axis.x * 2.4 + axis.z * (allies.indexOf(A) % 2 ? 1.8 : -1.8) * (1 + Math.floor(allies.indexOf(A) / 2)), entryAt.z - axis.z * 2.4 - axis.x * (allies.indexOf(A) % 2 ? 1.8 : -1.8) * (1 + Math.floor(allies.indexOf(A) / 2)));
+      A.ch.stop();
+      A.ch.stance = 'kneel';
+    }
+    S.squadMode = 'follow';
     S.stats.restarts++;
     snd.restart();
-    sol.stance = 'kneel';
     fade.style.opacity = '0';
-    if (helper) bark('dragged', helper, false);
-    else bark('restart', null, false);
-    emit('recovered', { dragged: !!helper });
+    bark('restart', null, false);
+    emit('recovered', { dragged: false });
+    emit('restart', {});
+  };
+  const downTick = (dt) => {
+    downT += dt;
+    const helperUp = (A) => A && !A.down;
+    if (onDown === 'drag' && !rescue && downT < 1.2 && allies.some(helperUp)) {
+      // the nearest man who is up comes for him
+      const helper = allies.filter(helperUp).sort((p, q) => Math.hypot(p.ch.x - sol.x, p.ch.z - sol.z) - Math.hypot(q.ch.x - sol.x, q.ch.z - sol.z))[0];
+      if (helper.order) endOrder(helper, false);
+      const back = PL.lastSlot && (!PL.lastSlot.occupant || PL.lastSlot.occupant === PL) ? PL.lastSlot : entrySlot && (!entrySlot.occupant || entrySlot.occupant === PL) ? entrySlot : null;
+      rescue = { helper, phase: 'run', t: 0, slot: back, to: back ? back.pos : entryAt, arrived: false };
+      helper.order = { type: 'rescue' };
+      helper.state = 'order';
+      helper.release();
+      if (helper.marker) helper.marker.material = busyMat;
+      helper.ch.lift = 0;
+      helper.ch.stance = 'combat';
+      helper.ch.gait = 'run';
+      helper.ch.faceYaw = null;
+      helper.ch.follow(world.findPath(helper.ch, { x: sol.x - axis.x * 0.7, z: sol.z - axis.z * 0.7 }, (px, pz) => inBounds(px, pz)), () => {
+        rescue.arrived = true;
+      });
+      bark('rescue', helper, false);
+      emit('rescue', { by: helper });
+    }
+    if (rescue && helperUp(rescue.helper)) {
+      const R = rescue;
+      const h = R.helper.ch;
+      R.t += dt;
+      if (R.phase === 'run' && (R.arrived || Math.hypot(h.x - sol.x, h.z - sol.z) < 1.3 || R.t > 8)) {
+        // he has him: back to cover, slower, the player dragged along behind
+        R.phase = 'drag';
+        R.t = 0;
+        R.arrived = false;
+        h.speed = 2.6;
+        h.follow(world.findPath(h, R.to, (px, pz) => inBounds(px, pz)), () => {
+          R.arrived = true;
+        });
+      } else if (R.phase === 'drag') {
+        const k = 1 - Math.exp(-8 * dt);
+        sol.x += (h.x - Math.sin(h.yaw) * 0.8 - sol.x) * k;
+        sol.z += (h.z - Math.cos(h.yaw) * 0.8 - sol.z) * k;
+        if (R.arrived || Math.hypot(h.x - R.to.x, h.z - R.to.z) < 0.9 || R.t > 14) {
+          R.phase = 'recover';
+          R.t = 0;
+          h.stop();
+          h.stance = 'kneel';
+          sol.x = R.to.x;
+          sol.z = R.to.z;
+        }
+      } else if (R.phase === 'recover' && R.t >= TUNE.recoverSeconds) {
+        // up again, where he was dragged to, hurt but in the fight
+        const helper = R.helper;
+        rescue = null;
+        helper.ch.speed = helper.ch.fightSpeed;
+        endOrder(helper);
+        standUp(R.slot, R.to, TUNE.playerHp * TUNE.recoverHp);
+        emit('recovered', { dragged: true, by: helper });
+      }
+      return;
+    }
+    // nobody is coming: fade out in steps, then everyone is back at the entry
+    if (rescue) {
+      rescue = null;
+      downT = 0;
+    }
+    fade.style.opacity = String(Math.min(1, Math.floor(downT / 0.25) / 4));
+    if (downT < 1.6) return;
+    restart();
+  };
+
+  // ---------- hazards ----------
+  const stakeMat = T(C.dirt[1]);
+  const tagMat = G(C.hot, 1.5);
+  /** Show a hazard strip: it is staked out, and from now on everyone walks round it. */
+  const reveal = (i) => {
+    const h = hazards[i];
+    if (!h || h.revealed) return false;
+    h.revealed = true;
+    // walked round, not shot round: a box far under the ground stops feet (it is solid) and no round ever meets it
+    world.addBlock({ x0: h.rect.x0, x1: h.rect.x1, z0: h.rect.z0, z1: h.rect.z1, y0: -60, y1: -50, solid: true });
+    drawHazard(h);
+    emit('hazardRevealed', { index: i, kind: h.kind });
+    return true;
+  };
+  const drawHazard = (h) => {
+    if (h.drawn || opts.drawHazards === false) return;
+    h.drawn = true;
+    // stakes with a hot tag along the edges of the strip, every couple of metres
+    const r = h.rect;
+    const pts = [];
+    for (let x = r.x0; x <= r.x1 + 0.01; x += Math.max(1.6, (r.x1 - r.x0) / Math.max(1, Math.round((r.x1 - r.x0) / 2.2)))) pts.push([x, r.z0], [x, r.z1]);
+    for (let z = r.z0; z <= r.z1 + 0.01; z += Math.max(1.6, (r.z1 - r.z0) / Math.max(1, Math.round((r.z1 - r.z0) / 2.2)))) pts.push([r.x0, z], [r.x1, z]);
+    for (const [x, z] of pts) {
+      const y = heightAt(x, z);
+      const stake = own(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.08), stakeMat));
+      stake.position.set(x, y + 0.45, z);
+      const tag = own(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.05), tagMat));
+      tag.position.set(x, y + 0.82, z);
+    }
+  };
+  for (const h of hazards) {
+    if (h.revealed) {
+      h.revealed = false;
+      reveal(h.index);
+    }
+  }
+  const hazardTick = () => {
+    if (!hazards.length) return;
+    const step = (x, z, who) => {
+      const h = hazardAt(x, z, true);
+      if (!h) return;
+      // it goes off under him: he is down, and now everyone knows where it is
+      reveal(h.index);
+      for (let i = 0; i < 3; i++) impact({ x: x + rng.range(-0.5, 0.5), y: heightAt(x, z) + 0.1, z: z + rng.range(-0.5, 0.5) }, 'ground');
+      fxApi.muzzle(lineTo.set(x, heightAt(x, z) + 0.5, z));
+      feel.kick({ up: -0.5, roll: 0.04, zoom: 0.03 });
+      snd.impact({ x, y: heightAt(x, z), z }, 'block');
+      emit('hazard', { kind: h.kind, index: h.index, who });
+      bark('mine', allies.find((A) => !A.down && A !== who) || null);
+      if (who) who.takeHit(9999);
+      else PL.takeHit(9999);
+    };
+    if ((S.mode === 'free' || S.mode === 'driven') && !PL.dead) step(sol.x, sol.z, null);
+    for (const A of allies) if (!A.down) step(A.ch.x, A.ch.z, A);
   };
 
   // ---------- one frame ----------
@@ -1294,6 +1777,7 @@ export function createFight(app, opts) {
     for (const g of guns) fighterTick(g.ch, dt);
     for (const e of ff.enemies) fighterTick(e.ch, dt);
     for (const A of allies) allyTick(A, dt);
+    hazardTick();
     if (S.mode === 'down') downTick(dt);
     if (S.mode === 'free' || S.mode === 'driven') playerTick(t, dt);
     markerTick(t);
@@ -1337,6 +1821,7 @@ export function createFight(app, opts) {
       PL.fireHeld = true;
       if (PL.script.ch) {
         PL.target = PL.script;
+        S.lastTarget = PL.script;
         PL.hasAim = true;
       } else {
         setAimAt(PL.script, null);
@@ -1648,6 +2133,18 @@ export function createFight(app, opts) {
     dig,
     callWave,
     win,
+    // groups, perception, squad orders, hazards
+    count,
+    blind,
+    order,
+    reveal,
+    /** Squad order state: the standing mode and the seconds until each order may be given again. */
+    get orders() {
+      const left = {};
+      for (const k of Object.keys(ORD)) left[k] = Math.max(0, (cool[k] || 0) - app.time);
+      return { mode: S.squadMode, cooldown: left, busy: allies.filter((A) => A.order).map((A) => ({ name: A.name, order: A.order.type })) };
+    },
+    hazards,
     // for the host's camera, captions and sound
     feel,
     targets,
@@ -1679,6 +2176,6 @@ export function createFight(app, opts) {
     guns,
   };
   // the debugging names the WWII prototype's driver uses
-  Object.assign(S, { orderCover, orderMove, fireAt, reload, setWeapon, symmetry, win, solveFor });
+  Object.assign(S, { orderCover, orderMove, fireAt, reload, setWeapon, symmetry, win, solveFor, order, blind, count, reveal, hazards });
   return fight;
 }
