@@ -42,7 +42,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await p.waitForTimeout(1500);
   console.log(`[${name}] after tap: sound button "${await p.textContent('#snd')}"`);
   await run(() => window.__city.story.skip());
-  await p.mouse.click(w * 0.72, h * 0.5);                                        // a tap on the ground: she walks
+  await p.mouse.click(w * 0.3, h * 0.62);                                        // a tap on the ground: she walks
   await shot('02-walk', 5000);
   console.log(`[${name}] after walking: hero`, JSON.stringify(await run(() => { const H = window.__city.H; return { x: +H.x.toFixed(2), z: +H.z.toFixed(2) }; })), `objective: "${await p.textContent('#obj')}"`);
 
@@ -52,7 +52,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   }
   if (walk && name === 'wide') {
     const where = () => run(() => { const c = window.__city; return { zone: c.adv.zone.name, x: +c.H.x.toFixed(2), z: +c.H.z.toFixed(2), sitting: !!c.H.sit, busy: c.story.busy, line: (document.getElementById('say').textContent || '').slice(0, 50) }; });
-    const clickMarker = async (id) => { const s = await run((i) => window.__city.adv.screenOf(i), id); await p.mouse.click(s.x, s.y + 10); };
+    const clickMarker = async (id) => { for (let i = 0; i < 3; i++) { await run(() => window.__city.story.skip()); await p.waitForTimeout(1200); } const s = await run((i) => window.__city.adv.screenOf(i), id); await p.mouse.click(s.x, s.y + 10); };
     // from the pavement outside the diner to Odile's booth: through the door, round the end of the booths
     await run(() => { const a = window.__city.adv; a.teleport(60.5, -5.5); a.setCamera(-0.3, 1.2); });
     await p.waitForTimeout(2500);

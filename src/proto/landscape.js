@@ -356,17 +356,16 @@ export function createLandscape(app, opts) {
    * with the target anywhere in the sandbox, for a camera looking down at `elevation` radians (0.49 is the kit's camera).
    */
   L.maxView = (aspect, elevation = 0.49) => {
-    const reach = margin - 3;
-    const vertical = 2 * reach * Math.sin(elevation);
-    const horizontal = (2 * reach) / Math.max(1, aspect);
-    // a rotated view puts the screen's diagonal across the margin, so allow for the worst case of the two
-    return Math.min(vertical, horizontal) / 1.08;
+    // A screen corner lies (V/2)/sin(elevation) up the ground and (V/2)*aspect across it; turned to the worst angle those
+    // add as the hypotenuse, and that must stay inside the margin.
+    const reach = margin - 1.5;
+    return (2 * reach) / Math.hypot(1 / Math.sin(elevation), aspect);
   };
   /** Does every corner of the screen land on built ground? For the headless check: false means an edge could show. */
   L.edgeFree = () => {
     for (const [sx, sy] of [[0, 0], [innerWidth, 0], [0, innerHeight], [innerWidth, innerHeight], [innerWidth / 2, 0], [innerWidth / 2, innerHeight]]) {
       const hit = app.groundAt(sx, sy, 0);
-      if (!hit || hit.x < ext.x0 + 1 || hit.x > ext.x1 - 1 || hit.z < ext.z0 + 1 || hit.z > ext.z1 - 1) return false;
+      if (!hit || hit.x < ext.x0 || hit.x > ext.x1 || hit.z < ext.z0 || hit.z > ext.z1) return false;
     }
     return true;
   };
@@ -745,11 +744,11 @@ export function createLandscape(app, opts) {
           K(tx).geo(leaf(r), lit(pick(Tn.leaf)), tx, y + r * 0.6, tz, rng() * 3, rng() * 3, 0);
         } else if (out < 15) {
           L.tree(tx, tz, cap * rng.range(0.82, 1.0), { lumps: 4, fat: 1.2, solid: false });
-        } else if ((Math.round(x / step) + Math.round(z / step)) % 2 === 0) {
-          // deep forest: nobody goes here, so it is only crowns, big and overlapping
+        } else {
+          // deep forest: nobody goes here, so it is only crowns, overlapping, in three tones so it does not go flat
           const y = heightAt(tx, tz);
-          const r = rng.range(2.8, 3.8);
-          K(tx).geo(leaf(r), lit(Tn.leaf[rng() > 0.6 ? 1 : 0]), tx, y + cap * rng.range(0.8, 1.0), tz, 0, rng() * 3, 0);
+          const r = rng.range(2.1, 3.0);
+          K(tx).geo(leaf(r), lit(pick(Tn.leaf)), tx, y + cap * rng.range(0.72, 1.0), tz, 0, rng() * 3, 0);
         }
       }
     }

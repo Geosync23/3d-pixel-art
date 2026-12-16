@@ -38,7 +38,7 @@ export const HOTSPOTS = [
   { id: 'woman', zone: 'street', at: [6.4, 2.7, 9.8], stand: [5.5, 9.0] },
   { id: 'cruiser', zone: 'street', at: [13.2, 2.5, 9.5], stand: [13.2, 7.8] },
   { id: 'stoop', zone: 'street', at: [43.8, 2.6, -6.6], stand: [43.8, -5.4] },
-  { id: 'passage', zone: 'street', at: [55.0, 2.4, -13.0], stand: [55.0, -12.0] },
+  { id: 'passage', zone: 'street', at: [55.5, 4.6, -13.4], stand: [55.2, -11.2] },
   { id: 'bins', zone: 'street', at: [50.2, 2.1, -16.5], stand: [51.3, -16.4] },
   { id: 'hotel', zone: 'street', at: [HOTEL_DOOR.x, 2.7, HOTEL_DOOR.z + 0.3], stand: [HOTEL_DOOR.x, -6.4] },
   { id: 'records', zone: 'street', at: [RECORDS_DOOR.x, 2.7, RECORDS_DOOR.z + 0.3], stand: [RECORDS_DOOR.x, -6.5] },

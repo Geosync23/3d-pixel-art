@@ -4,8 +4,9 @@ import { ww2 } from './ww2.js';
 import { breach } from './breach.js';
 import { whiteout } from './whiteout.js';
 import { drop } from './drop.js';
+import { fields } from './fields.js';
 
-const VIGNETTES = { ww2, breach, whiteout, drop };
+const VIGNETTES = { ww2, breach, whiteout, drop, fields };
 // the hash is the vignette name, optionally followed by options joined with hyphens (ww2-bocage-480-hi): look, lines, detail
 const [wanted, ...options] = location.hash.replace('#', '').split('-');
 const name = VIGNETTES[wanted] ? wanted : 'ww2';

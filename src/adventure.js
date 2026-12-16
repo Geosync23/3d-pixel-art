@@ -94,6 +94,10 @@ export function createAdventure(ctx) {
         // "upstairs" is the stairs and the office together; the way in is the foot of the stairs
         inside: (x, z) => x - RC.x >= ST.x1 || (z - RC.z < 0.5 && x - RC.x > ST.x0 + 0.3),
         path: [[RC.x - 9.2, RC.z - 0.4], [RC.x + ST.x0 + 0.7, RC.z - 0.4], [RC.x + ST.x1 + 0.5, RC.z - 0.4]],
+      }, {
+        // the hall beside the stairs: entered from the landing, never across the foot of the stairs
+        inside: (x, z) => z - RC.z > 0.6 && x - RC.x > ST.x0 - 0.05 && x - RC.x < ST.x1 - 0.2,
+        path: [[RC.x - 9.3, RC.z + 1.65]],
       }],
       planes: [RC.UP, 0],
       cam: { az: -0.5, azMin: -0.85, azMax: -0.15, zoom: 1.55, lift: 2.0 },
@@ -194,7 +198,7 @@ export function createAdventure(ctx) {
         // pushing against a wall: give up after a moment. If she was nearly there, that counts as arriving.
         stuck = moved ? 0 : stuck + dt;
         if (stuck > 0.5 && !held) {
-          const near = !path.length && d < 1.6;
+          const near = !path.length && d < 0.9;
           if (near) arrived();
           else stopWalking();
         }

@@ -143,8 +143,8 @@ export function createStory({ speakers, hotspots, beats, title }, host) {
           line.tFull = t;
           ui.say.classList.add('full');
         }
-        if (line.full && t - line.tFull > HOLD + line.text.length * HOLD_PER_CHAR) next();
         place(line.who);
+        if (line.full && t - line.tFull > HOLD + line.text.length * HOLD_PER_CHAR) next();
         return;
       }
       if (queue.length) {
