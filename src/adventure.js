@@ -599,6 +599,10 @@ export function createAdventure(ctx) {
       markTick(0);
       return story.trigger(h.id);
     },
+    screenOf(id) {
+      const h = HOTSPOTS.find((q) => q.id === id);
+      return toScreen(h.at[0], h.at[1], h.at[2]);
+    },
     setCamera(az, zoom) {
       _off.copy(camera.position).sub(controls.target);
       const cur = Math.atan2(_off.x, _off.z);

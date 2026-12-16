@@ -3,21 +3,24 @@
 // spot he stands on afterwards. The map is a flat, simplified model that is scaled up as he falls; the pasture is a real
 // height-field with ditches you can stand in.
 import * as THREE from 'three';
-import { batcher, heightField, groundGlow, valueNoise, blink } from './kit.js';
+import { batcher, groundGlow, blink } from './kit.js';
+import { createLandscape, tonesFor } from './landscape.js';
+import { MORNING } from './daylight.js';
 
 // the pasture, and the places in it that the vignette needs to know about
 export const PASTURE = {
   x0: -35, x1: 35, z0: -25, z1: 25,
   // where each man comes down
-  lofty: { x: -17, z: -8.5 },
-  taff: { x: -3, z: 15.5 },
-  joe: { x: -31.2, z: 9 },
-  pryce: { x: 31, z: 0.4 },
-  willow: { x: -8, z: -3 },
-  cow: { x: 15, z: 7 },
-  signpost: { x: 32.6, z: 3.2 },
-  bundle: { x: -21.5, z: -5 },
-  gap: { x: 34, z: 0 },
+  // Lofty came down in the standing wheat with the gun's container; Taff at the edge of the flood; Joe in the trees to the west
+  lofty: { x: 22, z: -13 },
+  taff: { x: -3, z: 12.6 },
+  joe: { x: -32.4, z: 12 },
+  pryce: { x: 32.5, z: 0.6 },
+  willow: { x: -9, z: -8.5 },
+  cow: { x: 2, z: 5.5 },
+  signpost: { x: 33.2, z: 2.9 },
+  bundle: { x: 24.6, z: -11.2 },
+  gap: { x: 35, z: 0.3 },
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -202,163 +205,87 @@ export function buildMap(app, P) {
 // ---------------------------------------------------------------------------------------------------------------------
 // The pasture
 // ---------------------------------------------------------------------------------------------------------------------
-/** Returns { group, groundY(x, z), slow(x, z), blocked(x, z), tick(t), bundleLight }. */
+/**
+ * The pasture is described with the landscape module and lit by the daylight clock, so its colours are the clear-morning
+ * ramps (MORNING) and the night comes from the light and the palette, not from dark paint.
+ * Returns { group, L (the landscape), groundY(x, z), slow(x, z), blocked(x, z), wet(x, z), tick(t) }.
+ */
 export function buildPasture(app, P) {
-  const { T, G, rng } = app;
-  const group = new THREE.Group();
-  app.scene.add(group);
+  const { T, G } = app;
   const A = PASTURE;
-  const lumps = valueNoise(11);
-  const patch = valueNoise(29);
-  const smooth = (e0, e1, v) => {
-    const k = THREE.MathUtils.clamp((v - e0) / (e1 - e0), 0, 1);
-    return k * k * (3 - 2 * k);
-  };
-  // tone: 0 grass, 1 pale grass, 2 mud, 3 ditch bank, 4 water, 5 rush
-  const terrain = (x, z) => {
-    let y = (lumps(x * 0.12, z * 0.12) - 0.5) * 0.5 + (lumps(x * 0.5 + 7, z * 0.5) - 0.5) * 0.12;
-    let tone = patch(x * 0.09, z * 0.11) > 0.6 ? 1 : 0;
-    if (patch(x * 0.3 + 50, z * 0.3) > 0.86) tone = 2;
-    // the marsh: the ground runs down into standing water along the south side
-    const wet = smooth(13.5, 19, z + Math.sin(x * 0.2) * 1.6);
-    if (wet > 0) {
-      y -= wet * 0.9;
-      tone = wet > 0.55 ? 4 : 5;
-    }
-    // two ditches: one across the north, one running south into the marsh. Cut straight, kept clear.
-    const ditch = (d, inRange) => {
-      if (!inRange || d > 1.7) return;
-      const cut = smooth(1.5, 0.45, d);
-      y -= cut * 0.95;
-      tone = d < 0.5 ? 4 : cut > 0.1 ? 3 : tone;
-    };
-    ditch(Math.abs(z + 12), x > -30 && x < 20.5);
-    ditch(Math.abs(x - 8), z > -12 && z < 19);
-    // the hole Taff found: a shell scrape at the marsh edge, waist deep
-    const hole = Math.hypot(x - A.taff.x, z - A.taff.z);
-    if (hole < 2.4) {
-      y = Math.min(y, -1.0 * smooth(2.2, 0.9, hole) + 0.0);
-      if (hole < 1.6) tone = 2;
-    }
-    return { y, tone };
-  };
-  const groundY = (x, z) => terrain(x, z).y;
-  const TONES = [[P.olive[2], P.olive[3]], [P.olive[3], P.olive[2]], [P.mud[1], P.mud[0]], [P.mud[1], P.olive[1]], [P.night[1], P.night[2]], [P.olive[1], P.olive[2]]];
-  const fleck = valueNoise(5);
-  const field = heightField(group, {
-    width: 96,
-    depth: 76,
-    cell: 0.4,
-    height: groundY,
-    color: (x, z) => TONES[terrain(x, z).tone][fleck(x * 1.1, z * 1.1) > 0.68 ? 1 : 0],
-    material: T(0xffffff, { vertexColors: true }),
-  });
-  field.mesh.castShadow = true;
-
-  // water that takes the moon: flat emitters laid just under the banks
-  const WB = batcher(group, { cast: false, receive: false });
-  const water = G(P.night[2], 1.0);
-  const glint = G(P.night[5], 1.0);
-  WB.box(50, 0.04, 0.9, water, -5, -0.72, -12);
-  WB.box(0.9, 0.04, 31, water, 8, -0.72, 3.5);
-  WB.box(96, 0.04, 24, water, 0, -0.62, 28);
-  for (let i = 0; i < 70; i++) WB.box(rng.range(1.5, 5), 0.03, 0.16, glint, rng.range(-44, 44), -0.58, rng.range(18.5, 36));
-  for (let i = 0; i < 9; i++) WB.box(rng.range(0.8, 2.2), 0.03, 0.12, glint, rng.range(-28, 18), -0.69, -12 + rng.range(-0.2, 0.2));
-  WB.flush();
-
-  const K = batcher(group);
-  const leaf = (r) => new THREE.SphereGeometry(r, 7, 5).scale(1, 0.8, 1);
-  // hedgerow bank on three sides: earth below, dense growth above, a gap in the east side where the lane begins
-  const hedge = (x, z, alongX) => {
-    const y = groundY(x, z);
-    K.box(alongX ? 1.1 : 2.0, 0.8, alongX ? 2.0 : 1.1, T(P.mud[1]), x, y + 0.25, z);
-    for (let k = 0; k < 4; k++) {
-      const r = rng.range(0.45, 0.8);
-      K.geo(leaf(r), T(rng.pick([P.olive[0], P.olive[1], P.olive[1], P.olive[2]])), x + rng.range(-0.5, 0.5), y + 0.9 + rng.range(0, 1.3), z + rng.range(-0.5, 0.5), rng() * 3, rng() * 3, 0);
-    }
-  };
-  for (let x = A.x0 - 1; x <= A.x1 + 1; x += 1.0) hedge(x, A.z0 - 1, true);
-  for (let z = A.z0; z <= A.z1 - 4; z += 1.0) hedge(A.x0 - 1, z, false);
-  for (let z = A.z0; z <= A.z1 - 4; z += 1.0) if (Math.abs(z - A.gap.z) > 2.2) hedge(A.x1 + 1, z, false);
-  // trees standing in the hedge
-  for (const [x, z] of [[-28, -26], [-9, -26.2], [14, -26], [30, -26], [-36.2, -14], [-36, 3], [36.2, -16], [36, 13]]) {
-    const y = groundY(x, z);
-    const h = rng.range(4.5, 6.5);
-    K.cyl(0.16, 0.3, h, 6, T(P.mud[0]), x, y + h / 2, z, 0.04, 0, 0.05);
-    for (let k = 0; k < 13; k++) {
-      const up = rng.range(0.68, 1.12);
-      K.geo(leaf(rng.range(0.6, 1.1)), T(up > 0.98 ? P.olive[2] : rng.pick([P.olive[0], P.olive[1], P.olive[1]])), x + rng.range(-1.6, 1.6) * (1.25 - up), y + h * up, z + rng.range(-1.4, 1.4) * (1.25 - up), rng() * 3, rng() * 3, 0);
-    }
-  }
-  // gate posts and a leaning gate at the gap, and the signpost beside it
-  for (const s of [-1, 1]) K.box(0.24, 1.5, 0.24, T(P.mud[2]), A.gap.x + 0.6, groundY(A.gap.x, s * 2) + 0.7, A.gap.z + s * 2.1);
-  for (const dy of [0.45, 0.8, 1.15]) K.box(0.08, 0.1, 3.4, T(P.mud[2]), A.gap.x + 1.4, groundY(A.gap.x, 0) + dy, A.gap.z + 3.6, 0, 0.9, 0);
-  const sy = groundY(A.signpost.x, A.signpost.z);
-  K.box(0.14, 2.5, 0.14, T(P.mud[2]), A.signpost.x, sy + 1.25, A.signpost.z);
-  K.box(1.5, 0.3, 0.07, T(P.pale[0]), A.signpost.x + 0.55, sy + 2.3, A.signpost.z, 0, 0.3, 0);
-  K.box(1.3, 0.3, 0.07, T(P.pale[0]), A.signpost.x - 0.4, sy + 1.92, A.signpost.z, 0, -0.9, 0);
-  K.box(0.9, 0.12, 0.08, T(P.mud[0]), A.signpost.x - 0.45, sy + 1.92, A.signpost.z + 0.02, 0, -0.9, 0);
-  // the pollard willow by the north ditch: a fat short trunk, a knuckle, whips standing out of it
-  const wy = groundY(A.willow.x, A.willow.z);
-  K.cyl(0.5, 0.65, 2.3, 8, T(P.mud[1]), A.willow.x, wy + 1.15, A.willow.z, 0, 0, 0.06);
-  K.geo(new THREE.SphereGeometry(0.85, 7, 5), T(P.mud[1]), A.willow.x + 0.1, wy + 2.5, A.willow.z);
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2;
-    K.box(0.07, rng.range(1.6, 2.6), 0.07, T(k % 3 ? P.olive[2] : P.olive[3]), A.willow.x + 0.1 + Math.cos(a) * 0.9, wy + 3.3, A.willow.z + Math.sin(a) * 0.9, Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
+  const D = MORNING;
+  const L = createLandscape(app, { bounds: { x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1 }, margin: 30, cell: 0.5, tones: tonesFor(D), seed: 44 });
+  L.roll({ amp: 0.85, scale: 0.04, detail: 0.12 });
+  // the low south-west corner is flooded; a drain cut across the north of the pasture runs down into it
+  L.hollow(-9, 20.5, 1, 1.5, { rx: 25, rz: 10, wet: true });
+  L.ditch([[-33, -11], [-12, -13], [5, -11.5], [8, -3], [6.5, 7], [3, 13]], { width: 2.0, depth: 1.0 });
+  // the hole Taff found, at the edge of the wet
+  L.hollow(A.taff.x, A.taff.z, 2.1, 1.0);
+  L.knoll(-24, -18, 9, 1.2);
+  // two fields east of a hedgebank: standing wheat north of the farm track, stubble south of it
+  L.field('pasture', { x0: A.x0, x1: 11, z0: A.z0, z1: 11 });
+  L.field('wheat', { x0: 14, x1: 34, z0: -24, z1: -2.4 });
+  L.field('stubble', { x0: 14, x1: 34, z0: 3.4, z1: 24 });
+  L.boundary('hedgebank', [[12.5, -26], [11.5, -8], [12.8, 8], [12, 26]], { gaps: [{ at: 0.51, width: 3.6, gate: true }] });
+  L.boundary('wire', [[14, 2.6], [34, 2.4]]);
+  // the track: in from the west, through the gate, and out through the trees to the lane. Where it leaves is "the gap".
+  L.path('track', [[-34, 4], [-20, 1.5], [-4, 0], [12.3, 0.4], [24, 0.2], [36, 0.2], [66, 0.6]]);
+  L.path('footpath', [[-4, 0], [-7, -6], [-14, -9.5], [-24, -10]]);
+  L.scatter({ density: 1.1 });
+  // props of this pasture, merged with everything else
+  const lit = (hex) => T(hex);
+  // the pollard willow by the ditch: a fat short trunk, a knuckle, whips standing out of it
+  const wy = L.heightAt(A.willow.x, A.willow.z);
+  const KW = L.batch(A.willow.x);
+  KW.cyl(0.5, 0.65, 2.3, 8, lit(D.mud[1]), A.willow.x, wy + 1.15, A.willow.z, 0, 0, 0.06);
+  KW.geo(new THREE.SphereGeometry(0.85, 7, 5), lit(D.mud[2]), A.willow.x + 0.1, wy + 2.5, A.willow.z);
+  for (let k = 0; k < 18; k++) {
+    const a = (k / 18) * Math.PI * 2;
+    KW.box(0.07, 1.6 + (k % 4) * 0.3, 0.07, lit(k % 3 ? D.olive[3] : D.olive[4]), A.willow.x + 0.1 + Math.cos(a) * 0.9, wy + 3.3, A.willow.z + Math.sin(a) * 0.9, Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
   }
   // a cow that died some days ago
-  const cy = groundY(A.cow.x, A.cow.z);
-  K.box(1.9, 0.75, 0.9, T(P.night[2]), A.cow.x, cy + 0.34, A.cow.z, 0, 0.5, 0);
-  K.box(0.55, 0.45, 0.45, T(P.night[2]), A.cow.x + 1.05, cy + 0.26, A.cow.z - 0.62, 0, 0.5, 0);
-  K.box(0.7, 0.5, 0.5, T(P.pale[0]), A.cow.x - 0.25, cy + 0.5, A.cow.z + 0.1, 0, 0.5, 0);
-  for (const [lx, lz] of [[-0.6, 0.7], [0.5, 0.75]]) K.box(0.14, 0.14, 0.9, T(P.night[2]), A.cow.x + lx, cy + 0.2, A.cow.z + lz, 0, 0.5, 0);
-  // grass in tufts, rush and reed along the wet edge and the ditches
-  for (let i = 0; i < 1500; i++) {
-    const x = rng.range(A.x0, A.x1);
-    const z = rng.range(A.z0, A.z1 + 6);
-    const g = terrain(x, z);
-    if (g.tone === 4 || g.tone === 2) continue;
-    const tall = g.tone === 5 || g.tone === 3;
-    const col = T(tall ? rng.pick([P.olive[3], P.mud[2], P.olive[2]]) : rng.pick([P.olive[2], P.olive[3], P.olive[4]]));
-    for (let b = 0; b < 3; b++) {
-      const h = tall ? rng.range(0.6, 1.3) : rng.range(0.18, 0.44);
-      K.box(0.07, h, 0.07, col, x + rng.range(-0.15, 0.15), g.y + h / 2 - 0.03, z + rng.range(-0.15, 0.15), rng.range(-0.25, 0.25), 0, rng.range(-0.25, 0.25));
-    }
-  }
-  // the weapons container by the north ditch: a long drum, its canopy collapsed beside it
-  const by = groundY(A.bundle.x, A.bundle.z);
-  K.geo(new THREE.CylinderGeometry(0.28, 0.28, 1.7, 8).rotateZ(Math.PI / 2), T(P.olive[3]), A.bundle.x, by + 0.28, A.bundle.z, 0, 0.5, 0);
-  for (const s of [-0.5, 0, 0.5]) K.geo(new THREE.CylinderGeometry(0.3, 0.3, 0.07, 8).rotateZ(Math.PI / 2), T(P.mud[2]), A.bundle.x + s * Math.cos(0.5), by + 0.28, A.bundle.z - s * Math.sin(0.5), 0, 0.5, 0);
-  K.geo(new THREE.SphereGeometry(1.5, 9, 5).scale(1, 0.14, 0.8), T(P.pale[0]), A.bundle.x - 2.4, by + 0.18, A.bundle.z + 0.6, 0, 0.4, 0);
-  K.flush();
-  // its marker light: a small red lamp, one blink a second
-  const bundleLight = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), G(P.red[4], 1.8));
-  bundleLight.position.set(A.bundle.x + 0.6, by + 0.66, A.bundle.z - 0.3);
+  const cy = L.heightAt(A.cow.x, A.cow.z);
+  const KC = L.batch(A.cow.x);
+  KC.box(1.9, 0.75, 0.9, lit(D.mud[1]), A.cow.x, cy + 0.34, A.cow.z, 0, 0.5, 0);
+  KC.box(0.55, 0.45, 0.45, lit(D.mud[1]), A.cow.x + 1.05, cy + 0.26, A.cow.z - 0.62, 0, 0.5, 0);
+  KC.box(0.7, 0.5, 0.5, lit(D.sky[6]), A.cow.x - 0.25, cy + 0.5, A.cow.z + 0.1, 0, 0.5, 0);
+  for (const [lx, lz] of [[-0.6, 0.7], [0.5, 0.75]]) KC.box(0.14, 0.14, 0.9, lit(D.mud[1]), A.cow.x + lx, cy + 0.2, A.cow.z + lz, 0, 0.5, 0);
+  // the signpost where the track goes into the trees
+  const sy = L.heightAt(A.signpost.x, A.signpost.z);
+  const KS = L.batch(A.signpost.x);
+  KS.box(0.14, 2.5, 0.14, lit(D.mud[2]), A.signpost.x, sy + 1.25, A.signpost.z);
+  KS.box(1.5, 0.3, 0.07, lit(D.sky[6]), A.signpost.x + 0.55, sy + 2.3, A.signpost.z, 0, 0.3, 0);
+  KS.box(1.3, 0.3, 0.07, lit(D.sky[6]), A.signpost.x - 0.4, sy + 1.92, A.signpost.z, 0, -0.9, 0);
+  KS.box(0.9, 0.12, 0.08, lit(D.mud[0]), A.signpost.x - 0.45, sy + 1.92, A.signpost.z + 0.02, 0, -0.9, 0);
+  // the weapons container, down in the wheat with its canopy collapsed over the crop beside it
+  const by = L.heightAt(A.bundle.x, A.bundle.z);
+  const KB = L.batch(A.bundle.x);
+  KB.geo(new THREE.CylinderGeometry(0.28, 0.28, 1.7, 8).rotateZ(Math.PI / 2), lit(D.olive[2]), A.bundle.x, by + 0.28, A.bundle.z, 0, 0.5, 0);
+  for (const s of [-0.5, 0, 0.5]) KB.geo(new THREE.CylinderGeometry(0.3, 0.3, 0.07, 8).rotateZ(Math.PI / 2), lit(D.mud[3]), A.bundle.x + s * Math.cos(0.5), by + 0.28, A.bundle.z - s * Math.sin(0.5), 0, 0.5, 0);
+  KB.geo(new THREE.SphereGeometry(1.5, 9, 5).scale(1, 0.14, 0.8), lit(D.sky[6]), A.bundle.x - 2.4, by + 1.25, A.bundle.z + 0.6, 0, 0.4, 0);
+  L.build();
+  const group = L.group;
+  // its marker light: a small red lamp on a stalk above the corn, one blink a second
+  const bundleLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), G(P.red[4], 1.8));
+  bundleLight.position.set(A.bundle.x + 0.6, by + 1.5, A.bundle.z - 0.3);
   group.add(bundleLight);
-  const bundlePool = groundGlow(P.red[4], 3, 2.4, 0.4);
-  bundlePool.position.set(A.bundle.x + 0.6, by + 0.08, A.bundle.z - 0.3);
-  group.add(bundlePool);
+  const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.4, 0.04), lit(D.mud[1]));
+  stalk.position.set(A.bundle.x + 0.6, by + 0.75, A.bundle.z - 0.3);
+  group.add(stalk);
 
-  const pasture = { group, groundY, terrain, field };
-  /** Wet ground slows a man down. */
-  pasture.slow = (x, z) => {
-    const tone = terrain(x, z).tone;
-    return tone === 4 ? 0.45 : tone === 5 ? 0.7 : 1;
-  };
-  /** The hedge, the tree, the cow and the edge of the world. */
+  const pasture = { group, L, groundY: L.heightAt, slow: L.slow };
+  pasture.wet = (x, z) => L.toneAt(x, z) === 'wet';
+  /** The landscape's own solids, plus the willow and the cow. */
   pasture.blocked = (x, z) => {
-    if (x < A.x0 + 0.4 || z < A.z0 + 0.4 || z > A.z1 + 3) return true;
-    if (x > A.x1 - 0.2 && Math.abs(z - A.gap.z) > 1.7) return true;
-    if (x > A.x1 + 3) return true;
+    if (x > A.x1 - 0.1 && Math.abs(z - A.gap.z) < 2.2 && x < A.x1 + 3) return false;
+    if (L.blocked(x, z)) return true;
     if (Math.hypot(x - A.willow.x, z - A.willow.z) < 1.0) return true;
     if (Math.hypot(x - A.cow.x, z - A.cow.z) < 1.2) return true;
     return false;
   };
   pasture.tick = (t) => {
     if (!group.visible) return;
-    const on = Math.floor(t * 2) % 2 === 0;
-    bundleLight.visible = on;
-    bundlePool.visible = on;
+    bundleLight.visible = Math.floor(t * 2) % 2 === 0;
   };
   return pasture;
 }

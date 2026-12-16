@@ -2,6 +2,7 @@
 // Usage (after `npm run build`):  node tools/shot.js [outDir] [--tour]
 //   without --tour: the quick smoke check (start, a tap, the three looks)
 //   with --tour:    also drives the whole chapter through the testing hooks on window.__city and photographs every location
+//   with --walk:    instead, really walks two routes by clicking markers (through the diner door to the booth; up the stairs)
 // Needs Playwright with Chromium available (`npm i -D playwright && npx playwright install chromium` if it is not already on the machine).
 // Software WebGL runs at a few frames a second, so anything timed (typing, the camera, traffic) plays slower here than for a person.
 // A screenshot cannot judge motion, sound or frame rate on a phone.
@@ -11,6 +12,7 @@ import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');   // require, so a globally installed Playwright is found too
 const args = process.argv.slice(2);
 const tour = args.includes('--tour');
+const walk = args.includes('--walk');
 const page = fileURLToPath(new URL('../build/index.html', import.meta.url));
 const out = args.find((a) => !a.startsWith('--')) || fileURLToPath(new URL('../shots', import.meta.url));
 mkdirSync(out, { recursive: true });
@@ -47,6 +49,38 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   if (name === 'wide' && !tour) {
     for (const i of [2, 3]) { await p.click('#pal'); await shot(`look${i}`, 1500); }
     await p.click('#pal');
+  }
+  if (walk && name === 'wide') {
+    const where = () => run(() => { const c = window.__city; return { zone: c.adv.zone.name, x: +c.H.x.toFixed(2), z: +c.H.z.toFixed(2), sitting: !!c.H.sit, busy: c.story.busy, line: (document.getElementById('say').textContent || '').slice(0, 50) }; });
+    const clickMarker = async (id) => { const s = await run((i) => window.__city.adv.screenOf(i), id); await p.mouse.click(s.x, s.y + 10); };
+    // from the pavement outside the diner to Odile's booth: through the door, round the end of the booths
+    await run(() => { const a = window.__city.adv; a.teleport(60.5, -5.5); a.setCamera(-0.3, 1.2); });
+    await p.waitForTimeout(2500);
+    await clickMarker('booth');
+    await p.waitForTimeout(45000);
+    console.log('[walk] to the booth:', JSON.stringify(await where()));
+    await shot('walk-booth', 500);
+    await run(() => window.__city.story.skip());
+    await p.waitForTimeout(2000);
+    await run(() => window.__city.story.skip());
+    // and out again, to the passage
+    await clickMarker('passage');
+    await p.waitForTimeout(45000);
+    console.log('[walk] out to the passage:', JSON.stringify(await where()));
+    await run(() => window.__city.story.skip());
+    // the records office: from the street door up the stairs to the file cabinet
+    await run(() => { const c = window.__city; c.story.setFlags(['truth']); c.adv.goZone('records', 'start', true); });
+    await p.waitForTimeout(3000);
+    await clickMarker('file');
+    await p.waitForTimeout(70000);
+    console.log('[walk] up to the file cabinet:', JSON.stringify(await where()), 'height', await run(() => +window.__city.H.base.toFixed(2)));
+    await shot('walk-file', 500);
+    await run(() => window.__city.story.skip());
+    await p.waitForTimeout(1500);
+    await run(() => window.__city.story.skip());
+    await clickMarker('mail');
+    await p.waitForTimeout(70000);
+    console.log('[walk] back down to the mailboxes:', JSON.stringify(await where()), 'height', await run(() => +window.__city.H.base.toFixed(2)));
   }
   if (tour) {
     const A = 'window.__city.adv';
