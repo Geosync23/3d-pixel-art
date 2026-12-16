@@ -1,0 +1,197 @@
+# Genre prototypes
+
+Three small playable vignettes that put the pixel look to work in other genres. They are quick comparables, not finished
+games: one core mechanic each, placeholder text, no sound at all.
+
+| Hash | Vignette | Mechanic |
+|---|---|---|
+| `#ww2` | A muddy field at overcast dawn, one soldier, a machine gun sweeping from off the right edge | Cover |
+| `#breach` | A cutaway single-storey building at night, a team of four | Plan, then execute |
+| `#whiteout` | An Antarctic research station in a daylight blizzard, generator down | Visibility and tether |
+
+The corner buttons switch between them by reloading the page with a new hash.
+
+## Build, run, check
+
+```bash
+npx vite build -c vite.proto.config.js     # -> build/proto/index.html, one self-contained file, no network requests
+node tools/shot-proto.js [outDir] [ww2|breach|whiteout ...]   # headless check and screenshots
+npx vite -c vite.proto.config.js           # dev server; open /proto.html#ww2
+```
+
+The main demo's `npm run build` is separate and does not touch `build/proto/`.
+
+`tools/shot-proto.js` loads each vignette at 1400x800 and 420x860, reports page and console errors, any network request,
+mesh and point-light counts, then drives the mechanic and saves a screenshot of each key state. Real clicks are used for
+the first interaction of each vignette and for the whole of the breach plan when the target is on screen; the rest goes
+through the debug handle. Software WebGL runs at a few frames a second, so the script advances the simulation itself with
+`window.__proto.step(seconds)`. **Motion, timing feel and frame rate cannot be judged from it.**
+
+Debug handle: `window.__proto` is the app (`name`, `scene`, `camera`, `look`, `state`, `time`, `step(seconds)`,
+`stats()`, `toScreen(x, y, z)`, `groundAt(clientX, clientY)`, `captionLog`). `state` is the vignette's own state object.
+
+## Files
+
+```
+proto.html                page shell: canvas, corner buttons, HUD, caption bubble (system monospace font, no web fonts)
+vite.proto.config.js      single-file build to build/proto/, renames proto.html to index.html
+src/proto/main.js         picks the vignette from the hash
+src/proto/kit.js          the shared, genre-neutral layer (below)
+src/proto/palettes.js     the three palettes, as named ramps
+src/proto/ww2.js          vignette 1
+src/proto/breach.js       vignette 2
+src/proto/whiteout.js     vignette 3
+tools/shot-proto.js       headless check
+```
+
+Nothing in `src/proto/` imports `src/city.js` (it builds the whole city on import). The vignettes use `src/pixel-look.js`
+and `src/model-kit.js` unchanged.
+
+## The shared kit (`src/proto/kit.js`)
+
+Written one statement per line. Nothing in it knows about a particular vignette.
+
+| Export | What it is |
+|---|---|
+| `createApp(opts)` | Renderer, scene, isometric camera, pixel look, resize, frame loop with `dt`. Returns the app. `app.T(hex)` is the cached lit (toon) material and `app.G(hex, k, fog)` the cached emitter (glow) material. `app.onTick(fn)` registers a per-frame callback `(time, dt)`. `app.step(seconds)` advances the simulation in fixed steps for headless use. `viewHeight` may be a function of aspect ratio. `radialFog: true` measures fog from `app.fogCenter` on the ground instead of from the camera (whiteout). |
+| `batcher(parent)` | `box`, `cyl`, `geo`, then `flush()` merges everything that shares a material into one mesh. The same idea as `bayKit` in `city.js`. |
+| `heightField(parent, opts)` | A grid mesh whose height and vertex colour come from functions, with `rebuild()`. This is how terrain you can stand below is made: holes are real geometry, and the same height function gives the character his ground height. |
+| `groundGlow(color, w, d, opacity, tint)` | The fake light: an oval on the ground. Additive for dark scenes; `tint = true` blends the colour in instead, for bright ground where adding light only clips to white. |
+| `pointerInput(app, handlers)` | One finger / left button: `onTap`, `onHold` (every frame while pressed, with seconds held), `onRelease`, and optional drag-to-pan. |
+| `cameraRig(app, opts)` | Follows a point with easing, or is nudged by a drag; optional bounds. |
+| `character(app, opts)` | Wraps `human()`: tap-to-walk movement with turning and sliding collision, a gait cycle (`walk`, `run`, `trudge`), and stance switching by blending leg and spine angles (`stand`, `combat`, `kneel`, `duck`, `run`, `hero`, `reel`). You supply `groundY(x, z)` and `blocked(x, z)`. Arms holding a weapon keep the pose `human()` solved for them. |
+| `caption(app, anchor)` | The typed speech bubble. `say(text)` queues a line; `once(key, text)` says it the first time only. Lines are triggered by events, never by a clock. |
+| `hud` | `title`, `hint`, `theme` (CSS colours per vignette), `meter` (stepped blocks), `tag`, `button`, `panel`, `label` (a small numbered disc pinned to a world point). |
+| `mulberry32`, `valueNoise` | Seeded random numbers and seeded 2D noise, so screenshots repeat. |
+| `blink`, `stepped`, `css` | Stepped on/off, stepped fades, hex to CSS. |
+
+Rules the kit keeps from the main project: lit things are `T`, emitters are `G`, dense detail goes through a batcher,
+randomness is seeded, flicker is stepped.
+
+## 1. `ww2` — cover
+
+**What it shows.** A field with a shattered treeline, a hedgerow, a broken stone wall, shell craters with standing water,
+four dug foxholes with sandbagged parapets, knife-rest obstacles, a burning half-track wreck, a ruined farmhouse in the
+haze. One soldier with a rifle. A wounded man sits in the far crater. No insignia, no national symbols.
+
+**Controls.** Tap a marked cover spot (small pale diamonds: holes, craters, the wall, the wreck) and he dashes there and
+drops to a knee. Tap open ground and he runs there and kneels, exposed. Hold on the ground beside him while he is still
+and in the open, about two and a half seconds, and he digs a shallow scrape that becomes cover.
+
+**Mechanic.** The gun fires bursts of 1.5 to 2 seconds with about 3 seconds between. Each burst walks across the field
+as tracers (glow streaks) and stepped dirt puffs. In the open during a burst the `pinned` meter rises; near misses add to
+it. In cover it falls and he pulls his head in. At full he is driven back to the last cover he reached: no wound, no
+death screen. Goal: reach the wounded man (orange marker).
+
+**Below ground.** Foxholes and craters are cut into the height-field. In a foxhole his feet are 1.1 below the surface
+and only head and shoulders show; the ground mesh shadows itself, which is what makes the hole read as depth. The wall
+of each pit toward the camera is cut back slightly so the view reaches him.
+
+**Palette (27).** mud ×8, olive/khaki ×5, cold sky grey ×7, fire ×5, skin ×2.
+
+**Captions.** First cover, first near miss, driven back, first sight of the wounded man, digging, reaching him.
+
+**Counts.** About 145 to 157 meshes. Point lights: 1 (the wreck fire) plus 1 muzzle flash while the gun fires.
+
+**Rough.**
+- Cover is by designated spot, not by geometry: a round never stops at the wall. You are safe when you have arrived at a
+  spot, exposed everywhere else.
+- The gun is off-screen on most screens; the tracers and the `gun: firing` tag are what you read.
+- The hero's and the wounded man's faces and hands are a few pixels. The pale haversack is his high-contrast feature; he
+  has no glowing one.
+- No pathfinding: he slides along the wall and the wreck.
+- The dug scrape was checked through the debug handle, not by a real two-second hold.
+
+## 2. `breach` — plan, then execute
+
+**What it shows.** Five rooms and a corridor, no roof, interior walls cut to 1.1 so every room is open to view, far walls
+left tall as a backdrop. Nine doors, two of them from outside. Four operators in dark kit, each with shoulder lights and
+a helmet strip in their own colour (cyan, amber, green, violet). Unseen rooms are black. Seen rooms with a lamp turn
+warm; seen rooms without one turn blue.
+
+**Controls (plan).** Nothing moves. Tap an operator (or their button), then tap doors and rooms in order. The route is
+drawn on the floor in the operator's colour with numbered waypoints. If you tap something that is not next door, the
+shortest way through the door graph is filled in. Tap the route's last door again to toggle a hold there (the label
+shows `H`). `Undo` removes the last waypoint. Drag to pan (needed on a phone). `Go` starts.
+
+**Execute.** Operators walk their routes, stack on doors in number order, and open them after half a second (the leaf
+swings in three steps, with a flash). Anyone held at a door waits for `Release holds`. A room is revealed when an
+operator is in it or has a clear line to its centre; a contact is revealed when an operator has a clear line to it within
+14 metres. Sight lines are tested against the same wall segments the geometry is built from, and closed doors block.
+Hostile contacts are red target silhouettes that fall flat with a flash; people who must not be shot are pale figures
+with raised hands and are left alone. When everyone has finished: rooms cleared, time, targets down, unarmed found, and
+whether anyone walked into an unseen contact. `Reset` reloads to plan again.
+
+**The catch.** Two hostiles stand in the blind corner beside a door (store room from the corridor, lounge from the
+corridor). An operator who first sees a hostile at under 2.6 metres has been surprised and is out (kneels, lights
+blink). Both corners can be seen safely from another door, or by a second operator passing the open door at an angle, so
+the plan matters.
+
+**Palette (28).** blue-black ×6, neutral interior ×6, warm lamp ×4, four accent ramps ×2, threat red ×2, skin ×2.
+
+**Captions.** Radio lines from whoever did the thing: first route, first hold, first door, first room seen, first
+contact, first unarmed, surprise, release, the end.
+
+**Counts.** 254 meshes at the start, 286 with every room shown (the four operators are about 55 meshes each and are not
+merged). Point lights: 1 at the start (the lot lamp), 4 with all three lit rooms revealed, plus 1 flash for a few frames.
+Operator lights are glow patches and ground ovals, not real lights.
+
+**Rough.**
+- Operators do not collide with each other or with furniture, and overlap when stacked.
+- A room counts as cleared on first sight of its centre, not when every corner has been seen.
+- Operators never miss and are never shot at; a surprise is the only failure.
+- Toggling a hold by tapping the same door again is easy to do by accident.
+- On a phone the building does not fit and operators are about 13 big pixels tall; pan by dragging.
+- `Reset` is a page reload.
+
+## 3. `whiteout` — visibility and tether
+
+**What it shows.** Four prefab huts on stilts with snow on their roofs, a lattice radio mast with a blinking red light, a
+snowcat, fuel drums, a line of route flags, six dead pole lamps, two battery beacons, and three guide ropes strung on
+posts with two gaps of open ground between them. One figure in an orange parka with a chest lamp.
+
+**Controls.** Tap to walk, or hold to keep walking toward the pointer. Tap a rope post to walk to it and clip on. While
+clipped, taps near the line slide you along it; a tap well away from it unclips you.
+
+**Mechanic.** Gusts and lulls alternate every 6 to 9 seconds, changing in quarter steps. In a gust the fog closes to a
+few metres around you, the light goes flat, the snow streaks lengthen and you walk at about half speed. The `bearing`
+meter holds while you are clipped on or within reach of a lit lamp. In the open in a gust it drains in about four
+seconds and your heading starts to wander; at zero the screen blanks and you are back at the last post you passed,
+clipped on. Goal: reach the generator shed (cyan light, exhaust stack). The pole lamps and hut windows then come on one
+at a time, outward from the shed, and every lamp is a bearing.
+
+**How the whiteout is drawn.** Fog distance is measured on the ground from the player (`radialFog`), not from the
+camera, so the scene closes in around him. Lamps, windows, the chest lamp and the mast light are `G` materials with fog
+off, so they show through. The outline pass draws silhouettes from depth after fog, which traced every hidden hut, so
+its strength is faded out with the gust and crease highlights are off in this vignette.
+
+**Palette (31), the first bright one.** snow ×9 (white down to deep blue-grey, close steps at the top), cold dark ×6,
+orange/red ×5, warm lamp ×4, cyan ×3, warning red ×2, skin ×2. Grade: dither 0.012, saturation 1, contrast 1, lift 0.
+Lit snow lands on the top two steps and shadow on the third and fourth, without stipple. Light pools use the `tint`
+mode of `groundGlow`, because additive light on white snow only clips.
+
+**Captions.** First full gust, first clip, leaving the line in a gust, bearing falling in the open, turned around,
+reaching the shed, the last light coming on.
+
+**Counts.** 60 meshes, 67 with the power on. Point lights: 0 until the generator runs, then 6 (one per pole lamp).
+
+**Rough.**
+- The station is compact so the routes fit; huts hide what is behind them, and there is no fade for a hut standing in
+  front of the player.
+- In a lull the lamps' real point lights add almost nothing on white snow; the pools and glowing heads carry it.
+- White streaks are invisible against lit snow in a lull; a second, blue-grey set of streaks carries the motion there.
+- With outlines faded in a gust, nearby objects lose their ink line too.
+- Being put back at the last post is a blank and a jump, not an animation.
+
+## What was checked, and how
+
+The script ran clean at both sizes (no page errors, no network requests, every mechanic reached its end state). The
+screenshots that were actually read: at 1400x800, the soldier at the start, running, in a foxhole, behind the wall,
+beside the wreck, in a dug scrape, under a burst in the open and at the goal; the breach plan with four routes and a
+hold, two points mid-execute and the clean outcome; the station in a lull, clipped on, in a gust on the rope, in a gust
+in the open, put back at the post, on the second rope, at the generator, relit in a lull and relit in a gust. At 420x860
+only a sample was read: the foxhole and a burst in the open, breach mid-execute and the outcome with two surprises,
+the whiteout in a gust in the open and relit. The phone layouts of the other states were not looked at.
+
+Not checked: anything that depends on real time or a real device. Run speed against burst timing, gust rhythm, walk
+cycles, door swing, flicker rates, touch input and frame rate on a phone all need a person at a real screen.

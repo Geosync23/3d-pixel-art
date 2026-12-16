@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>Pixel look — genre prototypes</title>
+<meta name="claude:search" content="Three small playable isometric pixel-art vignettes rendered in real 3D, switched from corner buttons. A dawn field where a soldier dashes between foxholes, craters and a wall under machine-gun bursts; a night building entry where you draw routes for four operators, then watch them clear rooms; and an Antarctic station in a whiteout where you follow guide ropes between gusts to restart the generator. Genre prototypes for a cover game, a tactical planning game and a survival game, with no sound yet.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <style>
   /* accent colours are set per vignette from src/proto/main.js */
-  :root { --ink: #15131c; --paper: #f3ebd7; --a1: #f065a8; --a2: #7fe0d4; --ui: #dfe8f5; --uibg: rgba(16,17,31,.85); --uiline: #5a6490; }
+  :root { --ink: #15131c; --paper: #f3ebd7; --a1: #f065a8; --a2: #7fe0d4; --ui: #dfe8f5; --uibg: rgba(16,17,31,.85); --uiline: #5a6490; --uion: #10111f; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #07070f; font-family: "Arial Narrow", "Roboto Condensed", Arial, sans-serif; -webkit-user-select: none; user-select: none; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; }
   #ui { position: fixed; left: 10px; bottom: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
   #ui button { pointer-events: auto; min-height: 44px; padding: 10px 14px; font: inherit; font-size: 13px; font-weight: bold; letter-spacing: .1em; text-transform: uppercase; color: var(--ui); background: var(--uibg); border: 1px solid var(--uiline); }
-  #ui button.on { background: var(--ui); color: #10111f; }
+  #ui button.on { background: var(--ui); color: var(--uion); }
   #ui button:disabled { opacity: .45; }
   #ui .gap { flex-basis: 100%; height: 0; }
   #title { position: fixed; left: 12px; top: 10px; right: 12px; color: var(--ui); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 1px 3px #000; pointer-events: none; }
@@ -24,7 +25,7 @@
   .meter .bar i.f { background: var(--a1); border-color: var(--a1); }
   .tag { padding: 3px 7px; background: var(--uibg); border: 1px solid var(--uiline); }
   .tag.hot { background: var(--a1); border-color: var(--a1); color: #10111f; text-shadow: none; }
-  #panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 230px; max-width: 84vw; padding: 14px 18px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--a1), -3px -3px 0 var(--a2); font: 15px/1.5 ui-monospace, Menlo, Consolas, "Courier New", monospace; display: none; pointer-events: none; }
+  #panel { position: fixed; right: 12px; top: 64px; min-width: 230px; max-width: 84vw; padding: 14px 18px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--a1), -3px -3px 0 var(--a2); font: 15px/1.5 ui-monospace, Menlo, Consolas, "Courier New", monospace; display: none; pointer-events: none; }
   #panel.on { display: block; }
   #panel b { letter-spacing: .12em; text-transform: uppercase; }
   /* numbered waypoint labels and other small markers projected from the scene */
@@ -36,7 +37,7 @@
   #say::before { margin-left: -13px; border-width: 17px 13px 0 3px; border-top-color: var(--ink); }
   #say::after { margin-left: -8.5px; margin-top: -4px; border-width: 12px 8px 0 1px; border-top-color: var(--paper); }
   #sayB { opacity: 0; }
-  @media (max-width: 480px) { #say { font-size: 14.5px; } #ui button { padding: 8px 9px; font-size: 11px; } }
+  @media (max-width: 480px) { #hud { top: 78px; } #panel { top: auto; bottom: 170px; left: 10px; right: 10px; max-width: none; font-size: 13px; } #say { font-size: 14.5px; } #ui button { padding: 8px 9px; font-size: 11px; } }
   #err { position: fixed; left: 8px; top: 40%; right: 8px; color: #ff9ad8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>
