@@ -29,7 +29,7 @@ export function buildMap(app, P) {
   const group = new THREE.Group();
   app.scene.add(group);
   const K = batcher(group, { cast: false });
-  const tones = [P.olive[1], P.olive[2], P.olive[0], P.mud[0], P.olive[1], P.mud[1]];
+  const tones = [P.olive[1], P.olive[2], P.olive[3], P.mud[1], P.olive[2], P.mud[2], P.olive[1]];
   // patchwork: irregular strips of fields, each strip cut into plots, with a hedge along most boundaries
   let z = -110;
   let row = 0;
@@ -47,7 +47,7 @@ export function buildMap(app, P) {
     row++;
   }
   // the pasture itself: a paler plot, its two ditches as dark lines, hedge on three sides with the gap to the east
-  K.box(70, 0.5, 50, T(P.olive[3]), 0, 0.1, 0);
+  K.box(70, 0.5, 50, T(P.olive[4]), 0, 0.1, 0);
   K.box(50, 0.2, 1.4, T(P.night[1]), -5, 0.42, -12);
   K.box(1.4, 0.2, 30, T(P.night[1]), 8, 0.42, 3);
   K.box(72, 2.2, 2, T(P.olive[0]), 0, 1.1, -26);
@@ -217,8 +217,8 @@ export function buildPasture(app, P) {
   // tone: 0 grass, 1 pale grass, 2 mud, 3 ditch bank, 4 water, 5 rush
   const terrain = (x, z) => {
     let y = (lumps(x * 0.12, z * 0.12) - 0.5) * 0.5 + (lumps(x * 0.5 + 7, z * 0.5) - 0.5) * 0.12;
-    let tone = patch(x * 0.14, z * 0.18) > 0.56 ? 1 : 0;
-    if (patch(x * 0.3 + 50, z * 0.3) > 0.72) tone = 2;
+    let tone = patch(x * 0.09, z * 0.11) > 0.6 ? 1 : 0;
+    if (patch(x * 0.3 + 50, z * 0.3) > 0.86) tone = 2;
     // the marsh: the ground runs down into standing water along the south side
     const wet = smooth(13.5, 19, z + Math.sin(x * 0.2) * 1.6);
     if (wet > 0) {
@@ -243,26 +243,26 @@ export function buildPasture(app, P) {
     return { y, tone };
   };
   const groundY = (x, z) => terrain(x, z).y;
-  const TONES = [[P.olive[2], P.olive[3]], [P.olive[3], P.olive[4]], [P.mud[1], P.mud[0]], [P.mud[1], P.olive[1]], [P.night[3], P.night[4]], [P.olive[1], P.olive[2]]];
+  const TONES = [[P.olive[2], P.olive[3]], [P.olive[3], P.olive[2]], [P.mud[1], P.mud[0]], [P.mud[1], P.olive[1]], [P.night[1], P.night[2]], [P.olive[1], P.olive[2]]];
   const fleck = valueNoise(5);
   const field = heightField(group, {
     width: 96,
     depth: 76,
     cell: 0.4,
     height: groundY,
-    color: (x, z) => TONES[terrain(x, z).tone][fleck(x * 1.1, z * 1.1) > 0.55 ? 1 : 0],
+    color: (x, z) => TONES[terrain(x, z).tone][fleck(x * 1.1, z * 1.1) > 0.68 ? 1 : 0],
     material: T(0xffffff, { vertexColors: true }),
   });
   field.mesh.castShadow = true;
 
   // water that takes the moon: flat emitters laid just under the banks
   const WB = batcher(group, { cast: false, receive: false });
-  const water = G(P.night[4], 0.95);
-  const glint = G(P.night[6], 0.9);
+  const water = G(P.night[2], 1.0);
+  const glint = G(P.night[5], 1.0);
   WB.box(50, 0.04, 0.9, water, -5, -0.72, -12);
   WB.box(0.9, 0.04, 31, water, 8, -0.72, 3.5);
   WB.box(96, 0.04, 24, water, 0, -0.62, 28);
-  for (let i = 0; i < 26; i++) WB.box(rng.range(1.5, 5), 0.03, 0.16, glint, rng.range(-44, 44), -0.58, rng.range(18.5, 36));
+  for (let i = 0; i < 70; i++) WB.box(rng.range(1.5, 5), 0.03, 0.16, glint, rng.range(-44, 44), -0.58, rng.range(18.5, 36));
   for (let i = 0; i < 9; i++) WB.box(rng.range(0.8, 2.2), 0.03, 0.12, glint, rng.range(-28, 18), -0.69, -12 + rng.range(-0.2, 0.2));
   WB.flush();
 

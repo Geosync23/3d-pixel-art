@@ -688,7 +688,7 @@ export function ww2(options = []) {
       clod.position.set((j - 1) * 0.28, 0, (j % 2) * 0.2);
       group.add(clod);
     }
-    const spark = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.3, 0.45), G(P.fire[4], 1.5));
+    const spark = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.3), G(P.fire[4], 1.5));
     group.add(spark);
     group.visible = false;
     scene.add(group);
@@ -846,6 +846,41 @@ export function ww2(options = []) {
     scene.add(pin);
     telegraphs.push({ mark, line, pin });
   }
+  // three more come up from the road when the first line has been thinned: the fight has a second half
+  const reserve = [];
+  for (const [x, z] of [[20.6, -1.0], [20.8, 3.2], [20.4, 5.8]]) {
+    const ch = character(app, { x, z, yaw: -FACE_GUN, scale: 1.2, build: BUILD, mats: fieldGrey, gun: newRifle(), stance: 'combat', gait: 'run', speed: 4.3 });
+    helmet(ch.model, P.sky[1], P.sky[1]);
+    ch.blocked = (px, pz) => !enemyWalkable(px, pz);
+    fighter(ch, { world, groundY, team: 'enemy' });
+    const e = ff.addEnemy(ch, { pos: { x, z }, normal: { x: -1, z: 0 }, cover: null, pseudo: true, occupant: null });
+    // out of the fight, unseen and untouchable, until called
+    e.dead = true;
+    ch.root.visible = false;
+    reserve.push(e);
+    riflemen.push(e);
+    const mark = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), G(P.fire[2], 1.7));
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 1), G(P.fire[2], 1.6));
+    const pin = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.14), G(P.sky[6], 1.3));
+    for (const m of [mark, line, pin]) {
+      m.visible = false;
+      m.frustumCulled = false;
+      scene.add(m);
+    }
+    telegraphs.push({ mark, line, pin });
+  }
+  let reserveCalled = false;
+  app.onTick(() => {
+    if (reserveCalled || S.mode === 'won' || ff.enemies.filter((e) => !e.dead).length > 2) return;
+    reserveCalled = true;
+    for (const e of reserve) {
+      e.dead = false;
+      e.state = 'cover';
+      e.ch.root.visible = true;
+      e.pickSlot(true);
+    }
+    say.say('More of them, coming up from the road.');
+  });
   S.enemies = ff.enemies;
 
   // ---------- the machine gun: a crewed set piece that sweeps the field in bursts, and can be silenced ----------
@@ -1429,9 +1464,12 @@ export function ww2(options = []) {
   scene.add(aimLine);
   // over the player's head: pale while he is behind something, hot while he can be hit. It also finds him in a hole
   // whichever side the camera is on.
-  const overSafe = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 4).rotateX(Math.PI), G(P.sky[6], 1.4));
-  const overHot = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 4).rotateX(Math.PI), G(P.fire[3], 1.6));
+  const overSafe = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.66, 4).rotateX(Math.PI), G(P.sky[6], 1.5));
+  const overHot = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.66, 4).rotateX(Math.PI), G(P.fire[3], 1.7));
   scene.add(overSafe, overHot);
+  // and a ring on the ground round his feet
+  const footRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 14).rotateX(-Math.PI / 2), G(P.sky[6], 1.3));
+  scene.add(footRing);
   // where to stand to finish it, shown once the gun is silent
   const NEST_AT = { x: GUN.x - 2.4, z: GUN.z };
   const nestMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), G(P.fire[3], 1.6));
@@ -1609,6 +1647,8 @@ export function ww2(options = []) {
     overHot.visible = hot && blink(t, 6);
     overSafe.position.set(sol.x, Math.max(sol.y, 0) + 3.0, sol.z);
     overHot.position.copy(overSafe.position);
+    footRing.position.set(sol.x, sol.y + 0.08, sol.z);
+    footRing.visible = !sol.moving || blink(t, 8);
     // warnings: a blinking diamond and a line of aim from a rifleman who is up and about to fire; a bar over one who is
     // keeping his head down
     ff.enemies.forEach((e, i) => {
@@ -1619,11 +1659,14 @@ export function ww2(options = []) {
       if (warn) {
         m.mark.position.set(e.ch.x, e.ch.y + 3.1, e.ch.z);
         origin.set(e.ch.x, e.peekH || e.ch.y + 1.6, e.ch.z);
-        lineTo.copy(e.aimP);
-        dir.subVectors(lineTo, origin);
-        m.line.position.copy(origin).addScaledVector(dir, 0.5);
+        // a short bar from his muzzle toward what he is aiming at: enough to show who he means without crossing the field
+        dir.subVectors(e.aimP, origin);
+        const reach = Math.min(dir.length(), 5);
+        dir.normalize();
+        lineTo.copy(origin).addScaledVector(dir, reach);
+        m.line.position.copy(origin).addScaledVector(dir, reach / 2);
         m.line.lookAt(lineTo);
-        m.line.scale.z = dir.length();
+        m.line.scale.z = reach;
       }
       m.pin.visible = !e.dead && !warn && e.suppress > 0.6 && blink(t, 4);
       if (m.pin.visible) m.pin.position.set(e.ch.x, e.ch.y + 2.6, e.ch.z);

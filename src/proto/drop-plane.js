@@ -192,10 +192,10 @@ export function buildPlane(app, P) {
   bulbGreen.position.set(lampX, 1.44, -C.halfWidth + 0.02);
   body.add(bulbGreen);
   const bulbOff = T(P.night[1]);
-  const lampLight = new THREE.PointLight(P.red[4], 34, 10, 1.4);
+  const lampLight = new THREE.PointLight(P.red[4], 34, 7.5, 1.3);
   lampLight.position.set(lampX + 0.5, 1.6, 0.35);
   body.add(lampLight);
-  const fill = new THREE.PointLight(P.red[4], 22, 11, 1.4);
+  const fill = new THREE.PointLight(P.red[4], 20, 6.5, 1.3);
   // the fill stands on the open side, so the far wall and its ribs are lit from the front
   fill.position.set(1.2, 1.5, 1.0);
   body.add(fill);
@@ -254,10 +254,10 @@ export function buildPlane(app, P) {
   // ---- the night outside: a cloud deck sliding aft below, and a few stars ----
   const clouds = [];
   const cloudMats = [T(P.night[2]), T(P.night[3]), T(P.night[1])];
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 60; i++) {
     const cloud = new THREE.Mesh(new THREE.SphereGeometry(1, 7, 5), cloudMats[i % 3]);
-    cloud.scale.set(rng.range(4, 9), rng.range(0.7, 1.4), rng.range(2.5, 5));
-    cloud.position.set(rng.range(-40, 40), -rng.range(7, 12), rng.range(-34, 14));
+    cloud.scale.set(rng.range(3, 8), rng.range(0.5, 1.1), rng.range(2, 4));
+    cloud.position.set(rng.range(-44, 44), -rng.range(5, 10), rng.range(-30, 2));
     cloud.castShadow = false;
     cloud.receiveShadow = false;
     group.add(cloud);

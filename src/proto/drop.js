@@ -102,7 +102,7 @@ export function drop(options = []) {
   pasture.group.visible = false;
 
   // ---------- the men ----------
-  const uniform = { skin: T(P.skin[1]), top: T(P.olive[3]), pants: T(P.olive[2]), boot: T(P.mud[0]), glove: T(P.skin[1]) };
+  const uniform = { skin: T(P.skin[1]), top: T(P.olive[4]), pants: T(P.olive[3]), boot: T(P.mud[0]), glove: T(P.skin[1]) };
   const BUILD = { head: 1.22, limb: 1.3, sh: 0.22, chest: 0.2, waist: 0.17, hip: 0.175, depth: 0.72 };
   const part = (parent, geo, mat, x, y, z) => {
     const m = new THREE.Mesh(geo, mat);
@@ -350,6 +350,7 @@ export function drop(options = []) {
     map.group.visible = false;
     pasture.group.visible = false;
     for (const id of Object.keys(men)) {
+      rings[id].visible = false;
       seatMan(id);
       men[id].hooked = false;
       straps[id].visible = false;
@@ -360,7 +361,7 @@ export function drop(options = []) {
     moon.intensity = 1.0;
     // seen a little more from the side than the other phases, so the fuselage runs across the screen
     rig.az = rig.azWant = PLANE_AZ;
-    scene.background.setHex(P.night[0]);
+    scene.background.setHex(P.night[1]);
     rig.viewWant = narrow() ? 9.5 : 8.6;
     rig.want.set(narrow() ? -1.5 : -1.2, 1.0, 0);
     rig.snap();
@@ -600,9 +601,9 @@ export function drop(options = []) {
   scene.add(below);
   // the others in the air: a canopy and a small dark figure each, at fixed offsets that drift
   const others = [];
-  for (const [id, ox, oy, oz] of [['joe', 7, -3.6, -5], ['taff', -6, -1.6, -8], ['lofty', -9, 3.2, 5], ['pryce', 6, 5.4, 8]]) {
+  for (const [id, ox, oy, oz] of [['joe', 9, -3.6, -7], ['taff', -8, -1.8, -10], ['lofty', -11, 3.0, 6], ['pryce', 8, 5.0, 10]]) {
     const g = new THREE.Group();
-    const c = canopy(app, P, 0.8);
+    const c = canopy(app, P, 0.62);
     g.add(c);
     part(g, box(0.4, 0.7, 0.3), T(P.olive[2]), 0, -0.2, 0);
     part(g, box(0.34, 0.6, 0.26), T(P.olive[1]), 0, -0.8, 0);
@@ -627,6 +628,7 @@ export function drop(options = []) {
     dropSpot();
     action(null);
     for (const id of Object.keys(men)) {
+      rings[id].visible = false;
       men[id].root.visible = id === 'reece';
       straps[id].visible = false;
       men[id].gone = false;
@@ -653,12 +655,12 @@ export function drop(options = []) {
     below.visible = true;
     for (const o of others) o.g.visible = true;
     sky.color.setHex(P.night[4]);
-    sky.intensity = 1.5;
-    moon.intensity = 1.3;
+    sky.intensity = 3.2;
+    moon.intensity = 2.6;
     rig.az = rig.azWant = ISO_AZ;
     scene.background.setHex(P.night[0]);
     rig.viewWant = narrow() ? 30 : 24;
-    rig.want.set(0, HANG - 3.5, 0);
+    rig.want.set(0, 4.3, 0);
     rig.snap();
     showDescentHud(true);
     canopyTag.set('Canopy: sound');
@@ -682,7 +684,7 @@ export function drop(options = []) {
     const fallen = 1 - Math.max(0, D.alt);
     // the ground comes up: the map grows and rises toward his boots, faster at the end
     const s = THREE.MathUtils.lerp(0.105, 0.46, Math.pow(fallen, 1.7));
-    const gy = THREE.MathUtils.lerp(-7.5, HANG - 0.6, Math.pow(fallen, 2.2));
+    const gy = THREE.MathUtils.lerp(-3, HANG - 0.6, Math.pow(fallen, 2.2));
     map.group.scale.setScalar(s);
     map.group.position.set(-D.x * s, gy, -D.z * s);
     below.position.set(0, gy + 0.9 * s + 0.05, 0);
@@ -735,8 +737,9 @@ export function drop(options = []) {
     if (D.alt < 0.14) once('feet', 'caption', 'Feet together.');
     meters.alt.set(D.alt);
     meters.spotted.set(D.spotted);
-    rig.want.set(0, HANG - 3.5 + fallen * 2.5, 0);
-    rig.viewWant = (narrow() ? 30 : 24) - fallen * 5;
+    // the camera frames both the man and the ground under him, and closes in as they meet
+    rig.want.set(0, gy + (HANG - gy) * 0.5 + 0.8, 0);
+    rig.viewWant = (narrow() ? 31 : 25) - fallen * 6;
     if (D.alt <= 0) {
       D.done = true;
       fadeThrough(() => enterField({ x: D.x, z: D.z, hard: D.holed, spotted: D.spotted }));
@@ -764,6 +767,14 @@ export function drop(options = []) {
   joeChute.visible = false;
   scene.add(joeChute);
   const SLOT = [[-1.3, -1.1], [1.2, -1.4], [0, -2.4], [-1.8, -2.6]];
+  // a ring on the ground under each man in the dark field: pale for the player, the speaker's colour for each man found
+  const rings = {};
+  for (const id of Object.keys(men)) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.64, 14).rotateX(-Math.PI / 2), G(WHO[id].accent, id === 'reece' ? 1.0 : 0.75));
+    ring.visible = false;
+    scene.add(ring);
+    rings[id] = ring;
+  }
 
   function enterField(landing = {}) {
     S.phase = 'field';
@@ -814,15 +825,15 @@ export function drop(options = []) {
       ch.place(THREE.MathUtils.clamp(A[id].x * push, A.x0 + 1.5, A.x1 - 1.5), THREE.MathUtils.clamp(A[id].z * push, A.z0 + 2, A.z1 - 1));
     }
     // Joe came down in the hedge and is hanging in his harness, boots a foot off the ground
-    men.joe.place(A.joe.x - 2.4, A.joe.z);
+    men.joe.place(A.joe.x - 1.6, A.joe.z);
     men.joe.lift = 0.85;
     men.joe.stance = 'hang';
     men.joe.pose = { ...STANCES.hang };
     men.joe.armsLocked = true;
     men.joe.faceYaw = Math.PI / 2;
     men.joe.yaw = Math.PI / 2;
-    joeChute.position.set(men.joe.x - 0.8, pasture.groundY(men.joe.x, men.joe.z) - 1.4, men.joe.z);
-    joeChute.rotation.z = 0.5;
+    joeChute.position.set(men.joe.x - 1.2, pasture.groundY(men.joe.x, men.joe.z) - 0.9, men.joe.z);
+    joeChute.rotation.z = 0.75;
     joeChute.visible = true;
     reece.root.visible = true;
     reece.stance = 'kneel';
@@ -832,10 +843,10 @@ export function drop(options = []) {
     myChute.position.set(lx - 2.2, pasture.groundY(lx - 2.2, lz + 0.8) + 0.2, lz + 0.8);
     myChute.visible = true;
     sky.color.setHex(P.night[5]);
-    sky.intensity = 2.3;
-    moon.intensity = 2.2;
+    sky.intensity = 3.0;
+    moon.intensity = 3.0;
     scene.background.setHex(P.night[1]);
-    rig.viewWant = narrow() ? 21 : 17;
+    rig.viewWant = narrow() ? 18 : 13.5;
     rig.want.set(lx, 1.2, lz);
     rig.snap();
     objective.set('Cut away the canopy');
@@ -989,6 +1000,11 @@ export function drop(options = []) {
         ch.speed = reece.speed * 1.05 + 0.3;
         ch.gait = 'walk';
       }
+    }
+    for (const id of Object.keys(men)) {
+      const ch = men[id];
+      rings[id].visible = ch.root.visible && (id === 'reece' || ch.found);
+      rings[id].position.set(ch.x, pasture.groundY(ch.x, ch.z) + 0.07, ch.z);
     }
     rig.want.set(reece.x, 1.2 + reece.y, reece.z);
   }
