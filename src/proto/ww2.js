@@ -12,7 +12,7 @@ import { rifle, makeCtx, human } from '../model-kit.js';
 import { createApp, batcher, heightField, groundGlow, pointerInput, character, caption, hud, blink, valueNoise, css } from './kit.js';
 import { WW2, WW2_LOOKS, flat } from './palettes.js';
 import { createCameraFeel } from './camera-feel.js';
-import { createWw2Sound, renderWw2Demo } from './ww2-sound.js';
+import { createWw2Sound, renderWw2Demo, renderWw2Weapons, GUN_FEELS } from './ww2-sound.js';
 
 // The ramps of the selected look. Scene code names colours by ramp and step (P.mud[4]), so it follows whichever look is chosen.
 let P = WW2;
@@ -770,7 +770,7 @@ export function ww2(options = []) {
   };
   hud.title('Field · cover and fire', 'tap ground or cover to move · touch and hold to fire that way · the gun owns the north side: go round by the south and take it');
 
-  // ---------- sound (ww2-sound.js): real recordings, started by the first tap ----------
+  // ---------- sound (ww2-sound.js): synthesised weapons over a recorded field, started by the first tap ----------
   // The corner buttons do not start it (relabelling one mid-click loses the click); any other gesture does.
   const snd = createWw2Sound({
     app,
@@ -780,10 +780,18 @@ export function ww2(options = []) {
   });
   S.snd = snd;
   S.renderSoundDemo = renderWw2Demo;
+  S.renderWeapons = renderWw2Weapons;
   const soundLabel = () => { soundButton.textContent = `Sound: ${!snd.audio.usable ? 'unavailable' : snd.audio.running ? 'on' : snd.audio.enabled ? 'tap to start' : 'off'}`; };
   const soundButton = hud.button('Sound: tap to start', () => {
     snd.audio.setEnabled(!(snd.audio.enabled && snd.audio.running));
     setTimeout(soundLabel, 300);
+  });
+  // how old the guns sound: the weapons are synthesised, then passed through a lo-fi bus whose amount this sets
+  let gunFeelI = 0;
+  const gunButton = hud.button(`Guns: ${GUN_FEELS[0][0]}`, () => {
+    gunFeelI = (gunFeelI + 1) % GUN_FEELS.length;
+    snd.audio.setLofi(GUN_FEELS[gunFeelI][1]);
+    gunButton.textContent = `Guns: ${GUN_FEELS[gunFeelI][0]}`;
   });
   snd.audio.attach({ ignore: (e) => !!(e.target && e.target.closest && e.target.closest('#ui')), onChange: soundLabel });
   app.onTick((t, dt) => snd.tick(dt));

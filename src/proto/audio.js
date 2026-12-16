@@ -1,19 +1,22 @@
-// Sound engine for the prototypes: real recordings only, played through Web Audio. Genre-neutral: it knows about pools of
-// samples, categories, a listener and beds; it knows nothing about rifles or fields (ww2-sound.js maps a game onto it).
+// Sound engine for the prototypes, through Web Audio. Genre-neutral: it knows about recipes, pools of samples, categories,
+// a listener and beds; it knows nothing about rifles or fields (ww2-sound.js maps a game onto it).
 //
-//   const audio = createAudio({ seed, panOf: (x, z) => -1..1 });
-//   audio.load({ pools: { rifle: [url, url...] }, beds: { field: url }, categories: { own: { gain, max, muffled } } });
+//   const audio = createAudio({ seed, panOf: (x, z) => -1..1, lofi: 0.5 });
+//   audio.load({ pools: { name: [url...] }, beds: { field: url }, categories: { own: { gain, max, muffled, lofi } } });
 //   audio.attach({ ignore: (event) => true if the gesture should NOT start sound });   // sound starts on the first gesture
-//   audio.play('rifle', { x, z, gain, rate, cat });        audio.listener(x, z);        audio.muffle(0..1);
-//   audio.bed('field', 'calm');                           audio.duck(0.25, 0.6, 1.5);  audio.setEnabled(false);
+//   audio.synth(recipe, { x, z, gain, cat });   audio.play('pool', { x, z, gain, rate, cat });
+//   audio.listener(x, z);   audio.muffle(0..1);   audio.setLofi(0..1);
+//   audio.bed('field', 'calm');   audio.duck(0.25, 0.6, 1.5);   audio.setEnabled(false);
 //
-// What it does for each one-shot:
-//   - takes the next sample of the pool in turn, with a small seeded variation of pitch and level
-//   - pans it from where the source is on screen (the view is orthographic, so screen x is the honest left-right)
-//   - makes it quieter, duller and a little later with world distance from the listener (sound takes ~3 ms a metre)
-//   - limits the voices of each category, stopping the oldest, so a burst cannot pile up hundreds of nodes
+// Two kinds of one-shot:
+//   - synth(): a synthesised transient (weapons, impacts), built from short noise bursts and falling tones. See A.synth.
+//   - play(): the next sample of a pool, with a small seeded variation of pitch and level.
+// Either way the sound is panned from where its source is on screen (the view is orthographic, so screen x is the honest
+// left-right), made quieter, duller and a little later with world distance from the listener (sound takes ~3 ms a metre),
+// and counted against its category's cap on voices so a burst cannot pile up hundreds of nodes.
+// Categories marked `lofi` pass a lo-fi bus (band-limit, soft clip, a short slap) with one amount, 0..1. See makeLofi.
 // Everything then passes one compressor set as a limiter, so stacked gunfire cannot clip.
-// Nothing is synthesised: "derived" sounds (a crack, a thud) are the same recordings cut short and filtered at play time.
+// Ambience is never synthesised: beds are real recordings, cross-faded into themselves so they have no loop point.
 //
 // Browsers only allow sound after a user gesture. attach() retries on every gesture until the context is really running, and
 // `running` is true only then. With sound off, or if decoding fails, every call is a harmless no-op.
@@ -89,13 +92,89 @@ export function createAudio(opts = {}) {
     limiter.connect(out);
     out.connect(ctx.destination);
     graph = { limiter, out, duck, muffle };
+    // two lo-fi buses for weapon sounds: one for the world (goes dull when his head is down) and one for his own weapon
+    graph.lofiWorld = makeLofi(muffle);
+    graph.lofiOwn = makeLofi(duck);
+    A.setLofi(lofiAmount);
     for (const [name, c] of cats) wireCategory(name, c);
   }
+
+  // ---- the lo-fi bus: makes clean synthesised shots sound like an old recording ----
+  // input -> dry ------------------------------------------> dest
+  //       -> high-pass -> low-pass -> soft clip -> wet ----> dest
+  //                                            -> short slap (one early echo, dulled, a little feedback) -> wet
+  // One amount, 0..1, sets everything: how much goes through the wet path, how narrow the band is (about 180 Hz to 5 kHz at
+  // 0.5), how hard it is driven into the clip, how coarse the level steps are (only near 1), and how loud the slap is.
+  function makeLofi(dest) {
+    const ctx = A.ctx;
+    const input = ctx.createGain();
+    const dry = ctx.createGain();
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.Q.value = 0.6;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.6;
+    const shaper = ctx.createWaveShaper();
+    shaper.oversample = '2x';
+    const wet = ctx.createGain();
+    const slap = ctx.createDelay(0.25);
+    slap.delayTime.value = 0.047;
+    const slapTone = ctx.createBiquadFilter();
+    slapTone.type = 'lowpass';
+    slapTone.frequency.value = 2200;
+    const slapGain = ctx.createGain();
+    const slapBack = ctx.createGain();
+    slapBack.gain.value = 0.22;
+    input.connect(dry);
+    dry.connect(dest);
+    input.connect(hp);
+    hp.connect(lp);
+    lp.connect(shaper);
+    shaper.connect(wet);
+    shaper.connect(slap);
+    slap.connect(slapTone);
+    slapTone.connect(slapGain);
+    slapTone.connect(slapBack);
+    slapBack.connect(slap);
+    slapGain.connect(wet);
+    wet.connect(dest);
+    const set = (a) => {
+      const w = Math.min(1, a * 1.6);
+      dry.gain.value = 1 - w;
+      wet.gain.value = w * (1 - 0.25 * a);
+      hp.frequency.value = 100 + a * 170;
+      lp.frequency.value = 7200 - a * 4200;
+      slapGain.gain.value = a > 0 ? 0.1 + 0.22 * a : 0;
+      const drive = 1 + a * 6;
+      // level steps: 16 bits until 0.75, coming down to about 6 at 1
+      const bits = a <= 0.75 ? 16 : 16 - (a - 0.75) * 40;
+      const steps = 2 ** (bits - 1);
+      const curve = new Float32Array(2048);
+      for (let i = 0; i < curve.length; i++) {
+        const x = (i / (curve.length - 1)) * 2 - 1;
+        const y = Math.tanh(drive * x) / Math.tanh(drive);
+        curve[i] = Math.round(y * steps) / steps;
+      }
+      shaper.curve = curve;
+    };
+    return { input, set };
+  }
+  let lofiAmount = opts.lofi ?? 0.5;
+  /** How old the weapon sounds are made to sound: 0 clean, 0.5 lo-fi, 1 heavy lo-fi. Affects categories marked `lofi`. */
+  A.setLofi = (amount) => {
+    lofiAmount = Math.max(0, Math.min(1, amount));
+    if (!graph) return;
+    graph.lofiWorld.set(lofiAmount);
+    graph.lofiOwn.set(lofiAmount);
+  };
+  Object.defineProperty(A, 'lofi', { get: () => lofiAmount });
   function wireCategory(name, c) {
     if (!graph || c.node) return;
     c.node = A.ctx.createGain();
     c.node.gain.value = c.gain ?? 1;
-    c.node.connect(c.muffled === false ? graph.duck : graph.muffle);
+    if (c.lofi) c.node.connect(c.muffled === false ? graph.lofiOwn.input : graph.lofiWorld.input);
+    else c.node.connect(c.muffled === false ? graph.duck : graph.muffle);
     c.voices = [];
   }
 
@@ -187,7 +266,7 @@ export function createAudio(opts = {}) {
   };
   Object.defineProperty(A, 'enabled', { get: () => enabled });
   /** False once loading has finished and not one recording could be decoded: there is nothing to hear. */
-  Object.defineProperty(A, 'usable', { get: () => !A.ready || [...pools.values()].some((l) => l.length) || [...beds.values()].some((b) => b.buffer) });
+  Object.defineProperty(A, 'usable', { get: () => !A.ready || !!graph });
   /** True only while sound can really be heard: wanted, and the browser has let the context run. */
   Object.defineProperty(A, 'running', { get: () => enabled && !!A.ctx && A.ctx.state === 'running' });
 
@@ -280,6 +359,111 @@ export function createAudio(opts = {}) {
     A.peakVoices[catName] = Math.max(A.peakVoices[catName] || 0, cat.voices.length);
     if (A.trace) A.trace.push({ t: +when.toFixed(3), name, cat: catName, gain: +gain.toFixed(3), pan: +pan.toFixed(2), dist: +dist.toFixed(1), rate: +rate.toFixed(3), delay: +delay.toFixed(3) });
     return src;
+  };
+
+  // ---- synthesised transients: short noise bursts and tones with falling pitch, the way the Dropship game makes its guns ----
+  // A recipe is a function (k, p) that calls k.noise(dur, type, f0, f1, vol, q, delay) and k.tone(dur, wave, f0, f1, vol, delay);
+  // p is a small random pitch factor (0.92..1.08). Each burst is a filter sweeping from f0 to f1 over a decaying envelope.
+  // The whole recipe is then placed like a sample: panned, and made quieter, duller and later with distance.
+  let noiseBuf = null;
+  function noiseBuffer() {
+    if (noiseBuf) return noiseBuf;
+    const ctx = A.ctx;
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = rand() * 2 - 1;
+    return noiseBuf;
+  }
+  /**
+   * Play a recipe. o: as for play() (x, z, gain, cat, near, pan, at, lp), plus name (for the trace) and life (seconds the
+   * voice counts against its category's cap, default 0.5).
+   */
+  A.synth = (recipe, o = {}) => {
+    const ctx = A.ctx;
+    const catName = o.cat || 'world';
+    const cat = cats.get(catName) || cats.get('world');
+    if (!ctx || !graph || (!offline && !A.running)) {
+      A.dropped++;
+      return;
+    }
+    wireCategory(catName, cat);
+    const placed = o.x !== undefined && !o.near;
+    const dist = placed ? Math.hypot(o.x - lx.x, o.z - lx.z) : 0;
+    const loss = placed ? 1 / (1 + (dist / distanceRef) ** 1.6) : 1;
+    const gain = (o.gain ?? 1) * loss;
+    const delay = placed ? Math.min(0.3, dist / SPEED_OF_SOUND) : 0;
+    let pan = o.pan;
+    if (pan === undefined) pan = o.x !== undefined && opts.panOf ? Math.max(-1, Math.min(1, opts.panOf(o.x, o.z))) * 0.85 : 0;
+    const when = Math.max(ctx.currentTime, o.at ?? ctx.currentTime) + delay;
+    const head = ctx.createGain();
+    head.gain.value = gain;
+    let node = head;
+    const lp = o.lp ?? (placed ? Math.max(900, 16000 / (1 + dist / 14) ** 1.3) : 0);
+    if (lp) {
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = lp;
+      f.Q.value = 0.4;
+      node.connect(f);
+      node = f;
+    }
+    if (ctx.createStereoPanner) {
+      const pn = ctx.createStereoPanner();
+      pn.pan.value = pan;
+      node.connect(pn);
+      node = pn;
+    }
+    node.connect(cat.node);
+    const kit = {
+      noise(dur, type, f0, f1, vol, q = 1, at = 0) {
+        const t = when + at;
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer();
+        src.loop = true;
+        const f = ctx.createBiquadFilter();
+        f.type = type;
+        f.Q.value = q;
+        f.frequency.setValueAtTime(f0, t);
+        f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        src.connect(f);
+        f.connect(g);
+        g.connect(head);
+        src.start(t, rand() * 1.5);
+        src.stop(t + dur + 0.02);
+      },
+      tone(dur, wave, f0, f1, vol, at = 0) {
+        const t = when + at;
+        const osc = ctx.createOscillator();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(f0, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g);
+        g.connect(head);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      },
+      rand,
+    };
+    recipe(kit, 0.92 + rand() * 0.16);
+    // voice limiting, as for samples: the oldest voice of the category is cut off
+    if (!offline) {
+      const voice = { stop: () => { try { head.disconnect(); } catch (e) { /* gone */ } } };
+      while (cat.voices.length >= (cat.max ?? 8)) cat.voices.shift().stop();
+      cat.voices.push(voice);
+      setTimeout(() => {
+        const k = cat.voices.indexOf(voice);
+        if (k >= 0) cat.voices.splice(k, 1);
+        voice.stop();
+      }, ((o.life ?? 0.5) + delay + Math.max(0, when - ctx.currentTime)) * 1000 + 80);
+      A.peakVoices[catName] = Math.max(A.peakVoices[catName] || 0, cat.voices.length);
+    }
+    if (A.trace) A.trace.push({ t: +when.toFixed(3), name: o.name || 'synth', cat: catName, gain: +gain.toFixed(3), pan: +pan.toFixed(2), dist: +dist.toFixed(1), rate: 1, delay: +delay.toFixed(3) });
   };
 
   // ---- muffle and duck ----
