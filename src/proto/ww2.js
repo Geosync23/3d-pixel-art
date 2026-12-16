@@ -2029,6 +2029,8 @@ export function ww2(options = []) {
   applyCamera(1);
   CAM.want.copy(wantNow);
   CAM.target.copy(CAM.want);
+  // the orbit starts where he starts: it only moves once he has gone further than that
+  feel.orbit = feel.progress;
   applyCamera(0);
   return app;
 }

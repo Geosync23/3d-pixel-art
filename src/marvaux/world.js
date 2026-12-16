@@ -1,0 +1,328 @@
+// WORLD — one sandbox live at a time. Loads a sandbox from its data, places the squad, and each frame works out where the
+// player is on the map: which leg he is walking and how far along it, which triggers he has walked into, which hotspots
+// are in reach, and whether he has reached an exit. Everything that then happens is a list of small actions from the data:
+//
+//   { say: ['2.15', '2.15a'] }      a scripted exchange (waits until it has been said)
+//   { reply: 'R25' }                a reply moment (waits until it closes)
+//   { set: 'flag' }   { join: 'taff' }   { wait: 4 }   { toast: '...' }   { objective: '...' }
+//   { prop: 'container', state: 'down' }   { figure: 'sentryA', state: 'down' }
+//   { unless: 'wireCut', do: [...] }   { exit: { to, entry } }   { end: true }
+import * as THREE from 'three';
+import { SANDBOXES, lengthOf } from './level/index.js';
+import { RUN, holds } from './script/index.js';
+import { buildGround } from './ground.js';
+import { buildProps } from './props.js';
+import { SQUAD } from './squad.js';
+
+/** Nearest point on a polyline: { d (distance), at (metres along it) }. */
+function alongLine(points, x, z) {
+  let best = { d: 1e9, at: 0 };
+  let run = 0;
+  for (let i = 1; i < points.length; i++) {
+    const ax = points[i - 1][0];
+    const az = points[i - 1][1];
+    const bx = points[i][0];
+    const bz = points[i][1];
+    const len = Math.hypot(bx - ax, bz - az) || 1;
+    const k = THREE.MathUtils.clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (len * len), 0, 1);
+    const d = Math.hypot(x - (ax + (bx - ax) * k), z - (az + (bz - az) * k));
+    if (d < best.d) best = { d, at: run + len * k };
+    run += len;
+  }
+  return best;
+}
+
+export function createWorld(app, deps) {
+  const { state, squad, talk, ui, P, fade, sun, sunTarget } = deps;
+  const { T, G } = app;
+  const reece = squad.men.reece;
+  const world = { sandbox: null, ground: null, props: null, leg: null, progress: {}, odo: 0, loading: false, legLog: {} };
+  const markerMat = G(P.fire[3], 1.3);
+  const markerGeo = new THREE.OctahedronGeometry(0.22, 0);
+  let markers = [];
+  let chain = null;
+  const queue = [];
+  let waitUntil = 0;
+  let last = { x: 0, z: 0 };
+  const key = (kind, id) => `${world.sandbox.id}:${kind}:${id}`;
+
+  // ---------- loading ----------
+  function build(id, entryName) {
+    if (world.ground) {
+      world.props.dispose();
+      world.ground.dispose();
+      for (const m of markers) app.scene.remove(m.mesh);
+    }
+    ui.clear();
+    const sb = SANDBOXES[id].prepare(state);
+    world.sandbox = sb;
+    world.ground = buildGround(app, sb, P);
+    world.props = buildProps(app, sb, world.ground, P, squad, state);
+    squad.ground = world.ground;
+    world.legs = sb.legs.map((leg) => ({ ...leg, length: lengthOf(leg.points) }));
+    world.leg = null;
+    world.progress = {};
+    queue.length = 0;
+    chain = null;
+    // the sun of this sandbox
+    sun.color.setHex(sb.sun.color);
+    sun.intensity = sb.sun.k;
+    world.sunOffset = new THREE.Vector3(...sb.sun.pos).normalize().multiplyScalar(60);
+    // the squad
+    const e = sb.entries[entryName] || Object.values(sb.entries)[0];
+    for (const who of sb.startWith || []) if (!state.joined.includes(who)) state.joined.push(who);
+    for (const mid of SQUAD) {
+      const m = squad.men[mid];
+      m.groundY = world.ground.heightAt;
+      m.blocked = mid === 'reece' ? world.ground.blocked : () => false;
+      m.joined = mid === 'reece' || state.joined.includes(mid);
+      m.stop();
+      m.stance = 'stand';
+      m.root.visible = m.joined;
+    }
+    reece.place(e.x, e.z);
+    reece.yaw = e.yaw;
+    // men not yet found wait where the sandbox says, down on one knee
+    for (const mid of Object.keys(sb.waiting || {})) {
+      const m = squad.men[mid];
+      if (m.joined) continue;
+      m.place(sb.waiting[mid][0], sb.waiting[mid][1]);
+      m.stance = 'kneel';
+      m.root.visible = true;
+      m.faceYaw = Math.atan2(reece.x - m.x, reece.z - m.z);
+    }
+    squad.setOrder([], state.tally);
+    squad.formUp();
+    last = { x: reece.x, z: reece.z };
+    // hotspots get a small marker in the scene: a blinking diamond over the thing
+    markers = (sb.hotspots || []).map((h) => {
+      const mesh = new THREE.Mesh(markerGeo, markerMat);
+      mesh.castShadow = false;
+      app.scene.add(mesh);
+      return { h, mesh, armedAgain: false };
+    });
+    for (const t of sb.triggers || []) t._armed = false;
+    state.sandbox = id;
+    state.entry = entryName;
+    state.save();
+    world.legLog[id] ??= {};
+    deps.onLoad(sb);
+  }
+  /** Go to a sandbox. With a fade the squad and the state are carried across the dark. */
+  world.load = (id, entryName, opts = {}) => {
+    if (opts.fade === false) return build(id, entryName);
+    world.loading = true;
+    reece.stop();
+    fade.through(() => {
+      build(id, entryName);
+      world.loading = false;
+    });
+  };
+
+  // ---------- actions ----------
+  function runList(list, done) {
+    let i = 0;
+    const next = () => {
+      if (i >= list.length) return done && done();
+      const a = list[i++];
+      if (a.say) return talk.beat(a.say, next);
+      if (a.reply) return talk.reply(a.reply, next);
+      if (a.wait) {
+        waitUntil = app.time + a.wait;
+        chain.resume = next;
+        return undefined;
+      }
+      if (a.set) state.flags[a.set] = true;
+      if (a.join) join(a.join);
+      if (a.toast) ui.toast(a.toast);
+      if (a.objective) ui.objective(a.objective);
+      if (a.prop && world.props.items[a.prop]) world.props.items[a.prop].set(a.state);
+      if (a.figure && world.props.items[a.figure]) world.props.items[a.figure].set(a.state);
+      if (a.unless !== undefined) {
+        if (!holds(a.unless, state)) return runList(a.do, next);
+        return next();
+      }
+      if (a.exit) {
+        queue.length = 0;
+        chain = null;
+        return world.load(a.exit.to, a.exit.entry);
+      }
+      if (a.end) {
+        queue.length = 0;
+        chain = null;
+        return deps.onEnd();
+      }
+      state.save();
+      return next();
+    };
+    next();
+  }
+  function start(list) {
+    chain = { resume: null };
+    runList(list, () => {
+      chain = null;
+      state.save();
+    });
+  }
+  /** Run a list of actions now, or after the list already running. */
+  world.act = (list) => {
+    queue.push(list);
+  };
+  function join(id) {
+    const m = squad.men[id];
+    if (m.joined) return;
+    m.joined = true;
+    m.stance = 'stand';
+    m.faceYaw = null;
+    if (!state.joined.includes(id)) state.joined.push(id);
+    squad.setOrder([], state.tally);
+  }
+  world.present = (speaker) => {
+    if (squad.men[speaker]) return squad.men[speaker].joined;
+    // other voices are present when their figure is in this sandbox
+    return !!(world.props && world.props.figures.some((f) => f.id === speaker)) || speaker === 'caption';
+  };
+
+  // ---------- hotspots ----------
+  const hotPos = (h, out) => {
+    if (h.follow) {
+      const m = squad.men[h.follow];
+      return out.set(m.x, m.y + 2.5, m.z);
+    }
+    return out.set(h.at[0], world.ground.heightAt(h.at[0], h.at[2]) + h.at[1], h.at[2]);
+  };
+  const hotOpen = (m) => {
+    const h = m.h;
+    if (!holds(h.when, state)) return false;
+    if (h.needs && !h.needs.every((id) => squad.men[id].joined)) return false;
+    if (h.follow && !squad.men[h.follow].joined) return false;
+    if (!state.isDone(key('hot', h.id))) return true;
+    return !!h.again && !state.isDone(key('hot2', h.id));
+  };
+  const tmp = new THREE.Vector3();
+  /** The open hotspot under a screen point, or null. */
+  world.hotspotAt = (x, y) => {
+    const open = markers.filter(hotOpen);
+    const m = app.pick(open, x, y, (mm) => hotPos(mm.h, tmp).toArray(), 46);
+    return m || null;
+  };
+  let wanted = null;
+  /** Walk to a hotspot and use it on arrival. */
+  world.use = (m) => {
+    wanted = m;
+    hotPos(m.h, tmp);
+    const d = Math.hypot(tmp.x - reece.x, tmp.z - reece.z);
+    if (d > 2.4) {
+      const k = (d - 1.7) / d;
+      reece.goTo(reece.x + (tmp.x - reece.x) * k, reece.z + (tmp.z - reece.z) * k);
+    }
+  };
+  function useNow(m) {
+    const h = m.h;
+    wanted = null;
+    reece.stop();
+    reece.faceYaw = Math.atan2(hotPos(h, tmp).x - reece.x, tmp.z - reece.z);
+    if (!state.isDone(key('hot', h.id))) {
+      state.markDone(key('hot', h.id));
+      world.act(h.do);
+    } else if (h.again) {
+      state.markDone(key('hot2', h.id));
+      world.act(h.again);
+    }
+  }
+
+  // ---------- every frame ----------
+  app.onTick((t, dt) => {
+    if (!world.sandbox || world.loading) return;
+    const sb = world.sandbox;
+    const step = Math.hypot(reece.x - last.x, reece.z - last.z);
+    world.odo += step;
+    last = { x: reece.x, z: reece.z };
+
+    // going underfoot
+    const slow = world.ground.slow(reece.x, reece.z);
+    reece.speed = 2.5 * slow;
+    reece.gait = slow < 1 ? 'trudge' : 'walk';
+
+    // actions: one list at a time
+    if (chain && chain.resume && t >= waitUntil) {
+      const r = chain.resume;
+      chain.resume = null;
+      r();
+    }
+    if (!chain && queue.length) start(queue.shift());
+
+    // triggers: walked into, with their condition true
+    for (const tr of sb.triggers || []) {
+      const inside = Math.hypot(reece.x - tr.at[0], reece.z - tr.at[1]) < tr.r;
+      if (!inside) {
+        tr._armed = true;
+        continue;
+      }
+      if (!holds(tr.when, state)) continue;
+      if (tr.repeat) {
+        // an exit: he must have stepped off it since he arrived on it, and nothing may be mid-way
+        if (!tr._armed || chain || queue.length || talk.busy()) continue;
+        tr._armed = false;
+        world.act(tr.do);
+      } else if (!state.isDone(key('trigger', tr.id))) {
+        state.markDone(key('trigger', tr.id));
+        world.act(tr.do);
+      }
+    }
+
+    // the leg he is on: the first open, unfinished leg he is near, in the order the sandbox lists them
+    let active = null;
+    for (const leg of world.legs) {
+      if (state.isDone('leg:' + leg.id) || !holds(leg.when, state)) continue;
+      const n = alongLine(leg.points, reece.x, reece.z);
+      if (n.d > 8) continue;
+      // a leg begins at its beginning: he has to pass near the start, or already be under way on it
+      if (world.progress[leg.id] === undefined && n.at > 7) continue;
+      world.progress[leg.id] = Math.max(world.progress[leg.id] ?? 0, n.at);
+      active = leg;
+      break;
+    }
+    let runId = null;
+    if (active) {
+      runId = (active.runs || []).find((id) => holds(RUN[id].if, state) && (!RUN[id].first || RUN[id].first === state.firstFound)) || null;
+      const log = (world.legLog[sb.id][active.id] ??= { length: active.length, table: active.table, t0: t, t1: null, walked: 0, movingTime: 0 });
+      log.walked += step;
+      if (reece.moving) log.movingTime += dt;
+      if (world.progress[active.id] >= active.length - 1.5) {
+        log.t1 = t;
+        state.markDone('leg:' + active.id);
+      }
+      // the speakers of the run close up to him
+      if (world.leg !== active.id && runId) squad.setOrder([...new Set(RUN[runId].lines.map((l) => l[1]))], state.tally);
+    } else if (world.leg) squad.setOrder([], state.tally);
+    world.leg = active ? active.id : null;
+    talk.walk({
+      leg: world.leg, run: runId, progress: active ? world.progress[active.id] : 0, length: active ? active.length : 0,
+      moving: reece.moving, sandbox: sb.id, wandering: !active,
+    });
+
+    // hotspots: markers blink over what can be used; arriving at the wanted one uses it
+    let near = null;
+    for (const m of markers) {
+      const open = hotOpen(m);
+      hotPos(m.h, tmp);
+      const d = Math.hypot(tmp.x - reece.x, tmp.z - reece.z);
+      m.mesh.visible = open && d < 22 && Math.floor(t * 3) % 3 !== 0;
+      m.mesh.position.copy(tmp);
+      m.mesh.rotation.y = Math.floor(t * 4) * 0.4;
+      if (open && d < 3.2 && (!near || d < near.d)) near = { m, d };
+      if (open && wanted === m && d <= 2.5 && !chain && !queue.length) useNow(m);
+    }
+    world.near = near ? near.m.h : null;
+
+    // the sun follows the view so the shadow map stays sharp where the camera is
+    sun.position.copy(deps.rig.target).add(world.sunOffset);
+    sunTarget.position.copy(deps.rig.target);
+  });
+
+  world.context = () => ({ sandbox: world.sandbox ? world.sandbox.id : null, leg: world.leg, progress: world.leg ? world.progress[world.leg] : null, odo: world.odo, moving: reece.moving });
+  world.busy = () => !!chain || queue.length > 0;
+  world.markers = () => markers;
+  return world;
+}

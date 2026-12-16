@@ -350,6 +350,14 @@ man), `L.toneAt(x, z)`, `L.clampTarget(v)`, `L.maxView(aspect)`, `L.edgeFree()`,
 `tonesFor(P, { snow })` makes the tone table from any palette with the WWII ramps (every look in `WW2_LOOKS`, and
 `daylight.js`'s `MORNING`). Every colour the module uses comes from that table.
 
+**Crops that part and bend.** Wheat stays merged; every vertex of a stalk carries `aRoot` (where the stalk stands and how
+tall it is). A small texture over the whole landscape (one cell per 0.4 m) holds a push and a flattening per cell, updated on
+the CPU eight times a second: `L.disturb(x, z, radius, strength, flatten)` once a frame per figure, or `L.trackFigure(fig)`
+to follow a kit character (a kneeling one presses a smaller, flatter patch). The vertex shader leans each stalk away from
+whoever is in it. Stalks spring back in about a second; the flattening fades over several, so a trail shows where someone
+went. The same lines are patched into the normal material the outline pass uses, so the ink follows the bent stalk. Any
+number of figures can be tracked (32 disturbances a frame). Only wheat reacts; tufts, roots and reeds do not.
+
 **Edges.** The ground and a forest belt run `margin` metres beyond the walkable bounds on every side. Nothing in the belt is
 taller than its distance from the sandbox divided by 1.9, so the trees on the camera's side never hide a man standing at
 the very edge, and the trees on the far side still fill the frame to its top. `L.maxView(aspect)` is the largest view
@@ -375,10 +383,10 @@ by the forest alone.
 
 `#fields`, or **Fields · land**. Options: `fields-bocage-480` (any look in `WW2_LOOKS`; 230, 360, 480 or 640 lines).
 A compact stretch of the corridor, 116 m by 70 m: wheat (two fields), roots, plough, stubble (two), vegetable plots, an
-orchard, a pasture with a pond, a sunken lane that is the main line, a farm track with a level crossing, a footpath, a
+orchard, a pasture with a pond, two men walking a beat across the first wheat field (to show trails), a sunken lane that is the main line, a farm track with a level crossing, a footpath, a
 railway on an embankment along the north side, hedgebanks with gates, dry stone walls, post and wire, a drain, and forest
 all round. Tap or hold to walk; **Kneel / stand** shows the wheat hiding him; **Turn left / right**, **Look**, **Resolution**.
 `__proto.state.view(x, z, turns)` places him and turns the camera for checks.
 
-Rough: crops do not bend or part where a man walks (he is simply in among them); the deep forest is crowns only, with dark
+Rough: the deep forest is crowns only, with dark
 floor showing between them; gates are always half open; paths have no junction pieces where they meet.

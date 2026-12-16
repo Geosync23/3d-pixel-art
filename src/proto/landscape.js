@@ -256,7 +256,7 @@ export function createLandscape(app, opts) {
       if (!L.cropAt(x, z)) continue;
       const down = o.kneeling ? o.kneeling() : fig.stance === 'kneel' || fig.stance === 'duck';
       if (down) disturb(x, z, o.radius ?? 0.8, 0.55, 0.85);
-      else disturb(x, z, o.radius ?? 1.15, 1, fig.moving === false ? 0.15 : 0.5);
+      else disturb(x, z, o.radius ?? 1.15, 1, fig.moving === false ? 0.15 : 0.72);
     }
     // the crop answers in steps, eight a second: stalks spring back in about a second, a flattened patch in five or six
     cropClock += dt;
@@ -265,7 +265,7 @@ export function createLandscape(app, opts) {
     cropClock = 0;
     if (!cropLive && !pending.length) return;
     const springBack = Math.exp(-step / 0.55);
-    const recover = Math.exp(-step / 3.4);
+    const recover = Math.exp(-step / 5);
     let live = false;
     for (let i = 0; i < flat.length; i++) {
       if (push[i * 2] !== 0 || push[i * 2 + 1] !== 0 || flat[i] !== 0) {
