@@ -3,11 +3,13 @@
 The WWII test level from `docs/WW2_CAMPAIGN.md`, built in phases. This file says what exists, how it is put together, and how
 the next phases plug in. The script and design live in the campaign document; this file never repeats them.
 
-## Phase 2a (built): aircraft to the level crossing, on real ground, without the fight
+## Phase 2b (built): aircraft to the outer points, with the fights
 
-One continuous stretch: **sandbox 0 (the aircraft)**, **sandbox 1 (the descent)**, **sandbox 2 (the pasture, with the regroup
-and the sunrise)**, **sandbox 3 (the lane and the crossing)**, **branch A (the orchard)** and **branch B (the keeper's
-cottage)**. The contact at the crossing is still a marked placeholder. No sound; an `events` emitter is there for it.
+Everything before the halt: **sandbox 0 (the aircraft)**, **1 (the descent)**, **2 (the pasture, regroup and sunrise)**,
+**3 (the lane and the crossing)**, **4 (the line)**, **5 (the outer points)** and all five branches: **A (orchard)**,
+**B (cottage)**, **C (flak pit)**, **D (hut)**, **E (farm)**. The five fights before the halt (crossing, picket, flak pit,
+hut, farm) run on the combat module (`src/proto/combat`, `docs/COMBAT_MODULE.md`). The halt, the signal box, the train
+and the stand are not built. The locomotive that passes in sandbox 4 is a placeholder (three boxes).
 
 ```bash
 npx vite build -c vite.marvaux.config.js     # -> build/marvaux/index.html, one self-contained file, no network
@@ -16,22 +18,22 @@ node tools/shot-marvaux.js [outDir] [wide|phone]   # drives the whole stretch he
 ```
 
 Open `build/marvaux/index.html`. Address options, joined with hyphens: `#new` starts again, `#480` (230, 360, 480, 640) sets
-the resolution. The buttons are the combat module's: Turn ◀, Turn ▶, Resolution, plus Start again and whatever the moment
-needs (Jump, Cut away, Click).
+the resolution, `#placeholder` plays every fight as its marked placeholder (lines and flags, no shooting) so the level can
+be walked through. Buttons: Turn ◀, Turn ▶, Resolution, Start again, plus whatever the moment needs (Jump, Cut away, Click).
 
 ### What you do in it
 
-- Aircraft: red light. Tap men and things to look; stand up, hook up, check the man in front, answer Lofty and Pryce; the
-  lamp goes green; walk to the door; Jump.
-- Descent: hold on the side you want to drift toward. Where you come down, how hard, and whether you were seen are carried
-  into the pasture.
-- Pasture: night. Cut away the canopy. Click, and wait for two back; walk toward the answer. The first man found sets the
-  form of leg 2a. Each man found moves the clock on, so the sun comes up during the regroup. Three in: the container in the
-  willow, then the sergeant at the gap. The wheat parts as the men go through it.
-- Lane: the sunken lane winds down to the field gate (orchard), on to the crossing (placeholder contact), cottage up the
-  road beyond it, track bed off the end, where this build stops with a summary.
-- Orchard: the boy in the tree with his lamp. Take it, or walk away.
-- Cottage: the telephone pole (look, then cut), go in to Madame Aubert, or do neither.
+- Aircraft, descent, pasture, lane, orchard, cottage: as in phase 2a (red light to green, steer, regroup by clicker while
+  the sun comes up, the lane to the crossing, the boy's lamp, Madame Aubert and the telephone wire).
+- The crossing: the tutorial contact. Tap ground or cover to move, tap a man to fire at him, hold to fire that way.
+- The line: read the rail; the wagon chalked "Hold"; the rails tick and the pilot engine passes; the picket's gun on the
+  bank (north ditch, culvert, behind him); the south ditch leads to the flak pit; on to the outer points.
+- Flak pit: up the rise from the ditch by the craters; the gun; the tent pole; Lofty's letter.
+- Outer points: the signal; hand Taff the charges, the switch, the igniter and then the ballast, in that order; rest under
+  the water tower for Reece's tail lamp and the plan; a path north to the hut, the road south to the farm; then down the
+  bank, where this build stops with a summary.
+- Hut: two men round the wagon; inside, the timetable and the boy: the rope, the door or his rifle.
+- Farm: the walled yard, two lorries, seven men; the lorry bed afterwards.
 
 ### Files
 
@@ -39,26 +41,63 @@ needs (Jump, Cut away, Click).
 marvaux.html                 page shell and all CSS (bubbles, reply targets, objective, caption strip)
 vite.marvaux.config.js       build config
 src/marvaux/
-  main.js                    entry: app, lights, camera, input, buttons, the debug handle window.__marvaux
+  main.js                    entry: app, lights, camera, input, buttons, sound, the debug handle window.__marvaux
   state.js                   flags, the six numbers, replies, what has happened, who has joined, the drop and landing; save
-  events.js                  the emitter sound will listen to (list below)
-  squad.js                   the five men, night and day tints, how four follow the fifth and keep apart
+  events.js                  the emitter sound and anything else listens to (list below)
+  squad.js                   the five men (armed), night and day tints, how four follow the fifth; armed enemy figures
   talk.js                    THE TALK RUNNER: one speech channel, beats, replies, walk-and-talk, filler, idle
   ui.js                      bubbles with the speaker's name, caption strip, objective, toasts, floats, replies, the fade
   world.js                   one sandbox live: loading and teardown, legs, triggers, hotspots, the action lists
   ground.js                  adapter over src/proto/landscape.js and daylight.js (the only file that draws ground)
-  props.js                   props by kind (container, signpost, gates, hut, cottage cutaway, pole, figures ...)
+  props.js, props-rail.js    props by kind: container, gates, cottage ... wagon, culvert, gun nest, engine (placeholder),
+                             points, signal, water tower, coal stage, hut cutaway, flak gun, trailer, tent, searchlight,
+                             farmhouse, barn, lorry, manure heap
   regroup.js                 the pasture's mechanic: chute, clicker, answers, sight radius, finding, the clock
+  fights.js                  EVERY FIGHT AS DATA: crossing, picket, flak, hut, farm (and the halt, noted)
+  fight-runner.js            the action { fight }: the hand-over to the combat module, or the placeholder
   scenes/                    self-running sandboxes: aircraft.js, descent.js (spots.js: tap targets in the cabin)
-  level/                     sandboxes as data: pasture.js, lane.js, orchard.js, cottage.js, index.js
-  script/                    the script as data: lines.js, runs.js, replies.js, index.js, check.mjs
+  level/                     sandboxes as data: pasture, lane, orchard, cottage, line, points, flak, hut, farm, index
+  script/                    the script as data: lines.js, runs.js, replies.js, more.js (sections 4, 5, C, D, E, barks,
+                             lulls; generated from the document), index.js, check.mjs
 tools/shot-marvaux.js        headless driver and checks
 ```
 
 Shared with the prototypes page, one source of truth each: `src/proto/drop-plane.js` (`buildPlane`), `drop-field.js`
-(`buildMap`, `canopy`, `buildPasture`), `landscape.js`, `landscape-dress.js`, `daylight.js`, `kit.js`, `palettes.js`. The
-aircraft and descent *logic* is written twice (once in `drop.js` for the Drop tab, once in `scenes/`); only the scene
-builders are shared. Nothing is imported from `ww2.js`.
+(`buildMap`, `canopy`, `buildPasture`), `landscape.js`, `landscape-dress.js`, `daylight.js`, `kit.js`, `palettes.js`,
+`combat/`, `ww2-sound.js`. The aircraft and descent *logic* is written twice (once in `drop.js` for the Drop tab, once in
+`scenes/`); only the scene builders are shared.
+
+### Fights
+
+`fights.js` describes each fight twice over, on purpose. The first description is the design in the document's terms
+(entry positions, cover the script calls for, each enemy and what he does, waves, the rule particular to the fight,
+objective, win and lose, which lines fire on which events, what is suspended). The second, `combat`, is what the combat
+module can take today: one `axis`, the level's features restated for `coverFromLandscape`, `enemies` and `guns` by
+position, `waves`, `objectives`, `onDown`. Where the two differ, the design is waiting on the module (list under rough edges).
+
+`fight-runner.js` runs `{ fight: 'id' }`:
+
+1. the contact lines are said (and the reply that belongs to the opening, R12 for the picket);
+2. the standing enemy figures are hidden and `createFight` is called with the ground's `heightAt` and `blocked`, the
+   covers, the five men (`player: reece`, `squad: the others who have joined`), a `makeEnemy` that builds armed
+   field-grey figures, the Thompson as the starting weapon, the combat sound object, and the level's palette for colours;
+3. each frame `fight.update(dt)` and the module's small HUD; the world's own walking, legs, triggers and hotspots stand
+   aside (`deps.fighting()`), and `main.js` ignores the pointer (the module has it) and leans the camera toward the
+   nearest hostile;
+4. the module's events are re-emitted as `fight:<name>`; its bark moments are answered with the script's barks (`BARKS`
+   in `script/more.js`: one every 2.5 s at most, never the same twice, tally variants honoured, never over a scripted
+   line); `quiet` plays the fight's next lull exchange; the first exchange of fire says the fight's `firstShot` line; the
+   first `covering` says its `coverMe` line; `pinned` closes an open reply with its default;
+5. on `won`, on the NEXT frame: the HUD and the fight are disposed, the enemy figures' geometry freed, the sandbox's
+   figures lie down where they stood, the men get their weapon hold and their following back, the flags are set, "Clear.
+   Count off." and the fight's clear lines are said, and the action list goes on.
+
+Going down is the module's business (`onDown`): `drag` where a squadmate can pull him into his last cover, `restart` at
+the picket. Nothing of the talk replays.
+
+New actions for sandbox data: `{ fight: id }`, `{ play: propId }` (a prop's staged moment, waited for), `{ prop: 'engine',
+state: 'pass' }` (the same, not waited for), `{ if: cond, do, else }`, `{ event: name, data }`, `{ stance: 'duck' }`,
+`{ clear: flag }`. A hotspot may carry `only: cond, wrong: [actions]`: used out of turn it answers with `wrong` and stays.
 
 ### Two kinds of sandbox
 
@@ -82,13 +121,16 @@ daylight controller. Additions to `src/proto/landscape.js`, all backward compati
   `L.field('pasture', rect, { plain: true })`; `L.scatter({ tufts: false })`.
 - `L.area(tone, { x, z, rx, rz, wobble, lobes, dip })`: a deliberate patch of tone with a wandering edge.
 - `L.solid(rect)`: a rect that blocks walking. `L.dispose()`. `L.batchSoft`.
+- `L.band(tone, points, { width, wobble, only })`: a band of tone along a line that only recolours grass (or the tones in
+  `only`): the pale verge of a road, a cattle track, a plough headland, the cinder shoulder of the railway.
+  `L.strips(rect, { along, width, tones, skew })`: a meadow mown in strips.
 - From `landscape-dress.js`: `L.bush(kind, x, z, o)` (round, bramble, gorse, elder, thorn, sapling), `L.clump`,
   `L.fence('rail', points, { broken, gaps, stile })`, `L.prop(kind, x, z, o)` (hayrick, haycock, well, shrine, woodpile,
   trough, stile, barrel, waterbutt, churns, cartwheel, scarecrow, beehive, bench, stump, log, cart, pump),
   `L.dress(rules)` with `HOUSE_DRESS` as the default rule set, `L.dressing` (counts).
 - A rule is `{ what, where, density, cluster, in, within }`: ticks and clumps on meadow, nettle and parsley and bushes at
   boundaries, reeds at water, poppies at a crop's edge, clumps and stones along paths, puddles in ruts, branches under
-  trees, a bush in a corner. Everything goes through the landscape's batchers: dressing adds no draw calls of its own.
+  trees, a bush in a corner; `buttercup` and `clover` for drifts (give the rule an `in` rect and a high density). Everything goes through the landscape's batchers: dressing adds no draw calls of its own.
 
 Why phase 1 looked muddy, and what the rules are now: the sun stood at about 18 degrees, which put flat ground in the dark
 band of the toon ramp and drew every man's shadow as a long thin dark line from his feet (the "green line"). The combat
@@ -97,12 +139,18 @@ instead of noise blotches; no thin same-coloured tufts (they only show as outlin
 than stock mud so khaki reads on it. `daylight.js` gained `SUNRISE_PEACH` (the rose keys turned toward peach and
 desaturated); `kit.js` gained `app.run(seconds, dt)` and `character().dispose()`.
 
-### Events (for sound, later)
+### Events
 
 `events.on(name, fn)`; `events.log` keeps the last ones. Emitted now: `sandbox:enter`, `footstep { who, surface }`,
 `cabin:start`, `cabin:flak`, `cabin:stand`, `cabin:hook`, `cabin:lamp`, `cabin:exit`, `jump`, `canopy:open`,
 `descent:holed`, `descent:light`, `landing`, `chute:cut`, `click`, `found`, `container:down`, `reply:open`, `reply:choose`,
-`line`, `fade`.
+`line`, `fade`; and from this phase `rails:tick`, `engine:pass { seconds }`, `engine:gone`, `whistle:crow`, `whistle:far`,
+`flak:burst`, `flak:quiet`, `flak:silenced`, `fight:start { id, real }`, `fight:contact`, `fight:firstShot`, `fight:pinned`,
+`fight:unpinned`, `fight:hit`, `fight:manDown`, `fight:recovered`, `fight:enemyDown`, `fight:gunSilenced`, `fight:reload`,
+`fight:wave`, `fight:cover`, `fight:objective`, `fight:clear`.
+
+Sound: only the fights have any (the combat module's engine, `createWw2Sound`, made at the first fight and started by
+the first gesture after that which is not a corner button). Everything else is still silent and waiting on these events.
 
 ### Sandboxes as data
 
@@ -189,32 +237,46 @@ except that the speakers of the run in progress close up to him first.
 
 ### What the headless check covers, and what it cannot
 
-At 1400x800 and 420x860 it plays aircraft, descent, regroup with the sunrise, lane, both branches, the crossing placeholder
-and the end card, reloading in every sandbox to check the save resumes there; on the wide screen it then plays the other
-outcomes (orchard walked away; cottage with the wire whole; cottage walked past) and the other two forms of leg 2a. It
-asserts: no page errors; the script validates; no overlapping speech; every line said is in the script; no silent walking
-over 4 s once somebody is with him; run lines 2.5 to 3 s apart on average and never under 2.2 s; the renderer holds no more
-geometry than the scene has after round trips to the branches. It prints draw calls and triangles per sandbox.
+At 1400x800 and 420x860 it plays the whole stretch: aircraft, descent, regroup with the sunrise, lane, orchard, the
+crossing fight, cottage, the line with the engine and the picket, the flak pit, the outer points and the charge (trying
+one thing out of turn first), the hut (the rope), the farm, the bank and the end card, reloading in every sandbox to
+check the save resumes there. Each fight is played by a scripted player (fire at the nearest man, change cover now and
+then) with a screenshot at the start, in the middle and when it is won; if a fight is not won in its time it is ended
+with `fight.win()` and the log says so. On the wide screen it then plays the other outcomes: orchard walked away; cottage
+with the wire whole; cottage walked past; the hut's door and rifle; the plan as it is said with the widow met and the boy
+held; the other two forms of leg 2a. It asserts: no page errors; the script validates; no overlapping speech; every line
+said is in the script; no silent walking over 4 s once somebody is with him (fights excepted); run lines 2.5 to 3 s apart
+on average and never under 2.2 s; the renderer holds no more geometry than the scene has after round trips to branches.
+It prints draw calls and triangles per sandbox.
 
-It cannot say whether the talk is comfortable to read, how walking, steering and the clicker feel, what the frame rate is on
-a phone (it renders in software), or whether touch targets are comfortable. Nobody has played this yet.
+It cannot say whether the talk is comfortable to read, how walking, steering, the clicker or a fight feel, whether a
+fight is fair, what the frame rate is on a phone (it renders in software), whether sound plays (there is no audio device),
+or whether touch targets are comfortable. Nobody has played this yet.
 
-### Rough edges in phase 2a
+### Rough edges in phase 2b
 
-- The contact at the crossing is a placeholder. Line 3.08 never plays; line 0.20 is not spoken (R02's option carries it).
-- No pathfinding: a tap across a hedge walks him into it. Gaps and gates are where the paths go.
-- The pasture is 70 by 50 m, not 80 by 50. Leg 3a is 69 m against the table's 55 (lengthened so W3a is not compressed).
-- Joe hung in the hedge is not staged; the stalled-wagon tease belongs to sandbox 4; the chalk board is on the crossing hut.
-- The "no reply while pinned" rule waits for the fight. Idle exchanges are off inside the two scenes.
-- At first light the flooded corner of the pasture reads as one large pale shape.
+- **Fights against the design.** The combat module has one axis, axis-aligned boxes, ground-level men and no scripted
+  rules, so: the two men in the barn loft come out of the barn door as a reinforcement wave instead of firing from above
+  and pinning the yard; the flak gun's fire-and-quiet cycle is seen and heard (events `flak:burst`, `flak:quiet`) but does
+  not blind its crew; Joe's shout (C.04, C.05), "loft's quiet" (E.04), Taff caught in the open (E.05 to E.07) and Taff
+  digging into the manure heap have no trigger and are not said in a real fight (they are in the placeholder); R12's
+  choice does not move Taff; the hut's relief are in place rather than walking round the wagon; "Cover me" is the
+  module's own covering fire, not an order the player gives.
+- Nobody has played a fight here with a hand. The headless player fires at the nearest man and wins all five; that says
+  the fights run and end, not that they are fair or fun.
+- The locomotive is three boxes with a label. The halt, the signal box, the train and the stand are not built.
+- No pathfinding outside fights: a tap across a hedge walks him into it.
+- The pasture is 70 by 50 m, not 80 by 50; leg 3a is 69 m against 55; the line is 217 by 32 against 210 by 28.
+- The document numbers the line after 5.09 as "7.10": it is 5.10 here.
+- Line 0.20 is not spoken (R02's option carries it). Idle exchanges are off inside the two scenes and during fights.
+- The men now carry their weapons everywhere, the aircraft included.
 - The bubbles are still this build's own (`ui.js`), not moved into `kit.js`.
-- Objective wording is this build's, not the script's, wherever the script gives none.
 
 ## How the next phases plug in
 
 | Phase | What it adds | Where it plugs in |
 |---|---|---|
-| The crossing fight | The tutorial contact | An action `{ fight: 'crossing' }` in the `crossing` trigger of `level/lane.js`, resolving when the fight is won exactly as `{ say }` resolves when said. `lane.js` already lists `cover` and `enemies`. Needed from the combat module, as importable pieces rather than the body of `ww2.js`: (1) a fight controller that takes a height function, blockers and cover points and owns enemies, shots, suppression and hits (`ballistics.js` and `firefight.js` are most of this); (2) the hold-to-fire and reticle input as a mode `main.js` can switch to; (3) squadmates taking cover slots and firing, in place of `squad.js`'s follow, with `{ join }` putting them back; (4) cover derived from landscape features (bank, wall, trough, cart) instead of ww2's own field; (5) weapon and hit feedback, camera feel and sound hooks, fed through `events`; (6) "pinned", "down" and "won" as states the talk runner can read, so barks go through `talk` as one more source and replies stay shut while pinned; (7) dispose. |
-| The rest of the main line | Sandboxes 4 to 8, the train | New files in `level/`, the rest of the script in `script/`. The train needs legs and triggers measured in a moving frame, which `world.js` does not do yet. |
-| Sound | Everything | Listen on `events`; nothing else needs to change. |
+| The halt | The foxhole battle, the signal box | `level/halt.js`, sections 6 and 6b of the script (run the generator in the same way as `script/more.js` was made), a `halt` entry in `fights.js` (its notes are there: which flags it reads). Needs from the combat module: digging (`dig` exists), squad orders, two routes, and `protect`/`hold` if the design keeps them. |
+| The train | Sandboxes 7 and 8 | Legs and triggers measured in a moving frame, which `world.js` does not do yet; the engine model replaces the `engine` prop kind. |
+| Scripted fight rules | Loft, gun cycle, Joe's shout | Either the module grows `rules` hooks (a per-enemy `canSee` override, an elevated firing position, a "blind while" window), or the runner drives them from outside with `fight.pause()`, `callWave` and `fight.S`. The data is already in `fights.js` under `rules`. |
 | Shared with the detective game | One script runner for both | `talk.js`, `ui.js` and `script/index.js` know nothing about soldiers. |

@@ -285,6 +285,7 @@ export function buildProps(app, sandbox, ground, P, squad, state, events = { emi
       const fig = { ch, hidden: p.hidden || null, set: (s) => {
         if (s === 'down') down();
         if (s === 'gone') fig.hidden = '';
+        if (s === 'back') fig.hidden = p.hidden || null;
         if (s === 'up') {
           ch.model.root.rotation.x = 0;
           ch.groundY = (x, z) => gy(x, z);

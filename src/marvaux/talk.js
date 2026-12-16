@@ -234,7 +234,8 @@ export function createTalk(app, opts) {
     replyDone = null;
     pendingReply = null;
     lateReply = null;
-    if (rs && !rs.finished) finishRun(true);
+    // a run that had not said a line yet is still owed when he comes back to its leg
+    if (rs && !rs.finished && rs.i > 0) finishRun(true);
     rs = null;
     for (const k of Object.keys(suspended)) delete suspended[k];
     minor = null;

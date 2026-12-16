@@ -325,6 +325,21 @@ export function createWorld(app, deps) {
     world.odo += step;
     last = { x: reece.x, z: reece.z };
 
+    // a fight on the combat module has the men: the walk, the legs, the triggers and the hotspots stand aside
+    if (deps.fighting && deps.fighting()) {
+      if (chain && chain.resume && t >= waitUntil) {
+        const r = chain.resume;
+        chain.resume = null;
+        r();
+      }
+      talk.walk({ leg: null, run: null, progress: 0, length: 0, moving: false, sandbox: sb.id, wandering: false });
+      for (const m of markers) m.mesh.visible = false;
+      world.near = null;
+      world.ground.day.set(world.clock);
+      world.ground.day.follow(deps.rig.target, t);
+      world.ground.tick(t, dt);
+      return;
+    }
     // going underfoot
     const slow = world.ground.slow(reece.x, reece.z);
     reece.speed = 2.5 * slow;

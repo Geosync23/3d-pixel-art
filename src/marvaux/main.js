@@ -1,9 +1,10 @@
-// MARVAUX HALT — phase 1: the level shell and the talk systems, on a grey-box of sandboxes 2-3 and branches A-B.
-// What is here: sandboxes as data, loaded one at a time across a stepped fade; the script as data; one speech channel with
-// walk-and-talk paced by distance; reply moments; a squad that follows; objectives, hotspots, flags, and a save.
-// What is not: fights, the real landscape dressing per sandbox, the sunrise, the aircraft and the descent. See
-// docs/MARVAUX_BUILD.md for how each of those plugs in.
+// MARVAUX HALT — the entry: the app, the lights, the camera, the input, the buttons and the debug handle.
+// Sandboxes are data loaded one at a time across a stepped fade; the script is data; one speech channel carries beats,
+// replies, walk-and-talk, barks and lulls; the fights run on the combat module (src/proto/combat) through fight-runner.js.
+// See docs/MARVAUX_BUILD.md.
 import { createFightRunner } from './fight-runner.js';
+import * as combat from '../proto/combat/index.js';
+import { createWw2Sound } from '../proto/ww2-sound.js';
 import * as THREE from 'three';
 import { createApp, pointerInput, hud, css } from '../proto/kit.js';
 import { WW2_LOOKS, DROP, flat } from '../proto/palettes.js';
@@ -25,6 +26,8 @@ const LOOK = WW2_LOOKS.bocage;
 const P = MORNING;
 // the address may carry options: #480 for resolution, #new to start again, #first-taff to choose who was found first
 const options = location.hash.replace('#', '').split('-').filter(Boolean);
+// #placeholder: every fight plays as its marked placeholder (lines, flags, no shooting), for walking the level through
+const NO_COMBAT = options.includes('placeholder');
 const lines = LINES.find((n) => options.includes(String(n))) || 480;
 
 hud.title('Marvaux Halt', '');
@@ -98,7 +101,7 @@ const talk = createTalk(app, {
   events,
   context: () => (world ? world.context() : { sandbox: null, leg: null, progress: null, odo: 0, moving: false }),
   // nothing idle is said while a sandbox is loading or the end card is up
-  quiet: () => !world || world.loading || ended || !!world.custom,
+  quiet: () => !world || world.loading || ended || !!world.custom || !!fights.active,
 });
 let ended = false;
 // one button that means whatever the moment needs: Stand up, Jump, Cut away, Click
@@ -112,10 +115,24 @@ const action = (label, onClick) => {
   actionButton.dataset.action = label;
 };
 const hint = (text) => hud.hint(text);
-const fights = createFightRunner({ app, state, squad, talk, ui, events, combat: null });
+// the sound of the fights: the combat module's own engine, started by the first gesture that is not a corner button
+let snd = null;
+const sound = () => {
+  if (!snd) {
+    snd = createWw2Sound({ app, player: () => reece, muffled: () => (fights.fight ? fights.fight.muffled() : 0) });
+    snd.audio.attach({ ignore: (e) => !!(e.target && e.target.closest && e.target.closest('#hud')) });
+  }
+  return snd;
+};
+const fights = createFightRunner({
+  app, state, squad, talk, ui, events, P, combat: NO_COMBAT ? null : combat, sound,
+  colorOf: (id) => WHO[id].color, accent: css(P.fire[3]),
+  hint: (text) => hud.hint(text || (world.sandbox && world.sandbox.hint) || DEFAULT_HINT),
+});
 world = createWorld(app, {
   state, squad, talk, ui, P, fade, sun, hemi: sky, rig, events, action,
   fight: (id, w, done) => fights.run(id, w, done),
+  fighting: () => !!fights.fight,
   // what a scene or a mechanic is handed
   ctx: () => ({ app, state, squad, talk, ui, world, rig, P, N: DROP, lights: { sun, hemi: sky }, events, action, hint }),
   onLoad(sb) {
@@ -147,7 +164,8 @@ const walkTo = (e) => {
 };
 pointerInput(app, {
   onTap(e) {
-    if (ended || world.loading) return;
+    // in a fight the combat module has the pointer
+    if (ended || world.loading || fights.fight) return;
     if (world.custom) return world.custom.tap(e);
     if (world.mech && world.mech.tap(e)) return undefined;
     const m = world.hotspotAt(e.x, e.y);
@@ -156,7 +174,7 @@ pointerInput(app, {
     return undefined;
   },
   onHold(e) {
-    if (ended || world.loading) return;
+    if (ended || world.loading || fights.fight) return;
     if (world.custom) world.custom.hold(e);
     else if (e.seconds > 0.2) walkTo(e);
   },
@@ -183,7 +201,21 @@ app.onTick((t, dt) => {
   if (world.loading) return;
   if (world.custom) world.custom.camera(rig, dt);
   else if (world.ground) {
-    world.ground.clampTarget(rig.want.set(reece.x, 1 + reece.y, reece.z));
+    rig.want.set(reece.x, 1 + reece.y, reece.z);
+    // in a fight the view leans toward the nearest hostile, so what he is shooting at is on the screen with him
+    if (fights.fight) {
+      let best = null;
+      for (const e of fights.fight.targets()) {
+        const d = Math.hypot(e.ch.x - reece.x, e.ch.z - reece.z);
+        if (!best || d < best.d) best = { d, x: e.ch.x, z: e.ch.z };
+      }
+      if (best) {
+        const k = Math.min(0.45, 7 / Math.max(best.d, 0.1));
+        rig.want.x += (best.x - reece.x) * k;
+        rig.want.z += (best.z - reece.z) * k;
+      }
+    }
+    world.ground.clampTarget(rig.want);
     rig.viewWant = Math.min(innerWidth < innerHeight ? 21 : 17, world.ground.maxView(innerWidth / innerHeight));
   } else return;
   rig.target.lerp(rig.want, 1 - Math.exp(-dt * 4));
@@ -217,7 +249,7 @@ app.onTick(() => {
   }
 });
 window.__marvaux = {
-  app, state, talk, world, squad, ui, rig, check, autoReply, events,
+  app, state, talk, world, squad, ui, rig, check, autoReply, events, fights,
   /** Press the action button, if it shows this label (or any, with no label). */
   press(label) {
     if (!actionButton || (label && actionButton.dataset.action !== label)) return false;
@@ -258,7 +290,7 @@ window.__marvaux = {
       this.run(0.1);
       // a reply waiting for his answer is not silence: the question is on the screen
       // (and a man alone has nobody to talk to: the count starts once somebody has joined him)
-      const walkingInSilence = reece.moving && !talk.speaking() && !world.loading && !talk.replyOpen && !world.custom && state.joined.length > 0;
+      const walkingInSilence = reece.moving && !talk.speaking() && !world.loading && !talk.replyOpen && !world.custom && !fights.active && state.joined.length > 0;
       this._quiet = walkingInSilence ? this._quiet + 0.1 : 0;
       const key = `${state.sandbox}:${world.leg || 'off-leg'}`;
       this.silence[key] = Math.max(this.silence[key] || 0, this._quiet);

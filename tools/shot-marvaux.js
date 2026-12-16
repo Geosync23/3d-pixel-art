@@ -83,6 +83,48 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     await tick(0.3);
     await until(idle, 60, 'after ' + id);
   };
+  /**
+   * A fight on the combat module, played by the page itself: he fires at the nearest hostile and now and then moves to
+   * other cover. Screenshots at the start, in the middle and (by the caller) when it is won. If it is not won by play
+   * in the time allowed the fight is ended with win() and the log says so. With #placeholder there is nothing to do.
+   */
+  const fightLog = [];
+  const fightThrough = async (id, prefix, allow = 150) => {
+    if ((await M(() => window.__marvaux.fights.mode)) !== 'real') return;
+    if (!(await until(() => !!window.__marvaux.fights.fight, 90, id + ' begins'))) return;
+    await tick(0.6);
+    await shot(prefix + '-start');
+    const play = (seconds) => M((sec) => {
+      const m = window.__marvaux;
+      let n = 0;
+      for (let t = 0; t < sec && m.fights.fight; t += 0.5) {
+        const f = m.fights.fight;
+        const ts = f.targets();
+        const r = m.squad.men.reece;
+        if (ts.length) {
+          ts.sort((a, b) => Math.hypot(a.ch.x - r.x, a.ch.z - r.z) - Math.hypot(b.ch.x - r.x, b.ch.z - r.z));
+          f.fireAt(ts[0]);
+        }
+        if (n++ % 12 === 11 && f.state.mode === 'free') {
+          const c = f.covers[Math.floor(m.app.rng() * f.covers.length)];
+          if (c && !c.noPlayer && c.slots) f.orderCover(c);
+        }
+        m.runUntil(null, 0.5);
+      }
+      return m.fights.fight ? { hostiles: m.fights.fight.state.hostiles, gunsUp: m.fights.fight.state.gunsUp, hp: m.fights.fight.state.hp } : null;
+    }, seconds);
+    let left = await play(3);
+    if (left) await shot(prefix + '-mid');
+    if (left) left = await play(allow);
+    if (left) {
+      await M(() => { window.__marvaux.fights.fight.win(); });
+      await tick(0.4);
+    }
+    await until(() => !window.__marvaux.fights.fight, 20, id + ' taken down');
+    const last = await M(() => window.__marvaux.fights.last);
+    fightLog.push(`${id}: ${left ? 'NOT won by the scripted player in ' + allow + ' s (ended with win(); ' + JSON.stringify(left) + ' left)' : 'won by play'} · ${last.seconds} s, ${last.shots} rounds, ${last.hits} hits, hit ${last.taken} times, ${last.restarts} restarts, ${last.squadUp} of ${last.squad} squadmates up`);
+    console.log(`[${name}] fight ${fightLog[fightLog.length - 1]}`);
+  };
   const auto = (map) => M((m) => Object.assign(window.__marvaux.autoReply, m), map);
   // everything said, the longest silences and the leg timings are gathered across reloads
   const allLines = [];
@@ -310,8 +352,10 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
 
   // ---------- on down the lane: leg 3b, R06 left to its default, the crossing placeholder ----------
   await tick(1);
-  await walkLeg('3b');
-  await until(() => !!window.__marvaux.state.flags.crossingClear, 90, 'crossing clear');
+  await M(() => window.__marvaux.walkLeg('3b'));
+  await until(`() => !!window.__marvaux.fights.active || !!window.__marvaux.state.flags.crossingClear`, 90, 'the crossing contact');
+  await fightThrough('crossing', '20a-crossing');
+  await until(() => !!window.__marvaux.state.flags.crossingClear, 120, 'crossing clear');
   await until(idle, 60, 'crossing lines');
   await shot('21-lane-crossing');
   await use('gates');
@@ -372,14 +416,12 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await until(idle, 30, 'after the engine');
   await M(() => window.__marvaux.walkLeg('4c'));
   await until(saidId('4.16'), 90, 'the picket opens');
-  await shot('29-picket-start');
-  await until(() => window.__marvaux.events.log.includes('fight:firstShot'), 30, 'picket first shot');
-  await tick(1.5);
-  await shot('30-picket-mid');
+  await fightThrough('picket', '29-picket');
   await until(flag('picketClear'), 120, 'picket clear');
   await until(idle, 60, 'picket lines');
   await shot('31-picket-won');
-  await walk([[50, 3.6], [56, 1.2]]);
+  await M(() => window.__marvaux.place(50, 3.6));
+  await walk([[56, 1.2]]);
   await use('gunpit');
 
   // ---------- branch C: the flak pit ----------
@@ -394,12 +436,13 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await until(idle, 30, 'C.02');
   await shot('32-flak-start');
   await M(() => window.__marvaux.walkLeg('C-out'));
-  await until(saidId('C.03'), 90, 'flak first burst');
-  await shot('33-flak-mid');
+  await until(`() => !!window.__marvaux.fights.active || !!window.__marvaux.state.flags.flakSilent`, 90, 'the foot of the rise');
+  await fightThrough('flak', '33-flak', 240);
   await until(flag('flakSilent'), 180, 'flak silent');
   await until(idle, 60, 'flak clear lines');
   await shot('34-flak-won');
-  await walk([[6, 4], [-4, -8], [-6.6, -10.4]]);
+  await M(() => window.__marvaux.place(6, 4));
+  await walk([[-4, -8], [-6.6, -10.4]]);
   await use('tent');
   await walk([[-4, -4], [2, -2.4]]);
   await until(flag('flakSat'), 40, 'Lofty and the letter');
@@ -445,7 +488,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await shot('38-points-under-the-tower');
 
   // ---------- branch D: the hut, the rope ----------
-  await walk([[20, -5.2], [30, -4.6], [30, 9.6], [38, 16.9]]);
+  await walk([[-3.4, -4.4], [1.6, 3.6], [5, 9], [6, 16.9]]);
   await until(inSandbox('hut'), 40, 'the hut loaded');
   await tick(1);
   await measure('hut');
@@ -454,11 +497,12 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await auto(REPLIES2);
   await M(() => window.__marvaux.walkLeg('D-out'));
   await until(saidId('D.01'), 60, 'the relief come round the wagon');
-  await shot('40-hut-fight');
+  await fightThrough('hut', '40-hut');
   await until(flag('hutClear'), 90, 'hut clear');
   await until(idle, 30, 'D.02-D.03');
   await shot('41-hut-won');
-  await walk([[1.4, -6.4], [5.5, -10.2], [5.5, -12.2]]);
+  await M(() => window.__marvaux.place(1.4, -6.4));
+  await walk([[5.5, -10.2], [5.5, -12.2]]);
   await until(flag('inHut'), 30, 'in the hut');
   await until(idle, 60, 'D.04, D.07-D.09');
   await shot('42-hut-inside');
@@ -475,7 +519,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await measure('pointsAgain');
 
   // ---------- branch E: the farm ----------
-  await walk([[30, 9.6], [30, -4.6], [26, -10], [33.4, -17.1]]);
+  await walk([[5, 9], [1.6, 3.6], [-3.4, -4.4], [-3, -9.6], [-1.6, -14.6], [12, -17.3]]);
   await until(inSandbox('farm'), 40, 'the farm loaded');
   await tick(1);
   await measure('farm');
@@ -484,14 +528,17 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await until(idle, 30, 'E.01-E.02');
   await shot('43-farm-start');
   await M(() => window.__marvaux.walkLeg('E-out'));
-  await until(saidId('E.03'), 90, 'farm first shot');
-  await shot('44-farm-mid');
+  await until(`() => !!window.__marvaux.fights.active || !!window.__marvaux.state.flags.farmTaken`, 90, 'the gateway');
+  await fightThrough('farm', '44-farm', 240);
   await until(flag('farmTaken'), 180, 'farm taken');
   await until(idle, 60, 'E.08-E.11');
-  await walk([[8, 7], [1.6, 6.4], [1.4, 0.4]]);
+  // (there is no pathfinding outside a fight: he is put down by the lorry and at the gateway instead of walked round the yard)
+  await M(() => window.__marvaux.place(3.6, -3.6));
+  await tick(0.5);
   await shot('45-farm-won');
   await use('lorryBed');
-  await walk([[1.6, 6.4], [8, 7], [8, 12.4]]);
+  await M(() => window.__marvaux.place(8, 11.6));
+  await walk([[8, 12.4]]);
   await walkLeg('E-back');
   await until(idle, 60, 'WE-back');
   await M(() => window.__marvaux.walk([[-33.6, 15.4]]));
@@ -500,7 +547,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await measure('pointsThird');
 
   // ---------- leg 5b and the end card ----------
-  await walk([[26, -10], [20, -5.2], [2, -7.2]]);
+  await walk([[-1.6, -14.6], [-3, -9.6], [2, -7.2]]);
   await walkLeg('5b');
   await until(() => window.__marvaux.snapshot().ended, 60, 'end card');
   await shot('46-end');
@@ -635,6 +682,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   // the renderer must not be holding geometry that is no longer in the scene: everything is freed on a sandbox change
   for (const id of Object.keys(perf)) if (perf[id].geometries > perf[id].sceneGeometries + 12) fail(name, `${id}: the renderer holds ${perf[id].geometries} geometries, the scene has ${perf[id].sceneGeometries}: something was not freed`);
   for (const id of Object.keys(perf)) console.log(`  cost ${id.padEnd(11)} ${String(perf[id].calls).padStart(5)} calls  ${String(Math.round(perf[id].triangles / 1000)).padStart(5)}k tris  ${String(perf[id].meshes).padStart(4)} meshes  ${perf[id].lights} lights  ${perf[id].geometries} geometries held (${perf[id].sceneGeometries} in the scene)  ${perf[id].dressing} dressing`);
+  for (const l of fightLog) console.log(`[${name}] fight ${l}`);
   console.log(`[${name}] events emitted:`, [...eventsSeen].join(', '));
   console.log(`[${name}] end state of the main run:`, JSON.stringify({ flags: endState.flags, tally: endState.tally, replies: endState.replies, objective: endState.objective }));
   await ctx.close();

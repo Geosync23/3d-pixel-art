@@ -40,6 +40,11 @@ export default {
           ['area', 'mud', { x: 4.5, z: 4.6, rx: 3.6, rz: 2.2, wobble: 0.35 }],
           ['area', 'dry', { x: 50, z: -8, rx: 11, rz: 5, wobble: 0.4 }],
           ['area', 'earth', { x: 33, z: 1.5, rx: 5.5, rz: 4.2, wobble: 0.3 }],
+          // two scrapes short of the crossing: real holes, so a man in one is covered
+          ['hollow', 30.5, -2.6, 1.7, 0.95],
+          ['hollow', 31.5, 6.4, 1.7, 0.95],
+          ['area', 'earth', { x: 30.5, z: -2.6, rx: 2, rz: 1.8, wobble: 0.3, lobes: 6 }],
+          ['area', 'earth', { x: 31.5, z: 6.4, rx: 2, rz: 1.8, wobble: 0.3, lobes: 5 }],
           ['sunkenLane', LANE.slice(0, 8), { depth: 1.5, width: 3.8 }],
           ['embankment', RAIL, { height: 0.8, top: 4.4 }],
           // ground you can read: the meadow mown in strips, a pale verge where the lane leaves its cutting, cattle tracks
