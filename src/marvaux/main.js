@@ -5,7 +5,8 @@
 // docs/MARVAUX_BUILD.md for how each of those plugs in.
 import * as THREE from 'three';
 import { createApp, pointerInput, hud, css } from '../proto/kit.js';
-import { WW2_LOOKS, flat } from '../proto/palettes.js';
+import { WW2_LOOKS, DROP, flat } from '../proto/palettes.js';
+import { MORNING, flatRamps } from '../proto/daylight.js';
 import { createState } from './state.js';
 import { createSquad, WHO } from './squad.js';
 import { createTalk } from './talk.js';
@@ -17,7 +18,9 @@ import { validate, allTexts, TALLIES } from './script/index.js';
 const ISO_AZ = Math.atan2(-1, 1.25);
 const LINES = [230, 360, 480, 640];
 const LOOK = WW2_LOOKS.bocage;
-const P = LOOK.ramps;
+// the day palette: the ramps of clear morning, which the daylight clock ends on (the same greens and earths as the
+// combat field's summer look, plus a five-step ramp for the colours of the dawn sky)
+const P = MORNING;
 // the address may carry options: #480 for resolution, #new to start again, #first-taff to choose who was found first
 const options = location.hash.replace('#', '').split('-').filter(Boolean);
 const lines = LINES.find((n) => options.includes(String(n))) || 480;
@@ -28,7 +31,7 @@ hud.theme({ a1: css(P.fire[2]), a2: css(P.sky[4]), ui: css(P.sky[6]), uiline: cs
 const app = createApp({
   name: 'marvaux',
   seed: 510,
-  palette: flat(P),
+  palette: flatRamps(P),
   lines,
   viewHeight: 20,
   target: new THREE.Vector3(0, 1, 0),
@@ -62,7 +65,7 @@ if (!resumed) state.reset();
 const firstOpt = options.find((o) => ['lofty', 'taff', 'joe'].includes(o));
 if (firstOpt && !resumed) state.firstFound = firstOpt;
 
-const squad = createSquad(app, P);
+const squad = createSquad(app, P, DROP);
 const reece = squad.men.reece;
 const rig = { target: new THREE.Vector3(), az: ISO_AZ, azWant: ISO_AZ };
 const fade = createFade(app, css(P.olive[0]));
@@ -93,7 +96,7 @@ const talk = createTalk(app, {
 });
 let ended = false;
 world = createWorld(app, {
-  state, squad, talk, ui, P, fade, sun, sunTarget: sun.target, rig,
+  state, squad, talk, ui, P, fade, sun, hemi: sky, rig,
   onLoad(sb) {
     rig.target.set(reece.x, 1 + reece.y, reece.z);
     document.getElementById('where').textContent = sb.name;

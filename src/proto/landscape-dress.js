@@ -21,7 +21,8 @@ import * as THREE from 'three';
 
 /** A good default set of rules for summer farmland: what grows where. Pass it to L.dress(), or a list of your own. */
 export const HOUSE_DRESS = [
-  { what: 'clump', where: 'meadow', density: 7, cluster: 0.7 },
+  { what: 'tick', where: 'meadow', density: 26, cluster: 0.15 },
+  { what: 'clump', where: 'meadow', density: 9, cluster: 0.7 },
   { what: 'daisy', where: 'grass', density: 2.2, cluster: 0.8 },
   { what: 'nettle', where: 'boundary', density: 3.2, within: 1.5, cluster: 0.3 },
   { what: 'parsley', where: 'boundary', density: 2.6, within: 1.9, cluster: 0.4 },
@@ -324,7 +325,7 @@ export function attachDressing(L, I) {
   // A rule is { what, where, density, ... }. `density` is pieces per 100 square metres of ground that qualifies (or per
   // 10 m of line for the rules that follow a line). Rules run in the order given, at build time.
   //
-  //   what:   'clump' | 'dryclump' | 'nettle' | 'parsley' | 'reed' | 'poppy' | 'daisy' | 'stone' | 'branch' | 'puddle'
+  //   what:   'tick' (a flat stroke of grass texture) | 'clump' | 'dryclump' | 'nettle' | 'parsley' | 'reed' | 'poppy' | 'daisy' | 'stone' | 'branch' | 'puddle'
   //           | 'bush' (with kinds: [...]) | 'sapling' | 'molehill'
   //   where:  'grass' | 'lush' | 'dry' | 'meadow' (any of the three)          on ground of that tone
   //           'boundary' (the foot of every hedge, wall and fence: o.within metres, default 1.6)
@@ -412,6 +413,13 @@ export function attachDressing(L, I) {
     } else if (w === 'puddle') {
       ks.box(rng.range(0.5, 1.2), 0.03, rng.range(0.25, 0.4), lit(Tn.water), x, y + 0.03, z, 0, rule.yaw ?? rng() * 3, 0);
       note('puddle');
+    } else if (w === 'tick') {
+      // a drawn mark of grass: one short flat stroke a shade off the ground, the way a pen would put texture on a lawn
+      const tone = toneAt(x, z);
+      const col = tone === 'lush' ? Tn.leaf[0] : tone === 'dry' ? Tn.grass[0] : rng() > 0.5 ? Tn.leaf[2] === Tn.grass[0] ? Tn.leaf[1] : Tn.leaf[2] : Tn.grass[1];
+      ks.box(rng.range(0.28, 0.5), 0.05, 0.11, lit(col), x, y + 0.035, z, 0, rule.yaw ?? rng.range(-0.5, 0.5), 0);
+      if (rng() > 0.5) ks.box(rng.range(0.18, 0.3), 0.05, 0.1, lit(col), x + 0.22, y + 0.035, z + 0.2, 0, rng.range(-0.5, 0.5), 0);
+      note('tick');
     } else if (w === 'molehill') {
       K(x).geo(new THREE.SphereGeometry(0.3, 6, 4).scale(1, 0.5, 1), lit(Tn.earth[0]), x, y + 0.03, z);
       note('molehill');

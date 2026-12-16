@@ -193,6 +193,35 @@ export function buildProps(app, sandbox, ground, P, squad, state) {
       ticks.push(() => { ch.root.visible = !fig.hidden || !holds(fig.hidden, state); });
       return fig;
     },
+    // telegraph poles along a line (the railway), a wire sagging from each to the next: a leading line
+    poles(p) {
+      let run = 0;
+      let last = null;
+      for (let i = 1; i < p.line.length; i++) {
+        const [ax, az] = p.line[i - 1];
+        const [bx, bz] = p.line[i];
+        const len = Math.hypot(bx - ax, bz - az);
+        const nx = -(bz - az) / len;
+        const nz = (bx - ax) / len;
+        for (let d = (p.every - (run % p.every)) % p.every; d < len; d += p.every) {
+          const x = ax + ((bx - ax) * d) / len + nx * 4.2;
+          const z = az + ((bz - az) * d) / len + nz * 4.2;
+          if (x < sandbox.bounds.x0 - 20 || x > sandbox.bounds.x1 + 20 || z < sandbox.bounds.z0 - 20 || z > sandbox.bounds.z1 + 20) continue;
+          const y = gy(x, z);
+          const yaw = Math.atan2(bx - ax, bz - az);
+          K.box(0.2, 6.4, 0.2, T(P.mud[1]), x, y + 3.2, z, 0, 0, 0.03);
+          K.box(0.12, 0.12, 1.5, T(P.mud[1]), x, y + 5.9, z, 0, yaw + Math.PI / 2, 0);
+          K.box(0.12, 0.12, 1.1, T(P.mud[1]), x, y + 5.4, z, 0, yaw + Math.PI / 2, 0);
+          for (const s of [-0.6, 0.6]) K.box(0.1, 0.16, 0.1, T(P.sky[6]), x + Math.cos(yaw) * s, y + 6.04, z - Math.sin(yaw) * s);
+          if (last) {
+            const span = Math.hypot(x - last[0], z - last[2]);
+            K.box(0.04, 0.04, span, T(P.sky[0]), (x + last[0]) / 2, (y + last[1]) / 2 + 5.75, (z + last[2]) / 2, Math.atan2(last[1] - y, span), Math.atan2(x - last[0], z - last[2]), 0);
+          }
+          last = [x, y, z];
+        }
+        run += len;
+      }
+    },
     // a label standing in the scene: marks something that is not built yet
     note(p) {
       const node = document.createElement('div');

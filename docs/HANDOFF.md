@@ -86,6 +86,7 @@ index.html            page shell: canvas, corner buttons, objective bar, speech 
 src/
   city.js             the street: scene, shops, traffic, people, looks, sound wiring, frame loop. Very long lines.
   adventure.js        the playable layer: zones, walking and routing, hotspots and markers, input, camera, cuts between zones
+  (adventure.js also holds the camera drift)
   guide.js            wayfinding: the chevron over the next doorway, the edge-of-screen arrow, the ground chevrons
   engine/pathfind.js  grid A* and line-of-sight test, used for planned walks
   engine/story.js     the story runner (beats, flags, lines, speech bubble, objective, title card). Knows no story.
@@ -334,6 +335,28 @@ every frame from the story's flags, so it is right after a restart or a skipped 
 - **Guide: subtle / on / off** (corner button, remembered in `localStorage`). Subtle is the default: door chevron and
   edge arrow. On adds the ground chevrons. Off removes everything, including the stronger marker pulse.
 - Debug: `__city.adv.guide.dest`, `.state`, `.check()` (every guide step from every zone), `.hurry()` (skip the delay).
+
+### Camera drift (`driftTick` in `src/adventure.js`, the **Drift** corner button)
+
+The owner asked for a slow orbit while walking that does not go far and comes back the other way.
+
+- While she is walking the view swings about her: a sine, one swing there and back per 30 seconds **of walking**
+  (`DRIFT_PERIOD`), with a tilt of 12% of the turn. Arc each way (`driftArc()`): 9° on the open street, 5.7° in the
+  passage, 4° at the diner corner, 3.2° in room 9 and the Records Office (a zone may set `cam.drift`, radians).
+- It is an **offset**, applied as a small change each frame and remembered in `drift.az` / `drift.tilt`. So right-drag
+  simply moves the centre of the swing, the area camera hints still work (they compare against the angle without the
+  offset), and `orbitBy()` never pushes past the zone's azimuth limits or the polar limits.
+- Everything is scaled by `drift.speed`, which eases to exactly 0 within about 1.5 s of her stopping; at 0 the function
+  returns before touching the camera. Standing still, in dialogue, seated or during a cut, the camera does not move.
+  It resumes from where it stopped. A cut to another place restarts the swing from the middle.
+- **Drift: smooth / stepped / off** (remembered in `localStorage`, default smooth). Stepped moves the same swing in
+  0.75° steps at most 8 times a second. Measured with only the drift moving (30 frames a second of game time, fastest
+  part of the swing): on the street smooth changes 4.4% of screen pixels every frame (worst frame 4.9%); stepped changes
+  nothing on 137 of 149 frames and about 29% of the pixels at once on the other 12. In room 9: smooth 0.95% a frame;
+  stepped one jump of 32% in 149 frames. Which is calmer to the eye is a matter of taste and has not been judged by a
+  person, hence both are offered.
+- `node tools/shot.js out --drift` photographs both ends and the middle of the swing in every place, checks the rest
+  state and a tap mid-swing, and prints the frame-difference numbers.
 
 ### Interior lighting: light as geometry (`src/engine/lightpaint.js`)
 

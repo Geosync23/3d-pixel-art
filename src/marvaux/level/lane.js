@@ -56,9 +56,9 @@ export default {
           ['fence', 'rail', [[-4, 7.5], [-8, 12], [-12, 16.5]], { broken: 0.3, stile: [0.45] }],
           ['fence', 'rail', [[28, -8], [34, -9.5], [39.4, -9]], { broken: 0.2 }],
           // landmarks, near and far
-          ['tree', -58, 12.5, 8.5, { lumps: 8, fat: 1.2 }],
-          ['tree', 14, -12.5, 7.5, { lumps: 7, fat: 1.1 }],
-          ['tree', 58, 12, 7, { lumps: 7 }],
+          ['tree', -60, -13.5, 7.5, { lumps: 8, fat: 1.1 }],
+          ['tree', 14, -13, 6.5, { lumps: 7, fat: 1.05 }],
+          ['tree', 60, -11, 6.5, { lumps: 7 }],
           ['bush', -31, 12.6, { kind: 'thorn', size: 1.5, lean: 0.34 }],
           ['bush', -13.5, 14.8, { kind: 'elder', size: 1.2 }],
           ['bush', -24.5, 8.2, { kind: 'bramble', size: 1.2 }],

@@ -27,8 +27,14 @@ export function buildGround(app, sandbox, P, lights) {
     L = own.L;
     extraBlocked = own.blocked;
   } else {
+    // three plain greens with clear edges between them, not two greens speckled together: mown or grazed grass, long
+    // dark grass, pale dry grass. The texture of the ground is drawn on it (ticks, clumps, flowers), not mottled into it.
+    const tones = tonesFor(P);
+    tones.grass = [P.olive[3], P.olive[3]];
+    tones.lush = [P.olive[2], P.olive[2]];
+    tones.dry = [P.olive[4], P.olive[4]];
     L = createLandscape(app, {
-      bounds: sandbox.bounds, cell: spec.cell ?? 0.5, tones: tonesFor(P), seed: spec.seed ?? 1, margin: spec.margin ?? 32,
+      bounds: sandbox.bounds, cell: spec.cell ?? 0.5, tones, seed: spec.seed ?? 1, margin: spec.margin ?? 32,
       // no noise blotches: the ground is plain grass until the sandbox draws a shape on it
       patch: spec.patch || { lush: 0, dry: 1 },
     });

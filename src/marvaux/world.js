@@ -33,7 +33,7 @@ function alongLine(points, x, z) {
 }
 
 export function createWorld(app, deps) {
-  const { state, squad, talk, ui, P, fade, sun, sunTarget } = deps;
+  const { state, squad, talk, ui, P, fade, sun, hemi } = deps;
   const { T, G } = app;
   const reece = squad.men.reece;
   const world = { sandbox: null, ground: null, props: null, leg: null, progress: {}, odo: 0, loading: false, legLog: {} };
@@ -58,7 +58,13 @@ export function createWorld(app, deps) {
     ui.clear();
     const sb = SANDBOXES[id].prepare(state);
     world.sandbox = sb;
-    world.ground = buildGround(app, sb, P);
+    world.ground = buildGround(app, sb, P, { sun, hemi });
+    // the hour of this sandbox: 0 night, 1 clear morning. A sandbox with a mechanic of its own may move it.
+    world.clock = sb.clock ?? 1;
+    world.ground.day.refresh();
+    world.ground.day.set(world.clock);
+    squad.tint('day');
+    for (const mid of SQUAD) world.ground.track(squad.men[mid]);
     world.props = buildProps(app, sb, world.ground, P, squad, state);
     squad.ground = world.ground;
     world.legs = sb.legs.map((leg) => ({ ...leg, length: lengthOf(leg.points) }));
@@ -67,10 +73,6 @@ export function createWorld(app, deps) {
     queue.length = 0;
     chain = null;
     tail = null;
-    // the sun of this sandbox
-    sun.color.setHex(sb.sun.color);
-    sun.intensity = sb.sun.k;
-    world.sunOffset = new THREE.Vector3(...sb.sun.pos).normalize().multiplyScalar(60);
     // the squad
     const e = sb.entries[entryName] || Object.values(sb.entries)[0];
     for (const who of sb.startWith || []) if (!state.joined.includes(who)) state.joined.push(who);
@@ -332,9 +334,10 @@ export function createWorld(app, deps) {
     }
     world.near = near ? near.m.h : null;
 
-    // the sun follows the view so the shadow map stays sharp where the camera is
-    sun.position.copy(deps.rig.target).add(world.sunOffset);
-    sunTarget.position.copy(deps.rig.target);
+    // the light of the hour; the sun follows the view so the shadow map stays sharp where the camera is
+    world.ground.day.set(world.clock);
+    world.ground.day.follow(deps.rig.target, t);
+    world.ground.tick(t, dt);
   });
 
   world.context = () => ({ sandbox: world.sandbox ? world.sandbox.id : null, leg: world.leg, progress: world.leg ? world.progress[world.leg] : null, odo: world.odo, moving: reece.moving });
