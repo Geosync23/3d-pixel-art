@@ -439,7 +439,7 @@ requests. Many rain recordings on Commons are CC BY-SA, not public domain: check
 15. Painted surfaces (interior walls and floors, the diner floor and sign) are drawn in fixed colours. They pass through the
     palette like everything else but were only looked at in the default look.
 16. Pedestrians walk through the diner's street door area and through her, as before.
-17. The chapter has no save, and no way back to a line you tapped past. "Play again" on the title card reloads the page.
+17. The chapter has no save, and no way back to a line you tapped past. "Start again" on the title card reloads the page.
 18. Kerb hops: she hops only when the ground jumps by 0.2 or more. The stairs in the Records Office are climbed by height
     lookup with no stair-climbing animation.
 19. `CLAUDE.md` still says the story text is placeholder. It is not any more.
