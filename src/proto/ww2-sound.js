@@ -19,10 +19,10 @@ export const WW2_SOUNDS = {
   },
   // gain, most voices at once, whether the category goes dull when his head is down, and whether it passes the lo-fi bus
   categories: {
-    own: { gain: 1.0, max: 4, muffled: false, lofi: true },
+    own: { gain: 1.0, max: 24, muffled: false, lofi: true },
     friendly: { gain: 0.8, max: 4, lofi: true },
     enemy: { gain: 0.9, max: 5, lofi: true },
-    mg: { gain: 0.9, max: 6, lofi: true },
+    mg: { gain: 0.9, max: 8, lofi: true },
     incoming: { gain: 0.9, max: 4, muffled: false, lofi: true },
     impact: { gain: 0.8, max: 6, lofi: true },
     handling: { gain: 0.9, max: 4, muffled: false, lofi: true },
@@ -47,27 +47,46 @@ export const DROPSHIP = {
   hurt: (k) => { k.tone(0.2, 'sawtooth', 220, 90, 0.35); k.noise(0.12, 'lowpass', 900, 200, 0.6); },
 };
 
-// The weapons of this game, each a small change to a Dropship shot.
+// The weapons of this game. Each is Dropship's shot (a band of noise sweeping down, plus a tone dropping in pitch) rebuilt in
+// three parts so it cracks: a SNAP (k.snap: bright noise at full level from the first sample, 12 to 25 ms, kept out of the
+// lo-fi bus), a BODY (the sweeping noise and a thump falling from about 180 to 55 Hz), and a short TAIL.
 export const WEAPONS = {
-  // the player's semi-automatic rifle: Dropship's player shot, heavier (everything a little lower) with a longer tail
-  rifle: (k, p) => {
-    k.noise(0.2, 'bandpass', 2100 * p, 380, 0.9, 0.7);
-    k.tone(0.14, 'square', 165 * p, 40, 0.55);
-    k.noise(0.05, 'highpass', 5000, 3000, 0.4);
-    k.noise(0.3, 'lowpass', 900, 160, 0.2, 0.6, 0.02);
+  // M1 rifle, .30: a sharp crack with weight behind it
+  m1: (k, p) => {
+    k.snap(0.02, 2400, 1.0);
+    k.noise(0.085, 'bandpass', 2700 * p, 700, 0.85, 0.8);
+    k.tone(0.075, 'triangle', 185 * p, 58, 0.8);
+    k.tone(0.06, 'sine', 105, 48, 0.35);
+    k.noise(0.2, 'lowpass', 1300, 220, 0.14, 0.6, 0.012);
   },
-  // the riflemen's bolt-action: Dropship's enemy shot with a sharper crack on the front, and a little lower and longer
+  // Thompson, .45: a lower, drier pop with almost no tail, and the bolt ticking behind each round
+  thompson: (k, p) => {
+    k.snap(0.012, 1500, 0.8, 0, 5200);
+    k.noise(0.04, 'bandpass', 1500 * p, 620, 0.85, 1.2);
+    k.tone(0.038, 'square', 250 * p, 115, 0.42);
+    k.tone(0.012, 'square', 1400, 950, 0.05, 0.03);
+  },
+  // BAR, .30: slower and heavier: the same crack as the M1 on more low end, and a longer tail
+  bar: (k, p) => {
+    k.snap(0.024, 2200, 1.0);
+    k.noise(0.11, 'bandpass', 2300 * p, 480, 0.85, 0.7);
+    k.tone(0.095, 'triangle', 160 * p, 50, 0.95);
+    k.tone(0.085, 'sine', 92, 40, 0.55);
+    k.noise(0.28, 'lowpass', 950, 150, 0.2, 0.6, 0.015);
+  },
+  // the riflemen's bolt-action: a hard crack and a short body; heard from across the field
   bolt: (k, p) => {
-    k.noise(0.22, 'lowpass', 1700 * p, 260, 0.5, 0.6);
-    k.tone(0.12, 'triangle', 120 * p, 36, 0.34);
-    k.noise(0.035, 'highpass', 6000, 3500, 0.45);
+    k.snap(0.022, 2600, 1.0);
+    k.noise(0.09, 'bandpass', 2500 * p, 600, 0.75, 0.8);
+    k.tone(0.075, 'triangle', 165 * p, 55, 0.55);
+    k.noise(0.2, 'lowpass', 1100, 200, 0.14, 0.6, 0.012);
   },
-  // one round from the machine gun: the player shot made tight and short, with a small mechanical tick after it
+  // one round from the machine gun: tight and short, with a mechanical tick
   mg: (k, p) => {
-    k.noise(0.07, 'bandpass', 1900 * p, 600, 0.62, 1.1);
-    k.tone(0.05, 'square', 150 * p, 60, 0.36);
-    k.noise(0.02, 'highpass', 4500, 3000, 0.25);
-    k.tone(0.02, 'square', 900, 700, 0.05, 0.045);
+    k.snap(0.012, 2200, 0.8);
+    k.noise(0.05, 'bandpass', 2200 * p, 700, 0.7, 1.0);
+    k.tone(0.045, 'square', 170 * p, 70, 0.4);
+    k.tone(0.014, 'square', 950, 700, 0.05, 0.04);
   },
 };
 // reloading takes two seconds here, so Dropship's reload is split in two: the clip going in, then the bolt going home
@@ -78,10 +97,11 @@ const IMPACT_EARTH = (k) => { k.noise(0.09, 'bandpass', 1100, 350, 0.4, 0.8); k.
 
 // how each event uses them
 const PLAY = {
-  playerShot: (a, p, at) => a.synth(WEAPONS.rifle, { name: 'rifle', cat: 'own', near: true, x: p && p.x, z: p && p.z, gain: 0.9, life: 0.4, at }),
-  squadShot: (a, p, at) => a.synth(WEAPONS.rifle, { name: 'rifle', cat: 'friendly', x: p.x, z: p.z, gain: 0.8, life: 0.4, at }),
-  enemyShot: (a, p, at) => a.synth(WEAPONS.bolt, { name: 'bolt', cat: 'enemy', x: p.x, z: p.z, gain: 1.5, life: 0.4, at }),
-  gunRound: (a, p, at) => a.synth(WEAPONS.mg, { name: 'mg', cat: 'mg', x: p.x, z: p.z, gain: 1.5, life: 0.12, at }),
+  // the player's own weapon: never placed (it is at the listener), and its category's cap is high enough never to drop a round
+  playerShot: (a, key, p, at) => a.synth(WEAPONS[key] || WEAPONS.m1, { name: key || 'm1', cat: 'own', near: true, x: p && p.x, z: p && p.z, gain: 0.85, life: 0.3, at }),
+  squadShot: (a, p, at) => a.synth(WEAPONS.m1, { name: 'm1', cat: 'friendly', x: p.x, z: p.z, gain: 0.8, life: 0.3, at }),
+  enemyShot: (a, p, at) => a.synth(WEAPONS.bolt, { name: 'bolt', cat: 'enemy', x: p.x, z: p.z, gain: 1.5, life: 0.3, at }),
+  gunRound: (a, p, at) => a.synth(WEAPONS.mg, { name: 'mg', cat: 'mg', x: p.x, z: p.z, gain: 1.5, life: 0.1, at }),
   whiz: (a, pan, at) => a.synth(DROPSHIP.whiz, { name: 'whiz', cat: 'incoming', pan, gain: 1.6, life: 0.25, at }),
   earth: (a, p, at) => a.synth(IMPACT_EARTH, { name: 'earth', cat: 'impact', x: p.x, z: p.z, gain: 0.9, life: 0.15, at }),
   stone: (a, p, at) => a.synth(DROPSHIP.impactOther, { name: 'stone', cat: 'impact', x: p.x, z: p.z, gain: 1.0, life: 0.15, at }),
@@ -112,12 +132,16 @@ export function createWw2Sound(game) {
   const here = () => game.player();
   const snd = {
     audio,
-    /** A round leaves a muzzle. who: 'player' | 'squad' | 'rifleman' | 'gun'. */
-    shot(who, from) {
-      if (who === 'player') PLAY.playerShot(audio, from);
-      else if (who === 'squad') PLAY.squadShot(audio, from);
-      else if (who === 'gun') PLAY.gunRound(audio, from);
-      else PLAY.enemyShot(audio, from);
+    /**
+     * A round leaves a muzzle: exactly one sound for it, at the round's own time. who: 'player' | 'squad' | 'rifleman' | 'gun';
+     * simTime is the simulation time the round was fired at (it can fall between two frames); key is the player's weapon.
+     */
+    shot(who, from, simTime, key) {
+      const at = audio.at(simTime);
+      if (who === 'player') PLAY.playerShot(audio, key, from, at);
+      else if (who === 'squad') PLAY.squadShot(audio, from, at);
+      else if (who === 'gun') PLAY.gunRound(audio, from, at);
+      else PLAY.enemyShot(audio, from, at);
     },
     /** A round lands. kind is the ballistics hit kind: 'ground' or 'block' ('char' makes no sound: there is no gore). */
     impact(point, kind) {
@@ -141,8 +165,8 @@ export function createWw2Sound(game) {
       PLAY.reloadHome(audio);
     },
     /** The eighth round: the clip leaves the rifle. */
-    clipOut() {
-      if (audio.ctx) PLAY.ping(audio, audio.ctx.currentTime + 0.06);
+    clipOut(simTime) {
+      if (audio.ctx) PLAY.ping(audio, (audio.at(simTime) ?? audio.ctx.currentTime) + 0.06);
     },
     /** He stops and takes a knee, or drops into a hole: a soft thud, a little more for the hole. */
     settle(intoHole) {
@@ -166,7 +190,8 @@ export function createWw2Sound(game) {
       audio.bed('field', 'calm', 2);
     },
     /** Once a frame: the listener and the muffle. (No footsteps: see the top of the file.) */
-    tick() {
+    tick(dt, simNow) {
+      audio.clock(simNow);
       const p = here();
       audio.listener(p.x, p.z);
       if (audio.running) audio.muffle(game.muffled());
@@ -192,16 +217,19 @@ async function render(seconds, sampleRate, lofi, script) {
 /**
  * Debug: render a scripted 20-second fight through an OfflineAudioContext and return it as a WAV (Uint8Array) with its peak.
  * Nobody can hear the page in a headless run, so this is how levels are measured and how a person can listen afterwards.
+ * `weapon` is the player's weapon (an entry of PLAYER_WEAPONS): he empties a magazine at its rate of fire.
  */
-export function renderWw2Demo(seconds = 20, sampleRate = 44100, lofi = 0.5) {
+export function renderWw2Demo(seconds = 20, sampleRate = 44100, lofi = 0.5, weapon = { key: 'm1', rpm: 165, mag: 8, ping: true }) {
   return render(seconds, sampleRate, lofi, (audio) => {
     audio.bed('field', 'calm', 0.01, 0);
     // 0-3 s: the field. 3 s: contact.
     audio.bed('field', 'contact', 1.2, 3);
-    // the player empties a clip, about three rounds a second; the ping; the reload
-    for (let i = 0; i < 8; i++) PLAY.playerShot(audio, null, 3 + i * 0.33);
-    PLAY.ping(audio, 3 + 7 * 0.33 + 0.06);
-    PLAY.reloadIn(audio, 5.75);
+    // the player empties a magazine at the weapon's rate; the ping if it has one; the reload
+    const every = 60 / weapon.rpm;
+    const n = Math.min(weapon.mag, Math.floor(2.6 / every) + 1);
+    for (let i = 0; i < n; i++) PLAY.playerShot(audio, weapon.key, null, 3 + i * every);
+    if (weapon.ping) PLAY.ping(audio, 3 + (n - 1) * every + 0.06);
+    PLAY.reloadIn(audio, 5.9);
     PLAY.reloadHome(audio, 7.7);
     // riflemen answer from 18 to 30 m, with rounds into the earth and the wall, and whizzes past his head
     const shots = [[4.1, 18, -4], [4.9, 24, 3], [6.2, 20, -6], [6.9, 28, 2], [8.4, 19, 5], [9.0, 25, -3]];
@@ -211,10 +239,10 @@ export function renderWw2Demo(seconds = 20, sampleRate = 44100, lofi = 0.5) {
       else PLAY.earth(audio, { x: 1.5, z: 1 }, t + 0.12);
       if (x > 20) PLAY.whiz(audio, 0.6, t + 0.1);
     });
-    // squadmates cover him
-    for (const [t, x, z] of [[5.2, -3, 2], [5.9, -4, -2], [7.3, -3, 2], [8.1, -4, -2], [9.6, -3, 2]]) PLAY.squadShot(audio, { x, z }, t);
-    // 10-12 s: the machine gun sweeps (a round every 0.09 s), he is in its lane and goes to ground (muffled)
-    for (let i = 0; i < 22; i++) PLAY.gunRound(audio, { x: 26, z: -6 }, 10 + i * 0.09);
+    // squadmates cover him, 0.85 s apart
+    for (let i = 0; i < 5; i++) PLAY.squadShot(audio, { x: -3, z: 2 }, 5.2 + i * 0.85);
+    // 10-12 s: the machine gun sweeps at 500 rounds a minute, he is in its lane and goes to ground (muffled)
+    for (let i = 0; i < 17; i++) PLAY.gunRound(audio, { x: 26, z: -6 }, 10 + i * 0.12);
     for (let i = 0; i < 5; i++) PLAY.whiz(audio, i % 2 ? 0.6 : -0.6, 10.2 + i * 0.4);
     for (let i = 0; i < 6; i++) PLAY.earth(audio, { x: 2 + i * 0.4, z: -1 }, 10.3 + i * 0.3);
     audio.muffle(0.8, 10.6);
@@ -224,8 +252,8 @@ export function renderWw2Demo(seconds = 20, sampleRate = 44100, lofi = 0.5) {
     audio.duck(0.45, 0.25, 0.9, 11.4);
     // 13-16 s: he runs for the flank (silent: no footsteps) and drops into a hole
     PLAY.thud(audio, null, 0.5, 15.8, true);
-    // 16-17 s: two aimed rounds; the gunner goes down; the gun stops; the quiet
-    for (const t of [16.4, 16.75]) PLAY.playerShot(audio, null, t);
+    // 16-17 s: a short burst; the gunner goes down; the gun stops; the quiet
+    for (let i = 0; i < (weapon.mode === 'auto' ? 5 : 2); i++) PLAY.playerShot(audio, weapon.key, null, 16.4 + i * every);
     PLAY.thud(audio, { x: 6, z: -2 }, 1.2, 16.95);
     audio.duck(0.2, 0.7, 1.8, 17);
     audio.bed('field', 'after', 4, 17.6);
@@ -233,23 +261,32 @@ export function renderWw2Demo(seconds = 20, sampleRate = 44100, lofi = 0.5) {
 }
 
 /**
- * Debug: one shot of each weapon a second apart (the rifle, a squadmate's at 5 m, a bolt-action at 25 m, eight machine-gun
- * rounds at 30 m), then a whiz, both impacts, the ping, the reload, the thud and the hit. No ambience. For comparing lo-fi
- * amounts by ear.
+ * Debug: each player weapon held for three seconds (or until its magazine is empty) at its rate of fire, four seconds apart,
+ * then one bolt-action shot at 25 m and a machine-gun burst at 30 m. No ambience. For judging the weapons and the lo-fi amount.
+ * `weapons` is PLAYER_WEAPONS. Returns the times each part starts in `marks`.
  */
-export function renderWw2Weapons(lofi = 0.5, sampleRate = 44100) {
-  return render(12, sampleRate, lofi, (audio) => {
-    PLAY.playerShot(audio, null, 0.5);
-    PLAY.squadShot(audio, { x: -4, z: 3 }, 1.5);
-    PLAY.enemyShot(audio, { x: 24, z: -3 }, 2.5);
-    for (let i = 0; i < 8; i++) PLAY.gunRound(audio, { x: 28, z: -6 }, 3.5 + i * 0.09);
-    PLAY.whiz(audio, 0.6, 5);
-    PLAY.earth(audio, { x: 2, z: 1 }, 6);
-    PLAY.stone(audio, { x: 2, z: 1 }, 6.6);
-    PLAY.ping(audio, 7.4);
-    PLAY.reloadIn(audio, 8.2);
-    PLAY.reloadHome(audio, 8.9);
-    PLAY.thud(audio, { x: 6, z: -2 }, 1.2, 9.8);
-    PLAY.hurt(audio, 10.6);
+export async function renderWw2Weapons(lofi = 0.5, weapons = [], sampleRate = 44100) {
+  const marks = {};
+  const r = await render(4 * weapons.length + 4, sampleRate, lofi, (audio) => {
+    weapons.forEach((w, i) => {
+      const t0 = 0.5 + i * 4;
+      const every = 60 / w.rpm;
+      const n = Math.min(w.mag, Math.floor(3 / every) + 1);
+      marks[w.key] = { start: t0, every, rounds: n };
+      for (let j = 0; j < n; j++) PLAY.playerShot(audio, w.key, null, t0 + j * every);
+      if (w.ping) PLAY.ping(audio, t0 + (n - 1) * every + 0.06);
+    });
+    const t1 = 0.5 + weapons.length * 4;
+    marks.bolt = { start: t1 };
+    PLAY.enemyShot(audio, { x: 24, z: -3 }, t1);
+    marks.mg = { start: t1 + 1.2, every: 0.12, rounds: 12 };
+    for (let i = 0; i < 12; i++) PLAY.gunRound(audio, { x: 28, z: -6 }, t1 + 1.2 + i * 0.12);
   });
+  r.marks = marks;
+  return r;
+}
+
+/** Debug: one round of one recipe, alone, at the listener: for measuring its attack, crest factor and brightness. */
+export function renderWw2Single(key, lofi = 0.5, sampleRate = 44100) {
+  return render(1, sampleRate, lofi, (audio) => { PLAY.playerShot(audio, key, null, 0.1); });
 }

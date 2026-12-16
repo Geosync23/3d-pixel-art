@@ -103,8 +103,8 @@ export function createAudio(opts = {}) {
   // input -> dry ------------------------------------------> dest
   //       -> high-pass -> low-pass -> soft clip -> wet ----> dest
   //                                            -> short slap (one early echo, dulled, a little feedback) -> wet
-  // One amount, 0..1, sets everything: how much goes through the wet path, how narrow the band is (about 180 Hz to 5 kHz at
-  // 0.5), how hard it is driven into the clip, how coarse the level steps are (only near 1), and how loud the slap is.
+  // One amount, 0..1, sets everything: how much goes through the wet path, how narrow the band is (about 185 Hz to 7.4 kHz
+  // at 0.5), how hard it is driven into the clip, how coarse the level steps are (only near 1), and how loud the slap is.
   function makeLofi(dest) {
     const ctx = A.ctx;
     const input = ctx.createGain();
@@ -119,13 +119,13 @@ export function createAudio(opts = {}) {
     shaper.oversample = '2x';
     const wet = ctx.createGain();
     const slap = ctx.createDelay(0.25);
-    slap.delayTime.value = 0.047;
+    slap.delayTime.value = 0.031;
     const slapTone = ctx.createBiquadFilter();
     slapTone.type = 'lowpass';
     slapTone.frequency.value = 2200;
     const slapGain = ctx.createGain();
     const slapBack = ctx.createGain();
-    slapBack.gain.value = 0.22;
+    slapBack.gain.value = 0.12;
     input.connect(dry);
     dry.connect(dest);
     input.connect(hp);
@@ -144,9 +144,9 @@ export function createAudio(opts = {}) {
       dry.gain.value = 1 - w;
       wet.gain.value = w * (1 - 0.25 * a);
       hp.frequency.value = 100 + a * 170;
-      lp.frequency.value = 7200 - a * 4200;
-      slapGain.gain.value = a > 0 ? 0.1 + 0.22 * a : 0;
-      const drive = 1 + a * 6;
+      lp.frequency.value = 9600 - a * 4400;
+      slapGain.gain.value = a > 0 ? 0.05 + 0.13 * a : 0;
+      const drive = 1 + a * 4;
       // level steps: 16 bits until 0.75, coming down to about 6 at 1
       const bits = a <= 0.75 ? 16 : 16 - (a - 0.75) * 40;
       const steps = 2 ** (bits - 1);
@@ -175,6 +175,10 @@ export function createAudio(opts = {}) {
     c.node.gain.value = c.gain ?? 1;
     if (c.lofi) c.node.connect(c.muffled === false ? graph.lofiOwn.input : graph.lofiWorld.input);
     else c.node.connect(c.muffled === false ? graph.duck : graph.muffle);
+    // the bright path: the first crack of a shot goes round the lo-fi bus, so nothing dulls or smears the transient
+    c.bright = A.ctx.createGain();
+    c.bright.gain.value = c.gain ?? 1;
+    c.bright.connect(c.muffled === false ? graph.duck : graph.muffle);
     c.voices = [];
   }
 
@@ -414,7 +418,60 @@ export function createAudio(opts = {}) {
       node = pn;
     }
     node.connect(cat.node);
+    // a second, bright chain made only if the recipe asks for a snap
+    let bright = null;
+    const brightHead = () => {
+      if (bright) return bright;
+      bright = ctx.createGain();
+      bright.gain.value = gain;
+      let b = bright;
+      if (lp) {
+        const f = ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = lp;
+        f.Q.value = 0.4;
+        b.connect(f);
+        b = f;
+      }
+      if (ctx.createStereoPanner) {
+        const pn = ctx.createStereoPanner();
+        pn.pan.value = pan;
+        b.connect(pn);
+        b = pn;
+      }
+      b.connect(cat.bright);
+      return bright;
+    };
     const kit = {
+      /**
+       * The crack at the very front of a shot: noise above `f` Hz, at full level from the first sample (no attack ramp, so
+       * nothing rings before it), gone in `dur` seconds. It takes the bright path round the lo-fi bus.
+       */
+      snap(dur, f, vol, at = 0, top = 9000) {
+        const t = when + at;
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer();
+        src.loop = true;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = f;
+        hp.Q.value = 0.5;
+        const lo = ctx.createBiquadFilter();
+        lo.type = 'lowpass';
+        lo.frequency.value = top;
+        lo.Q.value = 0.5;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, 0);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        src.connect(hp);
+        hp.connect(lo);
+        lo.connect(g);
+        g.connect(brightHead());
+        // the filters are run in a few milliseconds early, silently, so they have settled when the gain opens
+        src.start(Math.max(0, t - 0.004), rand() * 1.5);
+        src.stop(t + dur + 0.02);
+      },
       noise(dur, type, f0, f1, vol, q = 1, at = 0) {
         const t = when + at;
         const src = ctx.createBufferSource();
@@ -453,7 +510,7 @@ export function createAudio(opts = {}) {
     recipe(kit, 0.92 + rand() * 0.16);
     // voice limiting, as for samples: the oldest voice of the category is cut off
     if (!offline) {
-      const voice = { stop: () => { try { head.disconnect(); } catch (e) { /* gone */ } } };
+      const voice = { stop: () => { try { head.disconnect(); if (bright) bright.disconnect(); } catch (e) { /* gone */ } } };
       while (cat.voices.length >= (cat.max ?? 8)) cat.voices.shift().stop();
       cat.voices.push(voice);
       setTimeout(() => {
@@ -465,6 +522,21 @@ export function createAudio(opts = {}) {
     }
     if (A.trace) A.trace.push({ t: +when.toFixed(3), name: o.name || 'synth', cat: catName, gain: +gain.toFixed(3), pan: +pan.toFixed(2), dist: +dist.toFixed(1), rate: 1, delay: +delay.toFixed(3) });
   };
+
+  // ---- keeping time: a round fired at simulation time T is heard at a fixed moment after it ----
+  // The game calls clock(simNow) once a frame; at(simTime) then gives the context time for anything that happened at a known
+  // simulation time. Sounds are scheduled a little ahead (`lookAhead`), so a shot that fell between two frames is still
+  // heard at its exact moment and a steady rate of fire sounds steady whatever the frame rate.
+  const lookAhead = opts.lookAhead ?? 0.09;
+  let clockOffset = null;
+  A.clock = (simNow) => {
+    if (!A.ctx) return;
+    const want = A.ctx.currentTime - simNow;
+    // a pause, a slow frame or a restart moves the two clocks apart at once: start again from here
+    if (clockOffset === null || Math.abs(want - clockOffset) > 0.06) clockOffset = want;
+    else clockOffset += (want - clockOffset) * 0.02;
+  };
+  A.at = (simTime) => (A.ctx && clockOffset !== null && simTime !== undefined ? simTime + clockOffset + lookAhead : undefined);
 
   // ---- muffle and duck ----
   /** 0 = open air, 1 = head down in a hole: everything in a muffled category loses its top and the beds drop a little. */
