@@ -85,6 +85,7 @@ index.html            page shell: canvas, corner buttons, speech-bubble markup a
 src/
   city.js             THE DEMO. Scene, shops, traffic, people, hero, camera, looks, story, sound wiring. ~380 very long lines.
   pixel-look.js       the rendering look: post-process pipeline, palettes, toon/glow materials, iso camera, beam, rain streaks
+  actors/detectives.js  the two playable characters and their walks (knows nothing about the street)
   model-kit.js        modelling helpers: lathed posable human, rounded boxes, canvas textures (plus unused soldier-game parts)
   noir-audio.js       generated music (Web Audio, no samples)
   rain-audio.js       recorded-rain player with cross-fade looping
@@ -197,7 +198,7 @@ sky and moon light, sign and lamp power, puddle strength, rain colour, backgroun
 - `midnight (blend)`: half-way between, and the default.
 
 `setLook` walks `reg`. A material is in `reg` only if it was made with `T()`, `M()` or `facade()`. The hero's materials are made
-with plain `toon()` (`TK`) so his colours stay his own in every look.
+with plain `toon()` so his colours stay his own in every look (the same goes for both playable characters).
 
 ### Street-level bays (`bayKit`, `BAYS`, `tower`)
 
@@ -227,11 +228,19 @@ listed bay kinds. Kinds: `grocery`, `hotel`, `bar`, `noodle`, `arcade`, `clinic`
 
 ### The hero (`hero`, `H`, `heroTick`)
 
-- Built with `human()` from the model kit, then dressed: coat skirt, collar, belt, fedora, cigarette ember. Scaled 1.1.
-- `H = { x, z, yaw, phase, w, goal, idle, hipY }`. `goal` is where he is walking to; `w` blends idle to walk (0..1);
-  `phase` advances with distance walked, so the feet do not slide.
-- Speed is about 1.5 units a second, deliberately slow. The walk has a per-step surge, a body drop onto each foot, shoulder roll,
-  a late head bob, one swinging arm and one hand in a pocket. Idle: weight shifts, and after 2.5 s he starts looking around.
+- There are now **two playable characters**, built in `src/actors/detectives.js` and swapped by the **Feel** corner button
+  (`setFeel(i)`, `CHARS`, `CH` in `city.js`). Each builder returns `{ name, rig, speed, turn, stride, hop, surge, pose(s, t) }`;
+  the file's header comment documents the contract. `city.js` owns position, facing, collision and kerb height and calls
+  `CH.pose(H, t)` once a frame. The module knows nothing about the street, so other scenes can reuse it.
+- **Ines** (`first light`, the default): short, mustard rain cape hung from the spine, hair in a bun, satchel, and a glowing
+  reflective strap across the body front and back (her one bright feature). Speed 2.55, short quick strides, rises over each
+  planted foot, pumps the free arm, left hand on the strap, cape lags behind. She hops kerbs (`hop`). Idle: rocks heel to toe,
+  taps a foot every few seconds, looks about after 1.2 s. Until step 2 gives her a palette, the mustard snaps to the amber ramp.
+- **The classic** (`classic`): the trench-coat man, ported unchanged. Built with `human()`, then dressed: coat skirt, collar,
+  belt, fedora, cigarette ember. Scaled 1.1. Speed 1.5, deliberately slow: a per-step surge, a body drop onto each foot,
+  shoulder roll, a late head bob, one swinging arm and one hand in a pocket. Idle: weight shifts, looks around after 2.5 s.
+- `H = { x, z, yaw, phase, w, goal, idle, ground, hopT, base }`. `goal` is where they are walking to; `w` blends idle to walk
+  (0..1); `phase` advances with distance walked, so the feet do not slide.
 - Collision is a list of axis-aligned boxes (`solid`) plus street bounds. He slides along obstacles. **There is no pathfinding.**
 - He steps up and down kerbs by height lookup: pavement (y = 0.25) if `z < -3.6` or `z > 4.6`, else road.
 - **He cannot enter buildings.** Shop interiors are scenery only; the collision bound stops him at z = -7.1.
@@ -443,7 +452,7 @@ a reflective strap, a brisk bouncing walk. She buys breakfast at the noodle stal
 laundry, and finds that the one death certificate delivered overnight names the man who just served her. Agreed build steps:
 
 0. Housekeeping: cruiser fix, seeded city, Stats readout. **Done.**
-1. New detective and walk, with a **Feel** corner button to swap classic and new.
+1. New detective and walk, with a **Feel** corner button to swap classic and new. **Done** (Feel swaps only the character so far).
 2. Dawn palette, light and weather.
 3. Office building front, door, stairwell, grey-box office; indoor camera; rain filtered indoors. This introduces "zones".
 4. Story beats triggered by position and actions; new text.

@@ -7,6 +7,7 @@ import { createNoirAudio } from './noir-audio.js';
 import { createRain } from './rain-audio.js';
 import rainUrl from './audio/rain.mp3';
 import { makeCtx, human, rb, cyl, sph, canvasTex, rnd } from './model-kit.js';
+import { createTrenchcoat, createInes } from './actors/detectives.js';
 
 const $ = (id) => document.getElementById(id);
 // The city is built with a seeded random generator, so it is the same on every load and screenshots are comparable.
@@ -270,39 +271,56 @@ for (const [x, z, yaw, o] of indoor) person(x, z, yaw, { ...o, y: 0.33 });
 person(-62, 5.8, Math.PI / 2, { umbrella: 0x12141a, rim: 0x7fe0d4, walk: 1.1 }); person(66, 6.4, -Math.PI / 2, { umbrella: 0x5c2552, walk: -1.2 }); person(-78, -4.8, Math.PI / 2, { umbrella: 0x4f2e20, walk: 1.3 }); person(80, -4.7, -Math.PI / 2, { umbrella: 0x223246, rim: 0xf065a8, walk: -1.0 }); person(56, 6.9, Math.PI / 2, { umbrella: 0x1b5a60, walk: 0.9 }); person(-48, 7.2, -Math.PI / 2, { umbrella: 0x6a2020, walk: -1.1 });
 person(3.6, -4.3, 0.6, { coat: 0x2a1a14, hat: 0x2a1a14, umbrella: null }); person(10.0, 8.8, 2.2, { coat: 0x12141a, hat: 0x3b404d });
 
-// ---------- the playable character: a man in a trench coat ----------
-const TK = (c) => toon(c);   // his colours are his own in every look
-const HB = { head: 1.25, limb: 1.32, sh: 0.235, chest: 0.215, waist: 0.185, hip: 0.185, depth: 0.74 }, COAT = TK(0xb08e60), COAT2 = TK(0x7a5c3a), HAT = TK(0x2a1a14), SKIN = TK(0xd6a07c);
-const hero = human(C, { x: 0.5, z: 6.4, yaw: -0.6, build: HB, stance: 'stand', noHead: true, mats: { skin: SKIN, top: COAT, pants: TK(0x2a2e39), boot: TK(0x12141a), glove: SKIN }, fkR: [0.1, -0.25], fkL: [0.3, -0.75, -0.22] });
-add(hero.head, sph(0.105, 10, 8), SKIN); add(hero.head, cyl(0.2, 0.21, 0.025, 12), HAT, 0, 0.065, 0.01); add(hero.head, cyl(0.1, 0.118, 0.12, 10), HAT, 0, 0.13, 0); add(hero.head, cyl(0.121, 0.121, 0.03, 10), TK(0x6a2020), 0, 0.085, 0);   // fedora with a band
-const ember = add(hero.head, box(0.05, 0.05, 0.05), GL(0xe89a40, 2.6), 0.03, -0.05, 0.13);                                                                       // cigarette
-add(hero.spine, cyl(0.1, 0.13, 0.12, 8), COAT2, 0, 0.57, -0.01); add(hero.spine, box(0.36, 0.07, 0.3), COAT2, 0, 0.1, 0);                                         // turned-up collar, belt
-const skirt = new THREE.Group(); hero.hips.add(skirt); skirt.position.y = 0.1; add(skirt, new THREE.CylinderGeometry(0.2, 0.31, 0.7, 9), COAT, 0, -0.33, 0).scale.z = 0.8; add(skirt, box(0.03, 0.6, 0.02), COAT2, 0, -0.35, 0.235);
-hero.root.scale.setScalar(1.1);
+// ---------- the playable character ----------
+// Two detectives exist side by side and the Feel corner button swaps them: the classic trench-coat man and Ines (first light).
+// They are built in actors/detectives.js; this file only moves whichever one is active. Their colours are their own in every look
+// (plain toon, not T), so a look's tint does not touch them.
+const CHARS = [createInes(C, { lit: toon, glow: GL }), createTrenchcoat(C, { lit: toon, glow: GL })];
+let CH = CHARS[0], hero = CH.rig;
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 12).rotateX(-Math.PI / 2), GL(0xcfd5dc, 1.4)); marker.visible = false; scene.add(marker);
 // things he cannot walk through: [x0, x1, z0, z1]
 solid.push([-7.8, -1.2, -8, -4.3], [1.1, 3.2, -8, -6.4], [9.7, 10.7, -8, -6.4], [10.9, 15.5, 8.4, 10.6], [-0.1, 5.1, 10.9, 11.7], [3.3, 3.9, -4.6, -4.0], [9.7, 10.3, 8.5, 9.1], [-27.7, -27.1, -5.1, -4.5]);
 for (const x of [-92, -78, -64, -50, -36, -22, -7.5, 9.5, 24, 37, 50, 64, 78, 92]) solid.push([x - 0.6, x + 0.6, -4.2, -3.0]); for (const x of [-88, -70, -54, -38, -22, -6, 20, 38, 54, 70, 88]) solid.push([x - 0.85, x + 0.85, 9.95, 11.65]);
 const carAt = (x, z) => cars.some((c) => c.wait <= 0 && Math.abs(x - c.x) < c.L / 2 + 0.45 && Math.abs(z - c.z) < 1.3);
 const blocked = (x, z) => x < -XMAX || x > XMAX || z < -7.1 || z > 11.9 || solid.some((b) => x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3) || (carAt(x, z) && !carAt(H.x, H.z));
-const H = { x: 0.5, z: 6.4, yaw: -0.6, phase: 0, w: 0, goal: null, idle: 0, hipY: hero.hips.position.y };
+const H = { x: 0.5, z: 6.4, yaw: -0.6, phase: 0, w: 0, goal: null, idle: 0, ground: 0.25, hopT: 0 };
+const groundAt = (z) => ((z < -3.6 || z > 4.6) ? 0.25 : 0);
+function setFeel(i) {
+  CH = CHARS[i];
+  hero = CH.rig;
+  CHARS.forEach((c) => { c.rig.root.visible = c === CH; });
+  hero.root.position.set(H.x, groundAt(H.z), H.z);
+  $('feel') && ($('feel').textContent = `Feel: ${CH.name}`);
+}
 function heroTick(t, dt) {
   let moving = false;
-  if (H.goal) { const dx = H.goal.x - H.x, dz = H.goal.z - H.z, d = Math.hypot(dx, dz);
-    if (d < 0.12) H.goal = null; else { const want = Math.atan2(dx, dz); let da = ((want - H.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; H.yaw += THREE.MathUtils.clamp(da, -3.2 * dt, 3.2 * dt);     // he turns like a heavy man
-      const facing = Math.max(0, Math.cos(da)), surge = 0.72 + 0.28 * Math.abs(Math.sin(H.phase)), step = Math.min(d, 1.5 * dt * facing * surge * Math.min(1, H.w + 0.25)), nx = H.x + dx / d * step, nz = H.z + dz / d * step;
-      if (!blocked(nx, nz)) { H.x = nx; H.z = nz; } else if (!blocked(nx, H.z) && Math.abs(dx) > 0.05) H.x = nx; else if (!blocked(H.x, nz) && Math.abs(dz) > 0.05) H.z = nz; else if (!held) H.goal = null;
-      H.phase += step * Math.PI / 0.78; moving = true; } }
-  H.w += ((moving ? 1 : 0) - H.w) * Math.min(1, dt * 5); H.idle = moving ? 0 : H.idle + dt; marker.visible = !!H.goal && !held && Math.floor(t * 6) % 2 === 0;
-  const w = H.w, ph = H.phase, sL = Math.sin(ph), cL = Math.cos(ph), r = hero.root, breathe = Math.sin(t * 1.6) * 0.012 * (1 - w), shift = Math.sin(t * 0.45) * 0.05 * (1 - w);
-  const ground = (H.z < -3.6 || H.z > 4.6) ? 0.25 : 0; r.position.x = H.x; r.position.z = H.z; r.position.y += (ground - r.position.y) * Math.min(1, dt * 12); r.rotation.y = H.yaw;
-  // the plod: long heavy steps, the body drops onto each foot, shoulders roll, the head follows a beat late
-  for (const [leg, s, c, base] of [[hero.legL, sL, cL, -0.08], [hero.legR, -sL, -cL, 0.1]]) { const th = THREE.MathUtils.lerp(base, -0.46 * s, w), kn = THREE.MathUtils.lerp(0.13, 0.1 + 0.8 * Math.pow(Math.max(0, c), 1.4), w); leg.th.rotation.x = th; leg.sh.rotation.x = kn; leg.ft.rotation.x = -(th + kn) + w * 0.25 * Math.max(0, -s) * Math.max(0, c); }
-  hero.hips.position.y = H.hipY - w * (0.025 + 0.075 * sL * sL) + breathe; hero.hips.position.x = w * 0.045 * cL; hero.hips.rotation.z = w * 0.075 * cL + shift; hero.hips.rotation.y = w * 0.14 * sL;
-  hero.spine.rotation.set(0.06 + w * 0.13 + breathe * 2, -w * 0.26 * sL, -w * 0.06 * cL - shift * 0.8);
-  const look = H.idle > 2.5 ? Math.sin((H.idle - 2.5) * 0.7) * 0.7 : 0; hero.neck.rotation.set(-0.02 - w * 0.02 + w * 0.07 * Math.sin(ph * 2 - 1.1), look + w * 0.14 * sL, 0);
-  hero.armR.up.rotation.x = 0.1 - w * 0.34 * sL; hero.armR.fo.rotation.x = -0.25 - w * 0.15 * Math.max(0, -sL); skirt.rotation.set(w * 0.06 * Math.sin(ph * 2), 0, -w * 0.05 * cL);
-  ember.visible = Math.sin(t * 1.3) > -0.6 || Math.floor(t * 8) % 2 === 0;
+  if (H.goal) {
+    const dx = H.goal.x - H.x, dz = H.goal.z - H.z, d = Math.hypot(dx, dz);
+    if (d < 0.12) H.goal = null;
+    else {
+      const want = Math.atan2(dx, dz), da = ((want - H.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      H.yaw += THREE.MathUtils.clamp(da, -CH.turn * dt, CH.turn * dt);
+      const facing = Math.max(0, Math.cos(da)), surge = 1 - CH.surge + CH.surge * Math.abs(Math.sin(H.phase));
+      const step = Math.min(d, CH.speed * dt * facing * surge * Math.min(1, H.w + 0.25)), nx = H.x + dx / d * step, nz = H.z + dz / d * step;
+      if (!blocked(nx, nz)) { H.x = nx; H.z = nz; }
+      else if (!blocked(nx, H.z) && Math.abs(dx) > 0.05) H.x = nx;
+      else if (!blocked(H.x, nz) && Math.abs(dz) > 0.05) H.z = nz;
+      else if (!held) H.goal = null;
+      H.phase += step * Math.PI / CH.stride;
+      moving = true;
+    }
+  }
+  H.w += ((moving ? 1 : 0) - H.w) * Math.min(1, dt * 5);
+  H.idle = moving ? 0 : H.idle + dt;
+  marker.visible = !!H.goal && !held && Math.floor(t * 6) % 2 === 0;
+  // kerbs: the ground level is looked up from where they stand. A character with a hop takes the kerb in a small jump.
+  const ground = groundAt(H.z), r = hero.root;
+  if (ground !== H.ground) { H.ground = ground; if (CH.hop) H.hopT = 0.26; }
+  H.hopT = Math.max(0, H.hopT - dt);
+  H.base = (H.base ?? ground) + (ground - (H.base ?? ground)) * Math.min(1, dt * 12);
+  r.position.set(H.x, H.base + (H.hopT > 0 ? Math.sin((1 - H.hopT / 0.26) * Math.PI) * CH.hop : 0), H.z);
+  r.rotation.y = H.yaw;
+  CH.pose(H, t);
 }
 
 // ---------- light, camera, look ----------
@@ -334,6 +352,7 @@ function setLook(L) {
   fall.mesh.material.color.setHex(L.rainC); fall.mesh.material.opacity = L.rainA; scene.background.setHex(L.bg); scene.fog.color.setHex(L.fog);
   look.setPalette(PALETTES[L.palette]); look.uniforms.uDither.value = L.dither; look.uniforms.uSat.value = L.sat; look.uniforms.uCon.value = L.con; $('pal') && ($('pal').textContent = `Look: ${L.name}`);
 }
+let fi = 0; setFeel(0); $('feel')?.addEventListener('click', (e) => { e.stopPropagation(); fi = (fi + 1) % CHARS.length; setFeel(fi); });
 let pi = 0; setLook(LOOKS[0]); $('pal')?.addEventListener('click', () => { pi = (pi + 1) % LOOKS.length; setLook(LOOKS[pi]); });
 const resize = () => look.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); addEventListener('resize', resize); resize();
 const LINES = [150, 230, 320]; let li = 1; $('res')?.addEventListener('click', () => { li = (li + 1) % 3; look.setLines(LINES[li]); $('res').textContent = `Resolution: ${LINES[li]} lines`; });
@@ -401,5 +420,5 @@ function statTick(rawDt) {
   $('stats').textContent = `${(stat.n / stat.t).toFixed(0)} fps · worst frame ${(stat.worst * 1000).toFixed(0)} ms\n${calls} draw calls · ${(tris / 1000).toFixed(0)}k triangles · ${lights} point lights\n${look.pixelPass ? LINES[li] : '?'} lines · screen ${innerWidth}×${innerHeight} @${(devicePixelRatio || 1).toFixed(1)}\n${stat.gpu}`;
   stat.n = 0; stat.t = 0; stat.worst = 0;
 }
-const t0 = performance.now(); let tPrev = 0, tRaw = 0; (function frame() { requestAnimationFrame(frame); const t = (performance.now() - t0) / 1000, dt = Math.min(0.1, t - tPrev); statTick(t - tRaw); tRaw = t; tPrev = t; for (const f of ticks) f(t); fall(t); fall.mesh.position.x = controls.target.x; if (held) aim(); heroTick(t, dt); const k = 1 - Math.exp(-dt * 3.5), fx = (H.x - controls.target.x) * k, fy = (hero.root.position.y + 3.4 - controls.target.y) * k, fz = (H.z - controls.target.z) * k; controls.target.x += fx; controls.target.y += fy; controls.target.z += fz; camera.position.x += fx; camera.position.y += fy; camera.position.z += fz; lamps[2].intensity = K.lamp * (Math.sin(t * 23) > 0.92 ? 0.3 : 1); orbit(t); controls.update(dt); camera.updateMatrixWorld(); storyTick(t); try { look.render(); } catch (e) { $('err').textContent = String(e.stack || e); } })();
-window.__city = { look, scene, camera, H, setLook, LOOKS, renderer, SEED };
+const t0 = performance.now(); let tPrev = 0, tRaw = 0; (function frame() { requestAnimationFrame(frame); const t = (performance.now() - t0) / 1000, dt = Math.min(0.1, t - tPrev); statTick(t - tRaw); tRaw = t; tPrev = t; for (const f of ticks) f(t); fall(t); fall.mesh.position.x = controls.target.x; if (held) aim(); heroTick(t, dt); const k = 1 - Math.exp(-dt * 3.5), fx = (H.x - controls.target.x) * k, fy = ((H.base ?? 0.25) + 3.4 - controls.target.y) * k, fz = (H.z - controls.target.z) * k; controls.target.x += fx; controls.target.y += fy; controls.target.z += fz; camera.position.x += fx; camera.position.y += fy; camera.position.z += fz; lamps[2].intensity = K.lamp * (Math.sin(t * 23) > 0.92 ? 0.3 : 1); orbit(t); controls.update(dt); camera.updateMatrixWorld(); storyTick(t); try { look.render(); } catch (e) { $('err').textContent = String(e.stack || e); } })();
+window.__city = { look, scene, camera, H, setLook, LOOKS, renderer, SEED, setFeel, CHARS };
