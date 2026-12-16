@@ -56,7 +56,7 @@ export function fields(options = []) {
   const sunOffset = new THREE.Vector3(...LOOK.sunPos).normalize().multiplyScalar(60);
 
   // ---------- the land ----------
-  const L = createLandscape(app, { bounds: BOUNDS, margin: 30, cell: 0.5, tones: tonesFor(P, { snow: lookName === 'winter' }), seed: 7 });
+  const L = createLandscape(app, { bounds: BOUNDS, cell: 0.5, tones: tonesFor(P, { snow: lookName === 'winter' }), seed: 7 });
   L.roll({ amp: 1.0, scale: 0.034, detail: 0.12 });
   // the railway runs the length of the corridor along its north side, on an embankment; the ground rises to meet it at
   // the east end, where it becomes a shallow cutting

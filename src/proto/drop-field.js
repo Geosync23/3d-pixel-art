@@ -214,7 +214,7 @@ export function buildPasture(app, P) {
   const { T, G } = app;
   const A = PASTURE;
   const D = MORNING;
-  const L = createLandscape(app, { bounds: { x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1 }, margin: 30, cell: 0.5, tones: tonesFor(D), seed: 44 });
+  const L = createLandscape(app, { bounds: { x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1 }, cell: 0.5, tones: tonesFor(D), seed: 44 });
   L.roll({ amp: 0.85, scale: 0.04, detail: 0.12 });
   // the low south-west corner is flooded; a drain cut across the north of the pasture runs down into it
   L.hollow(-9, 20.5, 1, 1.5, { rx: 25, rz: 10, wet: true });

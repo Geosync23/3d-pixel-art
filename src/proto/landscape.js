@@ -110,14 +110,14 @@ const smooth = (e0, e1, v) => {
 };
 
 /**
- * opts: bounds (the walkable rect), margin (how far ground and forest run beyond it, default 30), cell (ground grid, default
+ * opts: bounds (the walkable rect), margin (how far ground and forest run beyond it, default 32), cell (ground grid, default
  * 0.5), slab (length of a culling slab along x, default 40), tones (see tonesFor), seed, forest (false to leave edges open).
  */
 export function createLandscape(app, opts) {
   const { T, G } = app;
   const Tn = opts.tones;
   const B = opts.bounds;
-  const margin = opts.margin ?? 30;
+  const margin = opts.margin ?? 32;
   const cell = opts.cell ?? 0.5;
   const slabLen = opts.slab ?? 40;
   const seed = opts.seed ?? 1;
@@ -131,7 +131,13 @@ export function createLandscape(app, opts) {
   const nSlabs = Math.max(1, Math.ceil((ext.x1 - ext.x0) / slabLen));
   const slabs = [];
   for (let i = 0; i < nSlabs; i++) slabs.push(batcher(group));
-  const K = (x) => slabs[THREE.MathUtils.clamp(Math.floor((x - ext.x0) / slabLen), 0, nSlabs - 1)];
+  const slabOf = (x) => THREE.MathUtils.clamp(Math.floor((x - ext.x0) / slabLen), 0, nSlabs - 1);
+  const K = (x) => slabs[slabOf(x)];
+  // small growing things (corn, stubble, tufts, flowers) are lit and receive shadow but do not cast one: there are a great
+  // many of them, and leaving them out of the shadow pass saves most of its cost
+  const soft = [];
+  for (let i = 0; i < nSlabs; i++) soft.push(batcher(group, { cast: false }));
+  const Ks = (x) => soft[slabOf(x)];
   const lit = (hex) => T(hex);
   const pick = (list) => list[Math.floor(rng() * list.length)];
 
@@ -507,8 +513,8 @@ export function createLandscape(app, opts) {
             const h = height * rng.range(0.86, 1.08);
             const y = heightAt(x, z);
             // a stalk and a heavier, paler ear on top of it, both leaning a little with the last wind
-            K(x).box(0.08, h, 0.08, lit(Tn.wheat[0]), x, y + h / 2, z, 0.08, 0, rng.range(-0.14, 0.02));
-            K(x).box(0.13, 0.26, 0.13, lit(Tn.wheat[1]), x - 0.03, y + h + 0.05, z + 0.04, 0.3, rng() * 3, 0);
+            Ks(x).box(0.08, h, 0.08, lit(Tn.wheat[0]), x, y + h / 2, z, 0.08, 0, rng.range(-0.14, 0.02));
+            Ks(x).box(0.13, 0.26, 0.13, lit(Tn.wheat[1]), x - 0.03, y + h + 0.05, z + 0.04, 0.3, rng() * 3, 0);
           }
         });
       }
@@ -517,7 +523,7 @@ export function createLandscape(app, opts) {
           for (let v = v0; v <= v1; v += 0.5) {
             const [x, z] = at(u, v + rng.range(-0.15, 0.15));
             if (rng() > 0.8 || !clearOf(x, z, 0.2)) continue;
-            K(x).box(0.07, 0.14, 0.16, lit(Tn.stub), x, heightAt(x, z) + 0.06, z, 0, alongX ? 1.57 : 0, 0);
+            Ks(x).box(0.07, 0.14, 0.16, lit(Tn.stub), x, heightAt(x, z) + 0.06, z, 0, alongX ? 1.57 : 0, 0);
           }
         });
         // a few stooks left standing: sheaves propped together
@@ -541,7 +547,7 @@ export function createLandscape(app, opts) {
             const ya = heightAt(xa, za);
             const yb = heightAt(xb, zb);
             const geo = new THREE.CylinderGeometry(0.25, 0.25, len + 0.06, 3, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 6);
-            K(x).geo(geo, lit(Tn.earth[rng() > 0.5 ? 0 : 1]), x, (ya + yb) / 2 - 0.03, z, -Math.atan2(yb - ya, len), alongX ? Math.PI / 2 : 0, 0);
+            Ks(x).geo(geo, lit(Tn.earth[rng() > 0.5 ? 0 : 1]), x, (ya + yb) / 2 - 0.03, z, -Math.atan2(yb - ya, len), alongX ? Math.PI / 2 : 0, 0);
           }
         });
       }
@@ -551,7 +557,7 @@ export function createLandscape(app, opts) {
             const [x, z] = at(u, v + rng.range(-0.1, 0.1));
             if (!clearOf(x, z, 0.3)) continue;
             const s = rng.range(0.24, 0.4);
-            K(x).box(s, s * 0.8, s, lit(Tn.root[rng() > 0.35 ? 0 : 1]), x, heightAt(x, z) + s * 0.3, z, rng() * 0.6, rng() * 3, rng() * 0.6);
+            Ks(x).box(s, s * 0.8, s, lit(Tn.root[rng() > 0.35 ? 0 : 1]), x, heightAt(x, z) + s * 0.3, z, rng() * 0.6, rng() * 3, rng() * 0.6);
           }
         });
       }
@@ -696,29 +702,29 @@ export function createLandscape(app, opts) {
             const col = lit(Tn.snow ? Tn.wheat[0] : Tn[tone][rng() > 0.5 ? 0 : 1]);
             for (let b = 0; b < 3; b++) {
               const h = rng.range(0.18, tone === 'lush' ? 0.6 : 0.42);
-              K(x).box(0.07, h, 0.07, col, x + rng.range(-0.14, 0.14), y + h / 2 - 0.03, z + rng.range(-0.14, 0.14), rng.range(-0.3, 0.3), 0, rng.range(-0.3, 0.3));
+              Ks(x).box(0.07, h, 0.07, col, x + rng.range(-0.14, 0.14), y + h / 2 - 0.03, z + rng.range(-0.14, 0.14), rng.range(-0.3, 0.3), 0, rng.range(-0.3, 0.3));
             }
           } else if (roll < 0.74 && !Tn.snow) {
             // a flower or a seed head: a stem with a pale or bright dot on it
             const h = rng.range(0.3, 0.6);
-            K(x).box(0.04, h, 0.04, lit(Tn.leaf[1]), x, y + h / 2, z);
-            K(x).box(0.13, 0.13, 0.13, lit(pick(Tn.flower)), x, y + h + 0.04, z);
+            Ks(x).box(0.04, h, 0.04, lit(Tn.leaf[1]), x, y + h / 2, z);
+            Ks(x).box(0.13, 0.13, 0.13, lit(pick(Tn.flower)), x, y + h + 0.04, z);
           } else if (roll < 0.8) {
             const st = rng.range(0.14, 0.34);
-            K(x).box(st * 1.3, st * 0.7, st, lit(pick(Tn.stone)), x, y + st * 0.2, z, rng.range(-0.3, 0.3), rng() * 3, 0);
+            Ks(x).box(st * 1.3, st * 0.7, st, lit(pick(Tn.stone)), x, y + st * 0.2, z, rng.range(-0.3, 0.3), rng() * 3, 0);
           }
         } else if (tone === 'mud' || tone === 'earth' || tone === 'rut' || tone === 'stubble') {
           if (roll < 0.1) {
             const st = rng.range(0.1, 0.26);
-            K(x).box(st * 1.3, st * 0.7, st, lit(pick(Tn.stone)), x, y + st * 0.2, z, rng.range(-0.3, 0.3), rng() * 3, 0);
+            Ks(x).box(st * 1.3, st * 0.7, st, lit(pick(Tn.stone)), x, y + st * 0.2, z, rng.range(-0.3, 0.3), rng() * 3, 0);
           }
         } else if (tone === 'floor' && roll < 0.3) {
-          K(x).box(rng.range(0.6, 1.8), 0.09, 0.1, lit(Tn.bark), x, y + 0.05, z, 0, rng() * 3, rng.range(-0.15, 0.15));
+          Ks(x).box(rng.range(0.6, 1.8), 0.09, 0.1, lit(Tn.bark), x, y + 0.05, z, 0, rng() * 3, rng.range(-0.15, 0.15));
         } else if (tone === 'wet' && roll < 0.5) {
           // rush and reed at the water's edge
           for (let b = 0; b < 3; b++) {
             const h = rng.range(0.6, 1.3);
-            K(x).box(0.06, h, 0.06, lit(pick(Tn.leaf)), x + rng.range(-0.2, 0.2), y + h / 2, z + rng.range(-0.2, 0.2), rng.range(-0.2, 0.2), 0, rng.range(-0.2, 0.2));
+            Ks(x).box(0.06, h, 0.06, lit(pick(Tn.leaf)), x + rng.range(-0.2, 0.2), y + h / 2, z + rng.range(-0.2, 0.2), rng.range(-0.2, 0.2), 0, rng.range(-0.2, 0.2));
           }
         }
       }
@@ -731,29 +737,31 @@ export function createLandscape(app, opts) {
       const step = 2.6;
       for (let x = ext.x0 + 1; x < ext.x1; x += step) for (let z = ext.z0 + 1; z < ext.z1; z += step) {
         const out = Math.max(B.x0 - x, x - B.x1, B.z0 - z, z - B.z1);
-        if (out < 2.2) continue;
+        if (out < 2.6) continue;
         const tx = x + rng.range(-1.1, 1.1);
         const tz = z + rng.range(-1.1, 1.1);
         // paths and the railway run on out through the trees: leave their way clear
         if (!clearOf(tx, tz, 0.8)) continue;
-        const cap = Math.min(10, (out + 0.6) / 1.9);
-        if (out < 5) {
-          // the edge: bramble and thorn scrub
+        // cap: the tallest anything may stand here, crown included
+        const cap = Math.min(10.5, out / 1.9);
+        if (out < 5.5) {
+          // the edge: bramble and thorn scrub, knee high at first
           const y = heightAt(tx, tz);
-          const r = rng.range(0.6, 1.0) * Math.min(1.3, cap);
-          K(tx).geo(leaf(r), lit(pick(Tn.leaf)), tx, y + r * 0.6, tz, rng() * 3, rng() * 3, 0);
+          const r = Math.min(rng.range(0.6, 1.0), cap * 0.6);
+          K(tx).geo(leaf(r), lit(pick(Tn.leaf)), tx, y + r * 0.55, tz, rng() * 3, rng() * 3, 0);
         } else if (out < 15) {
-          L.tree(tx, tz, cap * rng.range(0.82, 1.0), { lumps: 4, fat: 1.2, solid: false });
+          // a tree's crown stands about 1.4 times its nominal height
+          L.tree(tx, tz, (cap / 1.4) * rng.range(0.85, 1.0), { lumps: 4, fat: 1.2, solid: false });
         } else {
           // deep forest: nobody goes here, so it is only crowns, overlapping, in three tones so it does not go flat
           const y = heightAt(tx, tz);
-          const r = rng.range(2.1, 3.0);
-          K(tx).geo(leaf(r), lit(pick(Tn.leaf)), tx, y + cap * rng.range(0.72, 1.0), tz, 0, rng() * 3, 0);
+          const r = Math.min(rng.range(2.2, 3.0), cap * 0.36);
+          K(tx).geo(leaf(r), lit(pick(Tn.leaf)), tx, y + cap * rng.range(0.5, 0.64), tz, 0, rng() * 3, 0);
         }
       }
     }
 
-    for (const slab of slabs) for (const m of slab.flush()) {
+    for (const slab of [...slabs, ...soft]) for (const m of slab.flush()) {
       triangles += m.geometry.index.count / 3;
       meshes++;
     }

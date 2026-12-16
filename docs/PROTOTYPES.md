@@ -70,67 +70,90 @@ Written one statement per line. Nothing in it knows about a particular vignette.
 Rules the kit keeps from the main project: lit things are `T`, emitters are `G`, dense detail goes through a batcher,
 randomness is seeded, flicker is stepped.
 
-## 1. `ww2` — cover
+## 1. `ww2` — a small combat module: free movement, cover, fire
 
-**What it shows.** A field with a shattered treeline, a hedgerow, a broken stone wall, shell craters with standing water,
-four dug foxholes with sandbagged parapets, knife-rest obstacles, a burning half-track wreck, a ruined farmhouse in the
-haze. One soldier with a rifle. A wounded man sits in the far crater. No insignia, no national symbols.
+A three-man section crosses a field under a machine gun and takes its position. About three to five minutes for a person.
+Opens in the `bocage` look at 480 lines, high detail (`#ww2`); `#ww2-<look>-<lines>-<hi|base>` picks another
+(looks: `dawn`, `bocage`, `winter`, `map`, `newsreel`, `night`; lines: 230, 360, 480, 640).
 
-**Controls.** Tap cover within one bound (about 10 m; small pale diamonds mark it) and he runs to the best slot on it
-and gets down. Tap open ground within a bound and he runs there, exposed. Touch and hold (0.22 s or longer) and he fires
-at the point under the finger for as long as it is held; a hold on a hostile tracks that man. A tap on a hostile, or on
-cover too far for one bound, is a two-round burst. `Reload` and `Dig in` are buttons (digging used to be a hold; the
-hold is now fire).
+### Controls
 
-**Mechanic.** Ported from the Dropship cover shooter (`Geosync23/Dropship`: `player.js`, `combat.js`, `enemy.js`,
-`cover.js`), without its physics engine.
-- `src/proto/ballistics.js` is the collision world: a ground height grid, box blockers with a height, sphere hit
-  volumes for chest and head, `raycast`, `losClear`, corner-graph paths. Every round is a ray through it, so the wall,
-  the wreck, a parapet or a crater lip really stops a bullet, in both directions.
-- `src/proto/firefight.js` holds the cover slots (`makeSlots`, `bestSlot`), the peek solver (`findFirePos`,
-  `clearFrom`) and the enemy side (`createFirefight`).
-- Cover is low (fire over the top), tall (step out to an edge) or ground (a pit: he lifts to the lip). Choosing a slot
-  scores how much of him is hidden from every known threat, whether the slot faces them, and distance from the tap.
-- He never fires into his own cover. The solver looks for a position the bore line clears from; if there is none the
-  note reads `no clear shot from this cover` and nothing is fired.
-- Rifle: 8 rounds, about 3 a second, 2 s reload, spread that grows with heat. Fire on the run is from the hip and
-  much wider.
-- Five riflemen in field grey and a two-man machine-gun nest. Each rifleman runs move, cover, aim (a blinking marker
-  over him is the telegraph), burst, back to cover. A director hands out at most two fire tokens, reshuffles men to
-  better slots and advances one at intervals. They fire only at a man they can see, and share what they see and hear.
-- Suppression both ways. A round passing within 1.5 m of a hostile keeps his head down and delays his burst; the gun
-  pauses while its gunner is suppressed and is silenced when he is down. Near misses on the player raise `pinned`; full
-  in the open drives him back to his last cover, full in cover keeps his head down until it drains.
-- Health regenerates after 3.5 s without a hit. At zero the screen steps to black and he restarts in the first foxhole.
-- A man who is hit drops and lies still. Nothing else.
-- Goal unchanged: reach the wounded man (orange marker).
+| Input | What happens |
+|---|---|
+| Short tap on open ground | He runs there (pathed round blockers) and takes a knee. No distance limit. |
+| Short tap on cover (blinking pale diamond) | He runs to the best slot of that cover: the one hidden from most threats (Dropship's `orderCover` scoring). |
+| Short tap on a hostile | Two aimed rounds. |
+| Touch and hold (0.18 s or more) | Fires along that bearing for as long as it is held, from wherever he is: steady from cover, looser kneeling in the open, wild on the run. A press that fired never also moves him. |
+| `Reload`, `Dig in` | New clip (2 s). Dig a scrape where he kneels (2.4 s, in the open). |
+| `Turn ◀` / `Turn ▶` | Turn the view 45 degrees. Wheel or pinch zooms (0.6 to 1.8). |
 
-**Below ground.** Foxholes and craters are cut into the height-field. In a foxhole his feet are 1.1 below the surface
-and only head and shoulders show; the ground mesh shadows itself, which is what makes the hole read as depth. The wall
-of each pit toward the camera is cut back slightly so the view reaches him.
+### Rules
 
-**Palette (27).** mud ×8, olive/khaki ×5, cold sky grey ×7, fire ×5, skin ×2.
+- **Elevation is automatic** (`setAimAt`, `solveFor`, `visiblePart`). The finger gives bearing and distance only. The hostile
+  nearest that line, within 1.4 m either side and anywhere along it, including beyond the finger, is the target; the rifle is
+  laid on the part of him that can be seen from the firing position (chest, else head), re-solved every frame. With nobody
+  near the line he fires at chest height above the spot touched, never nearer than 4 m.
+- **The firing position always clears his own cover** (`findFirePos` in `firefight.js`). In a hole or crater he climbs until
+  the bore line clears the lip and parapet (up to 1.25 m), then tries a sidestep along the lip; over low cover he stands or
+  stretches, else goes to an edge; at tall cover he steps out at an edge. When a target is given, a position must also show
+  some part of him, so the solver keeps climbing until it finds one. Rounds ignore ground and blocks in the first 3 m, which
+  that solve has already checked, so spread can never put a round into his own lip. Riflemen and squadmates use the same solve.
+- **Symmetry**: `__proto.state.symmetry()` checks every player-side hole and crater against every enemy slot: wherever a
+  rifleman has a line to a man firing from the hole, the man has a firing solution back. The driver logs it
+  (274 of 274 pairs at the time of writing).
+- **The machine gun** owns the northern and middle part of the field (z below 0.6). Standing in that lane during a burst
+  fills the PINNED meter fast and he is driven back to his last cover. Its breastwork cannot be shot over from the front;
+  it is open on the south side, so the way to silence it is up the south side (second hole, wall, crater, log pile, bag
+  walls) and a shot from the flank.
+- **Riflemen**: five to start, three more from the road when two are left. Dropship's state machine and squad director
+  (move, cover, aim with a warning, burst, back to cover; at most two firing at once; shuffles and advances).
+- **The squad**: two squadmates (`Radio`, with a pack and aerial, and `Vance`, pale helmet and bandolier) start in their own
+  holes, bound up one at a time after the player settles, never go ahead of him, and give covering fire that suppresses but
+  seldom kills (12 damage a round). The player has first call on any cover: a squadmate in it moves out. Riflemen only ever
+  aim at the player; a squadmate can still be hit by the gun or a stray round and then stays down in cover, alive.
+- **Winning**: silence the gun, then stand where it was (or have no riflemen left). A panel gives time, rounds, hits, times
+  hit, restarts and how many of the squad are on their feet, with a Restart button.
+- **Losing**: health regenerates after 3.5 s without a hit. At zero the picture fades in steps and he is back in the first hole.
 
-**Captions.** First cover, being seen or heard, first near miss, first hostile down, driven back, the clip running out,
-first sight of the wounded man, digging, reaching him, the field going quiet. Each fires once, on its event.
+### Reading the fight
 
-**Counts.** About 410 to 420 meshes (tracer, puff and flash pools and seven more figures account for the rise). Point
-lights: 1 (the wreck fire) plus one pooled muzzle light shared by every weapon.
+- Player: pale cone over his head in cover, hot blinking cone when he can be hit; a ring round his feet. Squadmates: a smaller cone.
+- Rifleman about to fire: blinking diamond over him and a short bar from his muzzle toward his target. Suppressed: a pale bar.
+- Hostiles off the screen: an arrow on the screen edge (it dims in time with the warning when that man is about to fire).
+- Player's line of fire: a blinking pale bar from muzzle to what the rifle is laid on. Tracers, star muzzle flashes, dirt and chips.
 
-**Debug handle.** `__proto.state` has `player`, `enemies`, `gunner`, `covers`, `slots`, `world`, `ff`, and the calls
-`orderCover(index)`, `orderMove(x, z)`, `fireAt(enemy | Vector3 | null)`, `reload()`, `finishDig()`. The old
-`state.cover`, `state.runTo` and `state.lastCover` are gone.
+### Camera and the edge of the world
 
-**Rough.**
-- On a phone-width screen the hostiles start off the right edge. Holding toward the edge still fires that way, but you
-  cannot pick a man you cannot see. The camera needs to pull back or lead further toward the threat on narrow screens.
-- Simplified from Dropship: hitscan rays and boxes instead of a physics engine; single tap instead of double tap;
-  bolt-action two or three round bursts for the riflemen; a blinking marker instead of a laser as the telegraph.
-- Not carried over: destructible cover, grenades, the dive, hiding unseen hostiles, callouts, ragdolls, sound.
-- The telegraph marker is small at 480 lines and easy to miss against the wall.
-- Feel (bound length, cadence, how fast `pinned` climbs, enemy accuracy) was tuned by numbers in a headless browser,
-  not by playing. Expect to retune.
-- No touch device was used; a real mouse press-and-hold was.
+The camera follows him and leads up to 5 m (8 m on a narrow screen) toward the nearest hostile. On a narrow screen it starts
+turned one step and pulled back, so the enemy side runs up the screen. Nothing depends on the facing: taps and aim are ray
+casts through the camera. The field is a clearing (`ringForest`): a forest floor far wider than the detailed ground, a
+ten-metre belt of whole trees starting 12.5 m beyond the walkable area (far enough that trees on the camera's side never
+cover the fight), then a roof of crowns out into the fog. Checked at all eight turns from the four corners of the walkable
+area at the widest zoom, wide and phone shaped: no end of ground shows. This is a stopgap until the field adopts the shared
+landscape module.
+
+### Files
+
+- `src/proto/ww2.js`: scene, looks, forest ring, cover, soldier, squad, machine gun, input, camera, win and fail.
+- `src/proto/firefight.js`: slots, `bestSlot`, `findFirePos` (with an `accept` test), `visiblePart`, riflemen and director.
+- `src/proto/ballistics.js`: the collision world (ground height grid, blocks, hit spheres, `raycast` with `nearFree`, paths).
+
+### Debug handle
+
+`__proto.paused = true` stops the page's own clock so only `__proto.step(seconds)` advances it. `__proto.state` has
+`orderCover(cover)`, `orderMove(x, z)`, `fireAt(enemy | point | null)`, `symmetry()`, `win()`, `cam` (`step`, `zoom`),
+`player`, `allies`, `enemies`, `gunner`, `covers`, `stats`. `WW2_LOOK=winter node tools/shot-proto.js <out> ww2` runs the
+driver in a look.
+
+### Rough
+
+- Riflemen never aim at squadmates, and squadmates do not use the player's first-call rule among themselves beyond slot
+  occupancy; two can pick neighbouring slots and overlap a little.
+- Cover is still by slot: standing behind something that is not a registered cover gives no slot, though rounds are stopped
+  by any block or by the ground.
+- The forest ring adds about 250 thousand triangles. Frame rate on a phone has not been measured.
+- On a phone the bottom rows of buttons take a fifth of the screen.
+- No sound.
 
 ## 2. `breach` — plan, then execute
 
