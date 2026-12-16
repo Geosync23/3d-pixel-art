@@ -57,7 +57,8 @@ export default {
           ['path', 'footpath', [[-14, -3], [-13.4, -9], [-12, -20], [-12, -34]]],
           ['path', 'footpath', [[-10, 3], [-16, 8], [-22, 10]]],
           // boundaries: none of them straight. The field gate is the gap in the north hedge.
-          ['boundary', 'hedgebank', [[-86, -6.5], [-70, -8.2], [-52, -4.6], [-34, -9], [-14, -7.2], [4, -8.6], [18, -6.4], [27, -7.4]], { gaps: [{ at: 0.642, width: 3.8, gate: true }] }],
+          ['boundary', 'hedgebank', [[-86, -6.5], [-70, -8.2], [-52, -4.6], [-34, -9], [-14, -7.2], [4, -8.6], [18, -6.4], [27, -7.4]], { gaps: [{ at: 0.642, width: 3.8, gate: true }], trees: false }],
+          // (no hedgerow trees on this bank: from the north and east they stood between the camera and the crossing fight)
           ['boundary', 'hedgebank', [[-86, 8.2], [-70, 6.2], [-52, 10], [-38, 6.4]], {}],
           ['boundary', 'hedgebank', [[-2, 6.2], [10, 5.6], [20, 7.8]], { trees: false }],
           ['boundary', 'wall', [[44.5, -2.4], [52, -3.2], [60, -2.2], [67, -3]], { gaps: [{ at: 0.4, width: 2.4 }] }],
@@ -67,7 +68,9 @@ export default {
           ['fence', 'rail', [[28, -8], [34, -9.5], [39.4, -9]], { broken: 0.2 }],
           // landmarks, near and far
           ['tree', -60, -13.5, 7.5, { lumps: 8, fat: 1.1 }],
-          ['tree', 14, -13, 6.5, { lumps: 7, fat: 1.05 }],
+          ['tree', -80, -11.6, 6.2, { lumps: 7, fat: 1.05 }],
+          ['tree', -22, -12.6, 5.6, { lumps: 7, fat: 1.05 }],
+          ['bush', 14, -12.4, { kind: 'elder', size: 1.5 }],
           ['tree', 60, -11, 6.5, { lumps: 7 }],
           ['bush', -31, 12.6, { kind: 'thorn', size: 1.5, lean: 0.34 }],
           ['bush', -13.5, 14.8, { kind: 'elder', size: 1.2 }],

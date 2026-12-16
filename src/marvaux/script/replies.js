@@ -24,7 +24,8 @@ export const REPLIES = [
     opt('b', 'straight', 'Check your own strap.', 'lofty', 'Yes, Corp.'),
   ], { silence: true, notice: 'N.1' }),
   R('R02', 'aircraft; Taff frozen in the door, 0.19', 'taff', { ref: '0.19' }, [
-    opt('a', 'warm', "It's there. Go and find it.", 'taff', 'Right. Finding it.', { taff: 1, open: 1 }),
+    // the button is the short form; what he says is the script's line 0.20
+    { ...opt('a', 'warm', "It's there. Go and find it.", 'taff', 'Right. Finding it.', { taff: 1, open: 1 }), says: '0.20' },
     opt('b', 'straight', 'Nobody can. Go.', 'taff', 'Going. Going.', { taff: 1 }),
   ], { silence: true, then: '0.21' }),
   R('R03a', 'leg 2a; after W2a-L.5', 'lofty', { ref: 'W2a-L.5' }, [

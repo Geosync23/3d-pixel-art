@@ -54,7 +54,7 @@ export default {
           ['fence', 'rail', [[-16.6, 4], [-16, -8], [-17, -18]], { broken: 0.2 }],
           ['fence', 'rail', [[-26, 11], [-22, 12.4], [-15, 11.4]], { broken: 0.4 }],
           ['tree', -16, -16.8, 7.6, { lumps: 8, fat: 1.15 }],
-          ['tree', 21.6, 10.4, 6.6, { lumps: 7 }],
+          ['tree', 24.4, -2, 5.4, { lumps: 7 }],
           ['tree', -30, 8, 6.2, { lumps: 7 }],
           ['bush', -14.6, 10.4, { kind: 'elder', size: 1.2 }],
           ['bush', 18.6, 10.6, { kind: 'bramble' }],

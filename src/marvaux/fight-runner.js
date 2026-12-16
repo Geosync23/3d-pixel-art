@@ -73,11 +73,18 @@ export function createFightRunner(deps) {
     let pool = BARKS[group] || [];
     if (Array.isArray(allow)) pool = pool.filter(([id]) => allow.includes(id));
     // the corporal's own lines and captions are his: a squadmate who is down does not speak
-    pool = pool.filter(([id, who]) => id !== lastBark.id && (who === 'reece' || who === 'caption' || (squad.men[who] && squad.men[who].joined)));
+    pool = pool.filter(([id, who]) => who === 'reece' || who === 'caption' || (squad.men[who] && squad.men[who].joined));
+    // never twice: a bark that has been heard is out of the pool for the rest of the play-through, and when a pool is
+    // used up that moment passes in silence (the fight's own sound carries it)
+    pool = pool.filter(([id]) => !talk.wasSaid(id) && !BARK_VARIANTS.some((x) => x.bark === id && talk.wasSaid(x.id)));
     if (!pool.length) return;
     let [id] = pool[Math.floor(app.rng() * pool.length)];
     const v = BARK_VARIANTS.find((x) => x.bark === id && holds(x.if, state));
-    if (v) id = v.id;
+    // the variant is said in place of the bark: both are then spent
+    if (v) {
+      state.markDone('said:' + id);
+      id = v.id;
+    }
     lastBark = { t: app.time, id };
     talk.beat([id]);
   };
@@ -212,6 +219,7 @@ export function createFightRunner(deps) {
       for (const flag of f.win.sets) list.push({ set: flag });
       if (f.noise) list.push({ set: 'noise' });
       list.push({ event: 'fight:clear', data: { id: f.id } });
+      // the count-off is heard after the first fight only (a line is never said twice); later fights go straight to their own clear lines
       if (f.talk.barks && f.talk.barks.clear) list.push({ say: ['K.38', 'K.39'] });
       if (f.win.say.length) list.push({ say: f.win.say });
       for (const a of f.win.then || []) list.push(a);

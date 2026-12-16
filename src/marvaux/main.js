@@ -342,7 +342,46 @@ window.__marvaux = {
     world.use(m);
   },
   /** Everything said so far: [{ t, id, speaker, text, kind, sandbox, leg, progress, odo, run }]. */
-  transcript: () => talk.transcript,
+  /**
+   * Who cannot be seen from the camera as it stands: for each of the five (and each hostile in a fight), is the middle
+   * of him behind scenery (a crown, a hedge, a roof)? Returns { hidden: [names], seen: n, of: n }. For the view checks.
+   */
+  occluded() {
+    const dir = new THREE.Vector3();
+    app.camera.getWorldDirection(dir);
+    const ray = new THREE.Raycaster();
+    const groups = [world.ground && world.ground.group, world.props && world.props.group].filter(Boolean);
+    const who = [];
+    for (const id of Object.keys(squad.men)) if (squad.men[id].joined) who.push([id, squad.men[id]]);
+    if (fights.fight) fights.fight.targets().forEach((e, i) => who.push(['hostile' + i, e.ch]));
+    const hidden = [];
+    for (const [id, ch] of who) {
+      const at = new THREE.Vector3(ch.x, ch.y + 1.0, ch.z);
+      ray.set(at.clone().addScaledVector(dir, -90), dir);
+      ray.far = 90 - 0.7;
+      const hits = ray.intersectObjects(groups, true);
+      if (!hits.length) continue;
+      // what is in the way: a tree crown or the forest edge (landscape, well above the ground), a building or other
+      // tall prop, or just the cover he is behind (anything low)
+      let why = 'cover';
+      for (const hit of hits) {
+        const up = hit.point.y - world.ground.heightAt(hit.point.x, hit.point.z);
+        let o = hit.object;
+        let inLand = false;
+        while (o) {
+          if (o === world.ground.group) inLand = true;
+          o = o.parent;
+        }
+        if (up > 2.6 && inLand) why = 'canopy';
+        else if (up > 2.6 && why !== 'canopy') why = 'building';
+      }
+      hidden.push(`${id}:${why}`);
+    }
+    const count = (w) => hidden.filter((x) => x.endsWith(':' + w)).length;
+    return { hidden, seen: who.length - hidden.length, of: who.length, canopy: count('canopy'), building: count('building'), cover: count('cover') };
+  },
+  /** Everything said, in order. transcript({ thread: 'letter' }) is one thread read straight through; { speaker }, { kind } and { sandbox } filter the same way. */
+  transcript: (f = {}) => talk.transcript.filter((e) => Object.keys(f).every((k) => e[k] === f[k])),
   scriptTexts: () => [...allTexts()],
   legLog: () => world.legLog,
   snapshot: () => ({

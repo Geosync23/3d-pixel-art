@@ -47,7 +47,42 @@ export function createRegroup(ctx) {
       ch.revealed = false;
       ch.root.visible = false;
     }
+    hangJoe(!men.joe.joined);
   };
+  // Joe came down in the hedge corner: he hangs in his harness a foot off the ground, the canopy spread over the
+  // hedge above him, until the corporal gets to him and he is cut down
+  const joeChute = new THREE.Group();
+  {
+    const silk = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 5, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1.1, 0.34, 0.8), app.T(P.sky[6]));
+    silk.castShadow = true;
+    joeChute.add(silk);
+    for (const [sx, sz] of [[-0.5, -0.3], [0.5, -0.3], [-0.4, 0.4], [0.4, 0.4]]) {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.5, 0.03), app.T(P.sky[5]));
+      line.position.set(sx, -0.65, sz);
+      line.rotation.set(sz * 0.5, 0, -sx * 0.5);
+      joeChute.add(line);
+    }
+    joeChute.visible = false;
+    app.scene.add(joeChute);
+  }
+  function hangJoe(on) {
+    const ch = men.joe;
+    if (on) {
+      ch.stance = 'stand';
+      ch.pose = { ...STANCES.stand };
+      ch.groundY = (x, z) => world.ground.heightAt(x, z) + 0.45;
+      ch.model.gunMount.visible = false;
+      for (const k of ['armL', 'armR']) {
+        ch.model[k].up.rotation.x = -2.8;
+        ch.model[k].fo.rotation.x = -0.25;
+      }
+      joeChute.position.set(ch.x - 0.5, world.ground.heightAt(ch.x, ch.z) + 3.0, ch.z + 0.2);
+    } else {
+      ch.groundY = world.ground.heightAt;
+      squad.shoulder(ch);
+    }
+    ch.hung = on;
+  }
   place();
 
   // ---------- the steps ----------
@@ -102,6 +137,10 @@ export function createRegroup(ctx) {
     const ch = men[id];
     const n = found().length;
     if (n === 0) state.firstFound = id;
+    if (id === 'joe' && ch.hung) {
+      hangJoe(false);
+      ui.toast('Joe is cut down out of the hedge');
+    }
     world.join(id);
     spots.drop('man-' + id);
     flags['found' + (n + 1)] = true;
@@ -163,6 +202,7 @@ export function createRegroup(ctx) {
       }
       if (d < sight) ch.revealed = true;
       ch.root.visible = ch.revealed;
+      if (id === 'joe') joeChute.visible = ch.revealed || world.clock > 0.6;
       ch.faceYaw = Math.atan2(reece.x - ch.x, reece.z - ch.z);
       if (ch.revealed && id !== 'pryce' && !spots.has('man-' + id)) spots.add('man-' + id, ch.who.name, () => chest(ch), () => reece.goTo(ch.x + (reece.x - ch.x) / Math.max(1, d) * 1.6, ch.z + (reece.z - ch.z) / Math.max(1, d) * 1.6), { once: false });
       if (ch.revealed && id !== 'pryce' && d < 3.2 && flags.cutAway && !world.busy()) find(id);
@@ -183,6 +223,9 @@ export function createRegroup(ctx) {
     spots.dispose();
     app.scene.remove(chute);
     chute.geometry.dispose();
+    app.scene.remove(joeChute);
+    joeChute.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    if (men.joe.hung) hangJoe(false);
     ctx.action(null);
   };
   return api;

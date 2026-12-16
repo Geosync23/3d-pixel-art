@@ -71,7 +71,7 @@ export default {
           // boundaries across the grain, so the fields are rooms and not one strip
           ['boundary', 'hedgebank', [[-61, 10.6], [-62.2, 13.4], [-61.4, 18]], { gaps: [{ at: 0.3, width: 2.6, gate: true }] }],
           ['boundary', 'hedgebank', [[-14, 10.8], [-13.2, 14], [-14.2, 18]], { trees: false }],
-          ['boundary', 'hedgebank', [[32, 10.8], [33.4, 14], [32.6, 18]], {}],
+          ['boundary', 'hedgebank', [[32, 10.8], [33.4, 14], [32.6, 18]], { trees: false }],
           ['boundary', 'wire', [[70, 10.8], [70.8, 14], [70, 18]]],
           ['boundary', 'hedgebank', [[-70.6, -11.4], [-71.6, -14], [-70.8, -18]], {}],
           ['boundary', 'wire', [[-6, -11.2], [-5.4, -14], [-6, -18]]],
@@ -83,8 +83,8 @@ export default {
           // landmarks, near and far
           ['tree', -92, 14.6, 7, { lumps: 8, fat: 1.1 }],
           ['tree', -36, -14.4, 6.4, { lumps: 7 }],
-          ['tree', 22, 14.8, 6.8, { lumps: 7, fat: 1.05 }],
-          ['tree', 60, -14.6, 7.2, { lumps: 8 }],
+          ['tree', 6, 15.2, 5.6, { lumps: 7, fat: 1.05 }],
+          ['tree', 86, -15, 6.2, { lumps: 8 }],
           ['tree', 102, -14, 6.2, { lumps: 7 }],
           ['bush', -98, -9.6, { kind: 'bramble', size: 1.2 }],
           ['bush', -48, -8.6, { kind: 'elder', size: 1.2 }],

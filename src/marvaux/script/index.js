@@ -3,8 +3,10 @@ import { LINES, BLOCKS } from './lines.js';
 import { RUNS, SECOND_PASS, PICKUPS, IDLES } from './runs.js';
 import { REPLIES, NOTICES, VARIANTS, TALLIES } from './replies.js';
 import { LULLS, BARKS, BARK_VARIANTS } from './more.js';
+import { THREADS } from './threads.js';
 
 export { LULLS, BARKS, BARK_VARIANTS };
+export { THREADS } from './threads.js';
 export { LINES, BLOCKS, RUNS, SECOND_PASS, PICKUPS, IDLES, REPLIES, NOTICES, VARIANTS, TALLIES };
 
 /** Every speaker the script knows, with the name shown on his bubble. */
@@ -24,8 +26,11 @@ for (const r of [...RUNS, ...SECOND_PASS, ...IDLES, ...LULLS]) for (const [id, s
 export const BARK_LINE = {};
 for (const g of Object.keys(BARKS)) for (const [id, speaker, text] of BARKS[g]) BARK_LINE[id] = { id, speaker, text, kind: 'bark', group: g };
 for (const v of BARK_VARIANTS) BARK_LINE[v.id] = { id: v.id, speaker: v.speaker, text: v.text, kind: 'bark' };
+/** Thread lines by id (threads.js): the beats of the continuing conversations, drawn by the runs that name a thread. */
+export const THREAD_LINE = {};
+for (const name of Object.keys(THREADS)) for (const [id, speaker, text] of THREADS[name]) THREAD_LINE[id] = { id, speaker, text, kind: 'run', thread: name };
 const PICKUP_LINE = Object.fromEntries(PICKUPS.map(([id, speaker, text]) => [id, { id, speaker, text, kind: 'pickup' }]));
-export const line = (id) => LINES[id] || RUN_LINE[id] || PICKUP_LINE[id] || NOTICE[id] || BARK_LINE[id] || null;
+export const line = (id) => LINES[id] || RUN_LINE[id] || THREAD_LINE[id] || PICKUP_LINE[id] || NOTICE[id] || BARK_LINE[id] || null;
 
 /**
  * A condition on the state: flags and the six numbers. 'lampTaken', '!wireCut', 'metWidow && !phoneAnswered', 'doubt >= 2'.
@@ -65,6 +70,7 @@ export function allTexts() {
   }
   for (const v of VARIANTS) set.add(v.text);
   for (const id of Object.keys(BARK_LINE)) set.add(BARK_LINE[id].text);
+  for (const id of Object.keys(THREAD_LINE)) set.add(THREAD_LINE[id].text);
   return set;
 }
 
@@ -83,6 +89,9 @@ export function validate(levels = []) {
   for (const id of Object.keys(RUN_LINE)) note(id, 'runs');
   for (const id of Object.keys(PICKUP_LINE)) note(id, 'pickups');
   for (const id of Object.keys(NOTICE)) note(id, 'notices');
+  for (const id of Object.keys(THREAD_LINE)) note(id, 'threads');
+  for (const id of Object.keys(THREAD_LINE)) if (!SPEAKERS.hasOwnProperty(THREAD_LINE[id].speaker)) errors.push(`thread line ${id}: unknown speaker`);
+  for (const r of [...RUNS, ...SECOND_PASS, ...IDLES]) for (const name of r.threads || []) if (!THREADS[name]) errors.push(`run ${r.id}: thread ${name} is not in threads.js`);
   for (const id of Object.keys(LINES)) if (!SPEAKERS.hasOwnProperty(LINES[id].speaker)) errors.push(`line ${id}: unknown speaker ${LINES[id].speaker}`);
   for (const id of Object.keys(RUN_LINE)) if (!SPEAKERS.hasOwnProperty(RUN_LINE[id].speaker)) errors.push(`run line ${id}: unknown speaker`);
   for (const r of [...RUNS, ...SECOND_PASS, ...IDLES]) {

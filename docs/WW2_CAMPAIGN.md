@@ -14,11 +14,13 @@ said only if Joe says so.
 - **Mission lines stay, and stay short.** At each step somebody says, in one or two lines, what they are doing and why: the
   orders, the plan for this sandbox, the reveal. The player must never be unsure of the job. What is cut is verbosity, not
   mission talk.
+- **One story.** Section 9 opens with fourteen sentences; every line serves one of them and carries a thread tag. A
+  conversation continues from leg to leg; it does not change the subject.
 - **They never shut up.** There is no stretch of walking without talk. Every leg of the map is covered by a written
   walk-and-talk run timed to its length (section 9, W lines), and there are exchanges for standing still and for lulls in a
   fight. It should sound like men who cannot stop talking because they are nervous and fond of each other. It is not chatter:
-  every run moves a pair thread from the relationship map, plants or pays off a piece of backstory, or carries a piece of the
-  story. No filler, no weather, no generic soldier talk.
+  every run moves one of the threads of section 9 forward: the job and its evidence, or one man's stake in it. No filler, no weather, no generic soldier talk, no private jokes, no nickname the player was not given. And
+  nothing is ever said twice: idle lines are one-shot queues that end in silence.
 - **More lines, fewer words.** Density must not become verbosity. A walk-and-talk line is one short sentence, often half of
   one: eight words is long. Set-piece exchanges at a beat stay at four lines or fewer.
 - **Reece answers back.** At about two dozen moments one of the men says something to him and the player picks one of two or
@@ -87,40 +89,49 @@ All five must read apart at about 40 pixels tall. Each has one silhouette cue.
 | **Pte. Joe Kent** | Signaller. Rifle, lamp, wire cutters. Speaks the garrison's language | Shortest; round spectacles that catch as two pale pixels; lamp box on the chest | Careful, a beat late on jokes and then very good at them | To go back to one street and find it standing |
 | **Pte. Emrys "Taff" Morgan** | Demolitions and first aid. Charges, shovel. Digs a foxhole in a third of the time | Shovel handle up behind the right shoulder; pale satchel on the left hip. Youngest | Quick, earnest, easily wound up | To do one job properly and be told so |
 
-**What each carries, and where it comes out** (always inside an exchange, never as a monologue):
-- **Reece** was a signalman. He once passed a goods train onto an occupied section; the driver saw the tail lamp and stopped.
-  Nobody ever said a word. (5.12; pays off at 7.51.)
-- **Pryce** was a geography master. Three of his first section had sat in his second row. Last time he had a doubt he held a
-  demolition an hour to be sure, and it cost him two of them. (2.17, B.19, 5.15.)
-- **Lofty** has an unopened letter from his wife. There is a daughter, born after he sailed. (3.02, 4.20, C.10, 8.13.)
-- **Joe** was born over there, left at fifteen with a cardboard suitcase, and his name is three months old. It was Josef.
-  (0.06, B.15, D.15, 7.15.)
-- **Taff** went down the pit at fifteen, where he uncoupled coal drams at a run. He is nineteen, not twenty-one, and Pryce has
-  always known. (2.06, 5.09, 7.32, 8.07.)
+**What each carries.** Each stake is introduced once, plainly, then developed in two or three later beats that refer back
+to it, and paid off. The thread tags are those of section 9.
+
+- **Reece** (`R`) was a signalman. He once put a goods train onto an occupied line; the driver saw the tail lamp and stopped.
+  So he cannot leave a sign alone. Introduced in the aircraft, stated at the outer points, paid when he reads the block bell
+  and again on the footplate.
+- **Pryce** (`P`) taught geography; three of his first section had sat in his classroom. On his one earlier demolition, a
+  bridge, he held the firing an hour for a doubt and lost two men. So today the charge goes in on time. Introduced as "I don't
+  lose men", told in two parts (the line, then the points), paid in the signal box and at the stand.
+- **Joe** (`K`) was born on the other side and left at fifteen. His name is three months old; taken, he is a traitor, not a
+  prisoner. He is here because he can make the garrison believe him. Introduced by the name drill, explained in the pasture
+  and on the line, shown at the cottage telephone or the flak pit, paid in the van and with his own name.
+- **Lofty** (`L`) carries an unopened letter from his wife that tells him he has a child. He will not open it before the job,
+  because his job is to stand up behind the gun. Introduced in the lane, explained on the line, tested in every fight, paid
+  at the stand: "It's after."
+- **Taff** (`T`) is nineteen on a twenty-one-year-old's papers, and Pryce knows. The charge is the one thing he does better
+  than anyone; he builds it so only he can lift it, slowly. Introduced in the aircraft and the pasture, laid at the points,
+  turned against him in the signal box, paid at the coupling and at the stand.
 
 ---
 
-## 3. Relationship map
+## 3. The threads
 
-Ten pairs. Each thread moves at least three times and ends somewhere it did not start. Line numbers refer to section 9.
+The first script gave every leg its own small topic, and in play it came out as a string of unrelated charming exchanges.
+This version has **one story told by eight threads**, each a single conversation that is picked up again leg after leg. The
+story sentences and the thread table are at the top of section 9; the appendix there prints each thread straight through.
 
-| Pair | Starts | Beats | Ends |
+How the threads sit on the map:
+
+| Where | Job and evidence (`J`) | Stakes | The Plough (`W`) |
 |---|---|---|---|
-| **Lofty and Taff** | Big man, small man. Lofty needles him ("Rivets") because he has decided to look after him | 0.04 Rivets is christened · 2.05 "you walked out of an aeroplane" · 4.14 the shovel in the ditch · 4.20 Taff nags him about the letter · C.11 "you're a dad, you daft lump" · 7.18 the roof | 7.32: Lofty holds Taff's belt over the coupling. 8.15: the baby's second name |
-| **Pryce and Reece** | A sergeant who decides and a corporal who notices. Each thinks the other is carrying the heavier end | 0.13 Pryce does his hooking up · 5.02 "Noted" · 5.15–5.16 "I carry it" / "Then I'll carry the doubt. Fair shares" · A.08 or A.10 he backs Reece's call | 7.43: "Daniel", under fire, without noticing. 8.02–8.04: "Fair shares" given back |
-| **Joe and Lofty** | Lofty is the first to notice how quick Joe reads the enemy's signs, and says so out loud | 2.09 "You read that quick" · B.14–B.17 "You sound just like them", then "have the rest of my milk" · D.16 "glad you came our way, Kent" | 7.12: "Go on, Joe. They'll listen to you." First name, and he means it |
-| **Pryce and Taff** | Pryce knows the boy lied about his age and has never said | 0.21 "Morgan. Out" · 2.18 "watch our backs and your box" · 7.10 "a good job, Morgan" · 6.31–6.32 "I built it too well" / "You built it right. That's mine, not yours" | 8.07: "Take twenty, Emrys. It was a good job. Both ends of it" |
-| **Reece and Taff** | Reece is the one who gets him out of the door | 0.20 "Go and find it" · 2.13 cutting down the container · 5.04 handing him the charges · 5.08 "Could you lift it?" · 6.07 Taff walks into the mines to fetch him | 7.32–7.33: "Corp, say when she bunches." "Now." |
-| **Reece and Lofty** | Lofty ribs the corporal to his face and covers him without being asked twice | 0.15 "Unfortunately" · 2.03 "like a sack of coal" · 3.08 and 4.17 "go on, Corp" | 7.03: Reece takes the gun so Lofty can board. 7.51: the tail lamp Lofty is standing beside |
-| **Reece and Joe** | Two exact men. Joe reads it, Reece says what it means | 2.08 the signpost · 4.04–4.06 "You read, I'll worry." "That is the arrangement" · C.08 the tent orders | 6.23: "Joe. His pad. All of it." The arrangement, when it costs something |
-| **Pryce and Joe** | Pryce drills the false name into him because he is afraid for him | 0.06–0.08 name and number · B.11 "Kent." (he trusts him with the telephone) · D.09 "he'll hear home in you" | 7.14–7.15: "It was Josef." 8.20: Pryce says "Josef", not "Joseph" |
-| **Pryce and Lofty** | Lofty asks the questions nobody else will; Pryce answers exactly what was asked | 0.17–0.18 "Tonight you've got me" · 3.11 "I'm six foot four" · E.08–E.11 "Can you drive, Bell?" | 7.35–7.38: shouted across the gap. "Sarge! Thick or thin?" "Thick, Bell." He was listening about the ham all night |
-| **Joe and Taff** | The foreigner and the boy. Taff asks him things straight out | 2.11–2.12 "How many languages?" · C.04–C.05 "Teach me that one." "Later. Badly, probably" · C.13–C.15 the lesson · E.05–E.07 "Further down" | 7.30: Taff says it, badly, and a man surrenders. 8.09–8.10 |
+| Aircraft | The orders, and each man's job in them | Joe's name drill; Taff's charges; Pryce "doesn't lose men" | Lofty's first mention |
+| Pasture | Halt west, points first, two hours | Taff: eight charges, "twenty-one"; Joe: born over there, a traitor if taken | Lofty invites Reece (if found first) |
+| Lane and crossing | The briefing is nine days old; gates set by somebody who is not garrison | Lofty: the letter, unopened since March; Reece: sent "to tell me if the railway is lying" | |
+| The line | Rust; "Hold", nine days; the engine with no lamps; the picket that let it pass. Lofty sides with Pryce, Joe with Reece | Joe: why he came; Lofty: why the letter stays shut; Pryce: "a bridge. It went. Late"; Taff: "on paper" | |
+| Outer points | The dead signal; "I don't think it's a troop train"; the charge laid; fair shares | Joe: "I want you back"; Taff: built so only he can lift it; Reece: the wrong lever; Pryce: the bridge | All invited; Pryce does not answer |
+| The halt and the box | Dug in facing the sea; the stop block; the bell; the pad | Each stake turned over: the order was nine days dead; built too well | |
+| The train | Cut the vans loose; stop the engine | Joe believed, and asks for his name; Lofty stands up; Taff's coupling; "Daniel" | Pryce answers |
+| The stand | The navy; the load on the flat | The letter opened; "Emrys", nineteen; "Josef"; fair shares | "All five" |
 
-Barks (section 9, K lines) carry the same threads: names, "Rivets", the ham, the shovel. The walk-and-talk runs, idle and
-in-cover exchanges add beats to every row above; each is tagged with its pair. Reece's own side of his four threads is partly
-the player's: the reply moments (R blocks) decide how warm, how dry and how openly doubtful he is, and section 9's tally table
-says what that changes.
+Pairs still matter, and the threads are carried by particular pairs: Reece and Pryce carry the job; Taff draws out Lofty's
+letter and Pryce's bridge; Lofty draws out Joe; Pryce looks after Joe and Taff. But no exchange exists for a pair's sake
+alone.
 
 ---
 
@@ -196,28 +207,28 @@ walking, a little under four minutes of it, in thirteen legs: still a handful of
 Every leg has a run written for it (section 9), a shorter second-pass run if the player walks it again, and the idle
 exchanges if he stops.
 
-| Leg | From → to | Metres | Seconds | Run (lines) | Pair thread · purpose |
+| Leg | From → to | Metres | Seconds | Run (lines) | Threads · what it tells |
 |---|---|---|---|---|---|
-| 2a | First man found → second man | 30 | 12 | W2a, three forms (5) | Reece with Lofty, Taff or Joe · first footing |
-| 2b | Second man → the willow | 35 | 14 | W2b (6) | Lofty–Taff · the box up a tree |
-| 2c | The willow → the gap | 45 | 18 | 2.11–2.12, then W2c (6) | Joe–Taff · Joe's other language is not for fun |
-| 3a | The gap → the field gate | 55 | 22 | 3.02–3.04, then W3a (8) | Lofty–Taff · the letter is from a wife |
-| 3b | The field gate → sight of the crossing | 42 | 17 | W3b (7) | Pryce–Reece · each has been watching the other |
-| 3c | The crossing → the track bed | 30 | 12 | W3c (5) | Pryce–Lofty · six foot four and a half |
-| 4a | Track bed → the stalled wagon | 50 | 20 | W4a (8) | Joe–Lofty · "over there" |
-| 4b | The wagon → where the rails tick | 50 | 20 | W4b (8) | Reece–Joe · the arrangement; story: a wagon left nine days |
-| 4c | The ditch → the picket's gun | 50 | 20 | W4c (8) | Reece–Lofty · the crow; Ellen gets a name |
-| 4d | The gun pit → the outer points | 55 | 22 | 4.20–4.23, then W4d (8) | Pryce–Taff · who taught him to check twice |
-| 5a | Sandbox entry → the points | 56 | 22 | W5a (9) | Pryce–Joe · why the drill |
-| 5b | The water tower → down the bank | 56 | 22 | W5b (9) | Lofty and everybody · the invitation; Pryce does not answer |
-| 6a | The bank → the first cover at the halt | 42 | 17 | W6a, whispered (7) | Reece–Taff · "if I dig you a hole, get in it" |
-| 8a | The engine → the points | 30 | 12 | 8.02–8.05 | Pryce–Reece · fair shares |
-| 8b | The vans → the engine (the others walking up) | 35 | 14 | W8b (6) | Joe–Lofty · "You said Joe" |
-| A | Field gate → the ladder, and back | 35 each way | 14 | WA-out (6); WA-back, two variants (5) | Joe–Taff · the tree in the yard / Reece–Lofty · the lamp |
-| B | Crossing → the cottage door, and back | 25 each way | 10 | WB-out (4); WB-back, two variants (4) | Pryce–Lofty · "nothing about ham" / Pryce–Joe or Lofty–Taff |
-| C | South ditch → foot of the rise, and back | 35 each way | 14 | WC-out (6); WC-back (6) | Lofty–Taff · who stands behind whom / Joe–Lofty · a sister |
-| D | The points → the hut, and back | 25 each way | 10 | WD-out (4); WD-back, three variants (3–4) | Reece–Taff · the brew / by outcome |
-| E | The points → the farm gateway, and back | 42 each way | 17 | WE-out (7); WE-back (6) | Pryce–Reece · "that's twice you've asked" / Pryce–Lofty · what Pryce can do |
+| 2a | First man found → second man | 30 | 12 | W2a, three openings (5) | `R`/`W`, `T` or `K` · who this man is on this job |
+| 2b | Second man → the willow | 35 | 14 | W2b (6) | `T` · eight charges; "twenty-one" |
+| 2c | The willow → the gap | 45 | 18 | W2c (6) | `K` · born over there; a traitor if taken |
+| 3a | The gap → the field gate | 55 | 22 | W3a (8) | `L` · the letter, unopened since March |
+| 3b | The field gate → sight of the crossing | 42 | 17 | W3b (7) | `J`, `R` · the briefing is nine days old; why a signalman |
+| 3c | The crossing → the track bed | 30 | 12 | W3c (5) | `J` · the gates, argued |
+| 4a | Track bed → the stalled wagon | 50 | 20 | W4a (8) | `J`, `K` · the rust, argued; why Joe came |
+| 4b | The wagon → where the rails tick | 50 | 20 | W4b (8) | `J`, `R` · "Hold", nine days; the arrangement |
+| 4c | The ditch → the picket's gun | 50 | 20 | W4c (8) | `J`, `L` · the crow; why the letter stays shut |
+| 4d | The gun pit → the outer points | 55 | 22 | W4d (8) | `P`, `T` · the bridge, half told; "on paper" |
+| 5a | Sandbox entry → the points | 56 | 22 | W5a (9) | `K` · what Joe will do at the halt; "I want you back" |
+| 5b | The water tower → down the bank | 56 | 22 | W5b (9) | `W`, `L`, `K` · everyone to the Plough, after; Pryce does not answer |
+| 6a | The bank → the first cover at the halt | 42 | 17 | W6a, whispered (7) | `T`, `J` · "be right or wrong quickly" |
+| 8a | The engine → the points | 30 | 12 | 8.02–8.05 | `P`, `R` · fair shares |
+| 8b | The vans → the engine (the others walking up) | 35 | 14 | W8b (6) | `K`, `W` · believed; "as Josef" |
+| A | Field gate → the ladder, and back | 35 each way | 14 | WA-out (6); WA-back, two variants (5) | `J` · whose lookout |
+| B | Crossing → the cottage door, and back | 25 each way | 10 | WB-out (4); WB-back, two variants (4) | `J`, `K` · the keeper knows; "like an order" |
+| C | South ditch → foot of the rise, and back | 35 each way | 14 | WC-out (6); WC-back (6) | `J`, `L`, `K` · why this gun; standing up; a sister |
+| D | The points → the hut, and back | 25 each way | 10 | WD-out (4); WD-back, three variants (3–4) | `J`, `K` · the sentry on the points |
+| E | The points → the farm gateway, and back | 42 each way | 17 | WE-out (7); WE-back (6) | `J`, `P` · why these lorries; "I don't have that one" |
 
 Main line: 661 m in all (596 m pasture to halt, plus 65 m at the stand), 264 seconds of walking. Branch spurs: 324 m out and
 back for all five, 130 seconds.
@@ -233,7 +244,7 @@ level's last five minutes then belong to the train alone.
 
 | | Branch | Type | Min | Leaves / rejoins | Fight | Gives or costs | Changes later |
 |---|---|---|---|---|---|---|---|
-| A | **The orchard** | Non-combat. Choice by action | 1 | Sandbox 3, field gate | none | A railway hand lamp, or a boy left with his | How the footplate resolves (7.45–7.47) |
+| A | **The orchard** | Non-combat. Choice by action | 1 | Sandbox 3, field gate | none | A railway hand lamp, or a boy left with his | How the footplate resolves (7.40–7.42) |
 | B | **The keeper's cottage** | Non-combat. Choice by action | 1.5 | Sandbox 3, at the crossing | none | Garrison numbers; an overheard order; the wire cut or not | Whether the halt is warned; a line in the signal box |
 | C | **The flak pit** | **Combat: decent battle** | 3 | Sandbox 4, south ditch | 6 men round a gun pit, uphill from a ditch | Noise. The gun is silenced | No tracer on the train roofs. Lofty's letter beat |
 | D | **The hut** | **Combat: very brief**, then choice by action | 1 | Sandbox 5 | 2 men at ten metres, thirty seconds | A prisoner, a freed boy, or neither | Mines marked at the halt; one empty foxhole |
@@ -529,7 +540,8 @@ van sides.
        seconds; it drops back. Any man who gets across is on the roof of van 4.
      - **If `farmTaken`:** the road is empty. Two garrison men who boarded at the coast come back along the roofs from the
        flat wagon instead. A shorter fight, head-on.
-   - It ends with one garrison man left on the front of van 4, and Taff's one phrase of the garrison's language (7.30).
+   - It ends with one garrison man left on the front of van 4, who looks at Lofty standing over the gun and puts his rifle
+     down (7.28).
 
 **5. The coupling.** Pryce and Reece jump from van 4 to the rear crates of the flat wagon, under fire from its far end.
 Behind them Taff goes down between the buffers of van 4 and the flat, Lofty lying on the roof edge with a fist in his belt.
@@ -559,1121 +571,1686 @@ that is only one man, or wait three seconds and Pryce takes it from the right. W
 
 ## 9. The complete script
 
-Format: `ID  [trigger]  SPEAKER: line`. CAPTION is Reece's unspoken narration. `{flag}` plays only when set; `{!flag}` only
-when not. **(opt)** marks lines the player may never trigger. "(g.l.)" is the garrison's language. **[M]** marks a mission
-line: one that tells the player what the job is or what has changed. There are 47; they are short and they stay.
+### The story the dialogue tells
 
-Counts. The total has gone up on purpose: the men now talk on every leg, in short lines, and Reece answers back.
+Fourteen sentences, in the order the player learns them. Every line in the level serves one of them. A line that does not is
+cut.
 
-| | Lines |
-|---|---|
-| Set-piece beats, spoken (the numbered and lettered blocks) | 234 |
-| Captions | 53 |
-| Walk-and-talk runs, main line (W2a has three alternatives of five lines) | 110 |
-| Walk-and-talk runs, branch walks out and back, all variants | 68 |
-| Second-pass runs | 16 |
-| Pick-up lines | 7 |
-| Idle exchanges | 25 |
-| In-cover exchanges | 28 |
-| Reply moments | 27 moments (R03 written in three forms): 15 new prompt lines, 64 reply options, 64 answers |
-| "Reece says nothing" lines | 4 |
-| Tally variants (V lines and bark variants) | 16 |
-| **Spoken lines in all, excluding barks** | **651** |
-| Barks | 46 |
+1. Five men have been dropped to cut a branch railway at the outer points before a troop train comes up it from the coast at 07:10, and then to take Marvaux Halt and hold it.
+2. Each has one job in that: Pryce leads, Reece the ex-signalman reads the railway, Lofty covers with the machine gun, Joe speaks the garrison's language, Taff lays the charge.
+3. The orders are nine days old.
+4. The railway does not look like a line expecting a troop train: rust on the rails, a wagon chalked "Hold" nine days ago, a dead signal.
+5. Somebody who is not the garrison is working this railway this morning: gates set by a keeper, a lookout with a lamp.
+6. An engine goes down to the coast with no headboard and no tail lamp, crowing on its whistle, and the garrison's picket lets it pass without a challenge.
+7. Reece cannot leave a sign alone, because he once put a train onto an occupied line; each time he says what he sees, and it adds up to "I don't think it is a troop train."
+8. Pryce answers each time that a train is still coming and the order stands, because the last time he held a demolition for a doubt it cost him two men.
+9. Joe was born on the other side; if he is taken he is shot as a traitor; he is here because he can make the garrison believe him.
+10. Lofty carries an unopened letter that tells him he has a child; he will not open it until the job is done, because his job is to stand up behind the gun.
+11. Taff is nineteen on a twenty-one-year-old's papers; the charge is the one thing he does better than anyone, and he lays it so it cannot be lifted in a hurry.
+12. The charge is laid; Reece keeps the doubt, Pryce keeps the order, and they go on to the halt.
+13. At the halt the truth: the garrison was waiting for the train, the train carries two hundred of the railwaymen's own people, signals will not stop it and the charge cannot be lifted in time, so they board it, cut the people loose and stop the engine short; and each man's stake is paid.
+14. One thing is not explained: the load on the flat wagon, which the garrison's orders put before the people.
 
-47 of the set-piece lines are mission lines. Every walk-and-talk, idle and in-cover exchange is tagged with its pair thread.
-A walk-and-talk line averages four and a half words.
+### The threads
+
+The talk is three kinds of thread, each one conversation picked up again leg after leg. Every line carries a tag in angle
+brackets naming its thread. Read down one tag and it is a single conversation (the appendix at the end of this section does
+exactly that).
+
+| Tag | Thread | Serves sentences | What moves |
+|---|---|---|---|
+| `J` | **The job and the evidence** | 1, 3, 4, 5, 6, 12, 13 | What they were told, then each thing that does not match it. Reece notices, Pryce answers, the others take sides. It builds to "I don't think it's a troop train" at the outer points |
+| `R` | **Reece's stake** | 2, 7 | Why a signalman is here; the wrong lever; "fair shares" |
+| `P` | **Pryce's stake** | 2, 8 | The men he will not lose; the bridge he held too long; the order he carries |
+| `K` | **Joe's stake** (K for Kent) | 2, 9 | The new name; what happens if he is taken; why he came; being believed |
+| `L` | **Lofty's stake** | 2, 10 | The letter; why it stays shut; "after the job" |
+| `T` | **Taff's stake** | 2, 11 | His age; the charge he is proud of; built not to be lifted |
+| `W` | **The Plough** (the one lighter thread) | 10, 13 | Lofty's mother's pub. He invites each man as he comes to trust him. It is how "after the job" is said out loud, and Pryce's answer is saved for the train |
+| `X` | **The load on the flat** | 14 | Mentioned three times, never explained |
+
+Rules the writing follows:
+- **A fact is said once, cleanly, by the right man, then built on.** A callback moves the thing forward; nothing is restated.
+- **Names are used.** Each man is named in his first line on the ground and by the others often.
+- **Nothing is said twice.** Idle lines are one-shot queues that continue the current thread and then stop. Barks never repeat
+  except the few marked as fallbacks. Second-pass runs add; they do not recap.
+- **Any three runs in a row** tell the player what the squad is doing, what is worrying them, and something true about two
+  of the men.
+
+Format: `ID  [trigger]  <tag>  SPEAKER: line`. CAPTION is Reece's unspoken narration. `{flag}` plays only when set; `{!flag}`
+only when not. **(opt)** marks lines the player may never trigger. "(g.l.)" is the garrison's language. `→ R05` marks where a
+reply moment hangs. Runs are paced at one line about every seven metres.
 
 ### 0. The aircraft
 
 ```
-0.01 [start, red light]              CAPTION: 04:41. Still dark. Red light. Nine minutes.
-0.02 [+3s]                           LOFTY: Sunday, the Plough does a ham. Whole ham on the bar, and a knife. My mother watches how thick you cut.
-0.03 [after]                         TAFF: Don't talk about ham.
-0.04 [after]                         LOFTY: He's counted the rivets his side twice. Tell the corporal the total, Rivets.
-0.05 [after]                         TAFF: Four hundred and twelve. It helps. I don't know why it helps.
-0.06 [examine Joe] (opt)             PRYCE: Kent. Name and number.
-0.07 [after]                         JOE: Kent, Joseph. Two-one-four, seven-seven-oh.
-0.08 [after]                         PRYCE: Again when you're tired. That's when it matters.
-0.09 [examine Lofty] (opt)           REECE: The gun rides across his knees. One hand flat on it, like a dog.
-0.10 [examine door lamp] (opt)       REECE: Red. I held trains on that colour for six years. I never had to sit under it.
-0.11 [examine container] (opt)       TAFF: Eight charges in that, Corp. If it goes in the sea I'm a rifleman with a shovel.
-0.12 [stand-up cue]                  PRYCE: Stand up. Hook up.
-0.13 [hook delayed 8s] (opt)         PRYCE: I've done yours, Corporal. Don't make it a habit.
-0.14 [player checks Taff]            TAFF: Five okay. I think. Five okay.
-0.15 [Lofty checks player]           LOFTY: Four okay. You're all there, Corp. Unfortunately.
-0.16 [walking to door]          [M]  PRYCE: Once more. A troop train comes up the branch at seven-ten. We cut the line at the outer points before it does. Then we take the halt and hold it.
-0.17 [after]                         LOFTY: And the rest of the company, Sarge?
-0.18 [after]                         PRYCE: Other side of the estuary. Tonight you've got me. Rally on the west hedge: one click, two back.
-0.19 [green; Taff freezes]           TAFF: I can't see the ground.
-0.20 [reply R02, first option] (opt) REECE: It's there. It's always been there. Go and find it.
-0.21 [Taff not tapped] (opt)         PRYCE: Morgan. Out.
+0.01 [start, red light]              <J>  CAPTION: 04:41. Still dark. Red light. Nine minutes.
+0.02 [+3s]                           <J>  PRYCE: Listen once more. A troop train comes up this branch from the coast at seven-ten.
+0.03 [after]                         <J>  PRYCE: We cut the line at the outer points before it does. Then we take Marvaux Halt and hold it.
+0.04 [after]                         <J>  PRYCE: Reece reads the railway. Bell keeps their heads down. Kent talks to them. Morgan lays the charge. I get you there.
+0.05 [examine Lofty] (opt)           <W>  LOFTY: Arthur Bell. Lofty, for reasons you can see. My mother keeps a pub, the Plough. After this job, I'm buying.
+0.06 [examine Taff] (opt)            <T>  TAFF: Emrys Morgan. Taff. I'm the one with the explosives, so be nice to me.
+0.07 [examine Taff, 2nd] (opt)       <T>  TAFF: I don't like aeroplanes. I'll be all right on the ground. Under it, better still.
+0.08 [examine Joe] (opt)             <K>  PRYCE: Kent. Name and number.
+0.09 [after]                         <K>  JOE: Kent, Joseph. Two-one-four, seven-seven-oh.
+0.10 [after]                         <K>  PRYCE: Again when you're tired. If they take you, that name is all you have.
+0.11 [examine Pryce] (opt)           <P>  CAPTION: Sergeant Pryce has checked every static line in this aircraft himself. Twice.
+0.12 [examine door lamp] (opt)       <R>  REECE: Red. I was a signalman. I held trains on that colour for twelve years.
+0.13 [examine container] (opt)       <T>  TAFF: My eight charges are in that container. If it's lost, there's no job.
+0.14 [stand-up cue]                  <J>  PRYCE: Stand up. Hook up.
+0.15 [hook delayed 8s] (opt)         <P>  PRYCE: I've done yours, Corporal. I don't lose men to a strap.
+0.16 [player checks Taff]            <T>  TAFF: Five okay.
+0.17 [Lofty checks player]           <R>  LOFTY: Four okay. Seven-ten, the sergeant says. You're the railwayman, Corp. Do trains keep time in a war?   → R01
+0.18 [walking to door]               <J>  LOFTY: And the rest of the company, Sarge?
+0.19 [after]                         <J>  PRYCE: Other side of the estuary. Until the halt it's the five of us. Rally on the west hedge: one click, two back.
+0.20 [green; Taff freezes]           <T>  TAFF: I can't see the ground.   → R02
+0.21 [Taff not tapped] (opt)         <P>  PRYCE: Morgan. Out.
+
+Idle queue (each once, in order, then silence)
+0.i1                                 <T>  TAFF: Is it always this loud?
+0.i2                                 <K>  JOE: Kent, Joseph. Two-one-four, seven-seven-oh. Kent, Joseph.
+0.i3                                 <J>  LOFTY: Nine minutes. Then two hours' walk to a railway. Then a train.
 ```
 
 ### 1. The descent
 
 ```
-1.01 [canopy opens]                  CAPTION: The noise stops. That is the strange part.
-1.02 [+5s]                           CAPTION: Four canopies and mine. And the long one with Taff's container, going where it likes.
-1.03 [+5s]                           CAPTION: West: one line of rail, a few lamps, the sea. Nothing on it.
-1.04 [good landing]                  CAPTION: Grass. Water under the grass. Down.
-1.05 [hard landing] (opt)            CAPTION: Down. Everything arrives at once.
-1.06 [marsh landing] (opt)           CAPTION: Down, and then further down. The marsh keeps my boots.
+1.01 [canopy opens]                  <J>  CAPTION: The noise stops. Four canopies and mine, and the long one with Taff's charges under it.
+1.02 [+6s]                           <J>  CAPTION: West: one line of rail, a few lamps, the sea. That is the branch. Nothing on it yet.
+1.03 [good landing]                  <J>  CAPTION: Grass. Water under the grass. Down.
+1.04 [hard landing] (opt)            <J>  CAPTION: Down. Everything arrives at once.
+1.05 [marsh landing] (opt)           <J>  CAPTION: Down, and then further down. The marsh keeps my boots.
 ```
 
 ### 2. The pasture
 
 ```
-2.01 [control returns]          [M]  CAPTION: Find the others. One click. Wait for two.
-2.02 [find Lofty]                    LOFTY: Two clicks. That's me. I've been clicking at a cow for five minutes.
-2.03 [find Lofty, hard landing] (opt) LOFTY: You came down like a sack of coal, Corp. I heard it from here.
-2.04 [find Taff]                     TAFF: Corp! I'm in a hole. It's the best hole I've ever been in.
-2.05 [Lofty and Taff both found]     LOFTY: Rivets! You walked out of an aeroplane.
-2.06 [after]                         TAFF: Half a mile of rock over my head since I was fifteen, never minded. That, up there, I mind.
-2.07 [find Joe]                      JOE: Two clicks. I had begun to think mine was the only one that worked.
-2.08 [examine signpost]              JOE: "Marvaux, three. Halt, two and a half."
-2.09 [after]                         LOFTY: You read that quick.
-2.10 [after]                         JOE: It is a short sign.
-2.11 [leg 2c begins; then W2c]       TAFF: How many languages have you got, Joe?
-2.12 [after]                         JOE: Two and a half. The half is this one.
-2.13 [tap container in willow]  [M]  TAFF: That's my charges, up that willow. Cut the left riser, Corp. I'd rather catch it than hear it land.
-2.14 [container down]                TAFF: Dry. All eight. Hello, my lovelies.
-2.15 [all five at the gap]           PRYCE: Five, and the stores. Good.
-2.15a [the sun clears the hedge]     LOFTY: Look at that. Pink. Like the inside of a ham.
-2.15b [after]                   [M]  PRYCE: It shows us to them as well as them to us. From here on we're in daylight. Move like it.
-2.16 [examine Pryce's map] (opt)     REECE: A schoolmaster's hand. Every name printed.
-2.17 [after] (opt)                   PRYCE: Geography. I taught boys where places were. Then they sent the boys to them.
-2.18 [leaving]                  [M]  PRYCE: Lane to the crossing, then west along the line. Reece behind me. Morgan, watch our backs and your box.
+2.01 [control returns]               <J>  CAPTION: Find the others. One click. Wait for two.
+2.02 [find Lofty]                    <J>  LOFTY: Two clicks. Bell. I landed on the gun. The gun's fine.
+2.03 [find Taff]                     <T>  TAFF: Corp! Morgan. I'm in a ditch, and I'm staying in it till you say.
+2.04 [find Joe]                      <K>  JOE: Two clicks. Kent. I heard you land. You are four metres off.
+
+W2a-L [leg 2a, Lofty found first]
+W2a-L.1                              <R>  LOFTY: You're the railwayman.
+W2a-L.2                              <R>  REECE: Signalman. Twelve years.
+W2a-L.3                              <R>  LOFTY: So you'll know these points when we find them.
+W2a-L.4                              <R>  REECE: I'd know them in the dark.
+W2a-L.5                              <W>  LOFTY: Good. After the job I'm buying you a drink at the Plough.   → R03a
+
+W2a-T [leg 2a, Taff found first]
+W2a-T.1                              <T>  TAFF: Did you see where my container went?
+W2a-T.2                              <T>  REECE: Into the willow. It's hung up, not lost.
+W2a-T.3                              <T>  TAFF: Eight charges. Two for the points. The rest in case.
+W2a-T.4                              <T>  REECE: You've done this before?
+W2a-T.5                              <T>  TAFF: Underground. Shot-firing at the pit. Never to a railway.   → R03b
+
+W2a-J [leg 2a, Joe found first]
+W2a-J.1                              <J>  JOE: The lamps to the west. That is the halt?
+W2a-J.2                              <J>  REECE: The halt. The outer points are this side of it.
+W2a-J.3                              <K>  JOE: And a garrison at the halt.
+W2a-J.4                              <K>  REECE: So we're told.
+W2a-J.5                              <K>  JOE: Then I will have work. I speak their language.   → R03c
+
+W2b [leg 2b, to the willow]
+W2b.1                                <T>  LOFTY: Why eight charges for one set of points, Taff?
+W2b.2                                <T>  TAFF: Two do it. The rest is in case I get it wrong.
+W2b.3                                <T>  LOFTY: Do you get it wrong?
+W2b.4                                <T>  TAFF: Not yet.
+W2b.5                                <T>  JOE: How old are you, Morgan?
+W2b.6                                <T>  TAFF: Twenty-one. Why does everybody ask?
+
+2.05 [tap container in willow]       <T>  TAFF: That's my charges up the willow. Cut the left riser, Corp. No charges, no job.
+2.06 [container down]                <T>  TAFF: Dry. All eight. Now I'm worth bringing.
+
+W2c [leg 2c, the willow to the gap]
+W2c.1                                <K>  TAFF: Joe. Why'd the sergeant make you say your name, in the plane?
+W2c.2                                <K>  JOE: Because it is new. Three months old.
+W2c.3                                <K>  TAFF: What was wrong with the old one?
+W2c.4                                <K>  JOE: It was from over there. I was born over there.
+W2c.5                                <K>  TAFF: So if they catch you...
+W2c.6                                <K>  JOE: I am not a prisoner. I am a traitor. So I do not get caught.
+
+2.07 [examine signpost]              <J>  JOE: "Marvaux, three. Halt, two and a half." The halt is west of us. The outer points come first.
+2.08 [after]                         <K>  LOFTY: You read that quick, Kent.
+2.09 [after]                         <K>  JOE: It is my job to read their signs. It is why I am here.   → R25
+2.10 [all five at the gap]           <J>  PRYCE: Five, and the charges. Good.
+2.11 [the sun clears the hedge]      <J>  LOFTY: Sun's coming up. Fast.
+2.12 [after]                         <J>  PRYCE: It shows us to them as well as them to us. Two hours to the train. Lane to the crossing, then west along the line.
+2.13 [examine Pryce's map] (opt)     <P>  REECE: A schoolmaster's hand. Every name printed.
+2.14 [after] (opt)                   <P>  PRYCE: Geography. Eleven years. Three of my first section had sat in my classroom.   → R04
+
+Idle queue
+2.i1                                 <J>  PRYCE: Find them all first, Corporal. Then the charges.
+2.i2                                 <K>  JOE: The sun will be up before we are together. They will see five men, not one.
+2.i3                                 <L>  LOFTY: Two hours to the train. I can wait two hours for most things.
+
+Second pass (any leg walked again)
+S2.1                                 <J>  PRYCE: The gap's west, Corporal. The light's against us now.
+S2.2                                 <J>  REECE: Counting canopies. All five came down. Nobody else's.
 ```
 
 ### 3. The lane and the crossing
 
 ```
-3.01 [enter lane]               [M]  PRYCE: Crossing's at the end of this lane. It'll be watched. Quietly.
-3.02 [leg 3a begins; then W3a]       LOFTY: I've a letter in my smock I've not opened.
-3.03 [after]                         TAFF: Why not?
-3.04 [after]                         LOFTY: Because then I'd have opened it.
-3.05 [at field gate]                 JOE: Somebody up a tree in the orchard. Watching the line, not us.
-3.06 [crossing in sight]        [M]  PRYCE: Down. Two men and a lamp. Reece: the bank to the trough. Go when I say.
-3.07 [first shot]                    PRYCE: Bell. Put them down.
-3.08 [Cover me, first use]           LOFTY: Talking to them now. Off you go, Corp.
-3.09 [crossing clear]                PRYCE: Anyone hit?
-3.10 [after]                         TAFF: No, Sarge.
-3.11 [after]                         LOFTY: Only my feelings. He missed me by a yard. I'm six foot four.
-3.12 [examine gates]                 REECE: Gates across the road, on a line with rust on it. Somebody expects a train.
-3.13 [after]                         PRYCE: So do we.
-3.14 [examine chalk board] (opt)     REECE: The keeper's board. "Down, light, 5.50. Up, 7.10." A pilot engine first. That's how I'd work it.
-3.15 [on the track bed]         [M]  PRYCE: West, along the line. Outer points first.
+3.01 [enter lane]                    <J>  PRYCE: The crossing is at the end of this lane. It will be guarded. Quietly.
+
+W3a [leg 3a, the gap to the field gate]
+W3a.1                                <L>  TAFF: What's in your smock, Lofty? You keep touching it.
+W3a.2                                <L>  LOFTY: A letter. From Ellen. My wife.
+W3a.3                                <L>  TAFF: What's it say?
+W3a.4                                <L>  LOFTY: I've not opened it. It came in March.
+W3a.5                                <L>  TAFF: March!
+W3a.6                                <L>  LOFTY: It says I've a child. I know that without opening it.
+W3a.7                                <L>  TAFF: Then open it, man.
+W3a.8                                <L>  LOFTY: After the job. Not before.   → R05
+
+3.02 [at field gate]                 <J>  JOE: Somebody up a tree in the orchard. Watching the line. Not us.
+3.03 [after]                         <J>  PRYCE: Not garrison, then. Look or leave it, Corporal. Your call.
+
+W3b [leg 3b, the field gate to sight of the crossing]
+W3b.1                                <J>  REECE: How old is the briefing, Sergeant?
+W3b.2                                <J>  PRYCE: The photographs were nine days old.
+W3b.3                                <J>  REECE: A lot can run through a junction in nine days.
+W3b.4                                <R>  PRYCE: That's why they sent me a signalman.
+W3b.5                                <R>  REECE: To do what?
+W3b.6                                <R>  PRYCE: To tell me if the railway is lying.
+W3b.7                                <R>  REECE: I'll tell you.   → R06
+
+3.04 [crossing in sight]             <J>  PRYCE: Down. Two sentries at the gates. Reece: the bank to the trough. Go when I say.
+3.05 [first shot]                    <J>  PRYCE: Bell. Put them down.
+3.06 [Cover me, first use]           <L>  LOFTY: Standing. Firing. They can't look up. Go, Corp.
+3.07 [mid-fight]                     <J>  JOE: They are shouting for the halt to send help. Nobody is answering them.
+3.08 [crossing clear]                <P>  PRYCE: Clear. Anyone hit?
+3.09 [after]                         <P>  TAFF: No, Sarge. All five.
+3.10 [examine gates]                 <J>  REECE: The gates are across the road. That is how you set them for a train.
+3.11 [after]                         <J>  PRYCE: So a train is expected. Good.
+3.12 [after]                         <J>  REECE: Sentries don't work crossing gates. Somebody else set these.
+3.13 [examine chalk board] (opt)     <J>  REECE: The keeper's board: "Down, light, 5.50. Up, 7.10." An engine goes down first. Then the train comes up.
+3.14 [pass cottage] {!metWidow}      <J>  CAPTION: Smoke from the keeper's cottage. Whoever set the gates is in there.
+
+W3c [leg 3c, the crossing to the track bed]
+W3c.1                                <J>  LOFTY: Gates set for a train. That's what we were told, isn't it?
+W3c.2                                <J>  REECE: Set by a railwayman. Not by the garrison.
+W3c.3                                <J>  JOE: And the sentries let him.
+W3c.4                                <J>  PRYCE: Their train, their railwaymen. It fits.
+W3c.5                                <J>  REECE: It fits. I'd like it to fit better.
+
+3.15 [on the track bed]              <J>  PRYCE: West along the line. Outer points first.
+
+Idle queue
+3.i1                                 <J>  PRYCE: The crossing, Corporal. Before the sun's any higher.
+3.i2                                 <L>  TAFF: March to June. He's carried that letter three months.
+3.i3                                 <J>  JOE: Nine days old, the sergeant said. I would like newer photographs.
+
+Second pass
+S3.1                                 <J>  PRYCE: The line is the other way, Corporal.
+S3.2                                 <J>  JOE: The watcher in the orchard has not moved. He is counting us again.
 ```
 
 ### Branch A: the orchard (non-combat)
 
 ```
-A.01 [ladder in sight]               TAFF: There's somebody up that tree, Corp.
-A.02 [boy revealed]                  CAPTION: A boy, twelve perhaps, a railway lamp in his lap and a green flag rolled beside it. He looks at us the way you look at weather.
-A.03 [after]                         LOFTY: Come down, son. You'll catch your death.
-A.04 [after]                         BOY: (in the local language) No.
-A.05 [after]                         JOE: I have only the other language. I do not think he would like the other language.
-A.06 [tap lamp: lampTaken]           CAPTION: I take the lamp. He lets go one finger at a time.
-A.07 [after] {lampTaken}             LOFTY: Here, son. Ration chocolate. It's terrible. You'll like it.
-A.08 [after] {lampTaken}             PRYCE: Right thing, Corporal. I don't have to like it and neither do you.
-A.09 [walk away: lampLeft]           CAPTION: I leave him his lamp. Behind us he unrolls the flag and shows it twice. Green. On the railway that means "all right".
-A.10 [after] {lampLeft}              PRYCE: I saw it. Your call. I'd have made it too.
+WA-out [field gate to the ladder]
+WA-out.1                             <J>  JOE: He is watching the line, with a lamp in his lap.
+WA-out.2                             <J>  TAFF: A lookout. Whose?
+WA-out.3                             <J>  JOE: Not the garrison's. They would post a soldier.
+WA-out.4                             <J>  REECE: That's a railway hand lamp. Three colours.
+WA-out.5                             <J>  TAFF: The railwaymen's, then.
+WA-out.6                             <J>  REECE: Watching for what, is the question.
+
+A.01 [boy revealed]                  <J>  CAPTION: A boy of about twelve up a fruit ladder, with a railway lamp and a rolled green flag. From there he can see the line, the road and the crossing.
+A.02 [after]                         <J>  LOFTY: Come down, son. Who are you watching for?
+A.03 [after]                         <J>  BOY: (in the local language) No.
+A.04 [after]                         <K>  JOE: I have only the garrison's language. He would not thank me for it.
+A.05 [after]                         <J>  REECE: He's signalling to somebody down the line. Not to the garrison.
+A.06 [tap lamp: lampTaken]           <J>  CAPTION: I take the lamp. He lets go of it one finger at a time.
+A.07 [after] {lampTaken}             <J>  PRYCE: A lookout with no light can't tell anyone we're here. Right thing, Corporal.
+A.08 [walk away: lampLeft]           <J>  CAPTION: I leave him his lamp. Behind us he shows the green flag twice. On the railway that means "all right".
+A.09 [after] {lampLeft}              <J>  PRYCE: "All right", to whom? Your call, Corporal. I'd not have robbed a child either.
+
+WA-back {lampTaken}
+WA-back-t.1                          <J>  LOFTY: He'd have warned somebody about us.
+WA-back-t.2                          <J>  REECE: Somebody. Not the garrison.
+WA-back-t.3                          <J>  LOFTY: Then who's left?
+WA-back-t.4                          <J>  REECE: Whoever set the gates.
+WA-back-t.5                          <J>  LOFTY: Railwaymen. What do railwaymen want with a troop train?
+
+WA-back {lampLeft}
+WA-back-l.1                          <J>  LOFTY: He's told somebody we're "all right".
+WA-back-l.2                          <J>  REECE: Told them five strangers went by. Not garrison.
+WA-back-l.3                          <J>  LOFTY: And that's good?
+WA-back-l.4                          <J>  REECE: It's true. I'd sooner they had the truth.
+WA-back-l.5                          <J>  LOFTY: You don't even know who "they" are, Corp.
+
+Idle (one line)
+A.i1                                 <J>  TAFF: He's not frightened of us. Why isn't he frightened?
 ```
 
 ### Branch B: the keeper's cottage (non-combat)
 
 ```
-B.01 [examine pole]             [M]  JOE: Her telephone wire comes down here, and runs to the halt. One cut and nobody at the halt hears about us.
-B.02 [enter]                         CAPTION: One room. A clock that is right. A woman of seventy, dressed, with the gate key on the table in front of her.
-B.03 [after]                         AUBERT: You are late. We thought it would be last summer.
-B.04 [after]                         AUBERT: Sit. There is milk. You, the tall one: mind the beam.
-B.05 [after]                         LOFTY: Every house in this country was built by short men.
-B.06 [player waits 4s]               AUBERT: A dozen at the halt. Boys and grandfathers, and one officer who is neither. It is not their train tonight.
-B.07 [after]                         PRYCE: Whose, then?
-B.08 [after]                         AUBERT: What will you do at the halt, sergeant?
-B.09 [after]                         PRYCE: That's not for telling, madame.
-B.10 [after]                         AUBERT: No. Then drink your milk.
-B.11 [telephone rings] {!wireCut}    PRYCE: Kent.
-B.12 [Joe answers]                   JOE: (g.l.) Crossing. ... Two-fifty, it passed down. ... All quiet. Goodnight.
-B.13 [after]                         JOE: He asked if the engine went down. And he said: when it comes back, it stops at the platform. Twice.
-B.14 [after]                         LOFTY: You sound just like them.
-B.15 [after]                         JOE: I sound like my father. I left at fifteen, with a cardboard suitcase and another name.
-B.16 [after]                         LOFTY: Well. You're stuck with ours now.
-B.17 [after]                         LOFTY: Have the rest of my milk.
-B.18 [leaving] {wireCut}             AUBERT: You cut my telephone. But you are polite. Go.
-B.19 [outside] (opt)                 PRYCE: Three of my first section sat in my second row. She'd have had every one of them by the ear.
+WB-out [crossing to the cottage door]
+WB-out.1                             <J>  PRYCE: Whoever set those gates is in that cottage.
+WB-out.2                             <J>  REECE: The crossing keeper.
+WB-out.3                             <K>  PRYCE: Then they know when the train is due. Kent, you talk.
+WB-out.4                             <K>  JOE: In which language, Sergeant? That is the difficulty.
+
+B.01 [examine pole]                  <J>  JOE: Her telephone wire runs to the halt. One cut, and nobody at the halt hears about us.
+B.02 [cut wire] (opt)                <J>  JOE: Cut. The crossing is silent now.
+B.03 [enter]                         <J>  CAPTION: One room. A woman of seventy at the table, the gate key in front of her, her breakfast not touched.
+B.04 [after]                         <J>  AUBERT: You are late. We thought it would be last summer.
+B.05 [after]                         <J>  PRYCE: You set the gates, madame. For the seven-ten.
+B.06 [after]                         <J>  AUBERT: I set them for every train. It is the work. It is not their train this morning.
+B.07 [after]                         <J>  PRYCE: Whose, then?
+B.08 [after]                         <J>  AUBERT: What will you do at the halt, sergeant?
+B.09 [after]                         <J>  PRYCE: That's not for telling, madame.
+B.10 [after]                         <J>  AUBERT: No. Then I have nothing to tell either. There are a dozen at the halt. Their officer sleeps in the signal box.
+B.11 [telephone rings] {!wireCut}    <K>  PRYCE: Kent. Answer it. You're their sentry.
+B.12 [Joe answers]                   <K>  JOE: (g.l.) Crossing. ... Yes. It passed down at five-fifty. ... All quiet.
+B.13 [after]                         <J>  JOE: The halt. He asked if the engine went down. Then he said: when it comes back up, it stops at the platform.
+B.14 [after]                         <K>  LOFTY: He believed you.
+B.15 [after]                         <K>  JOE: That is why I am here. Now you have seen it.
+B.16 [leaving] {wireCut}             <J>  AUBERT: You cut my telephone. But you are polite. Go.
+
+WB-back {phoneAnswered}
+WB-back-p.1                          <J>  REECE: "It stops at the platform." Their own train, at their own halt.
+WB-back-p.2                          <J>  PRYCE: Trains stop at halts, Corporal.
+WB-back-p.3                          <J>  REECE: Kent. Did he say it like a timetable?
+WB-back-p.4                          <J>  JOE: Like an order. To stop something that would rather not stop.
+
+WB-back {metWidow, !phoneAnswered}
+WB-back-m.1                          <J>  REECE: "Not their train this morning."
+WB-back-m.2                          <J>  PRYCE: Stores instead of troops. It still doesn't get through.
+WB-back-m.3                          <J>  REECE: She asked what we'd do at the halt.
+WB-back-m.4                          <J>  PRYCE: And I didn't tell her. So she didn't tell me. Fair enough.
+
+Idle (one line)
+B.i1                                 <J>  LOFTY: She's had that gate key out since before we came.
 ```
 
 ### 4. The line
 
 ```
-4.01 [enter]                    [M]  PRYCE: Two kilometres of this to the outer points. Keep off the ballast. It talks.
-4.02 [examine railhead]              REECE: Rust on both rails. Nothing has run on this for a week.
-4.03 [after]                         PRYCE: Kept clear for the one that matters.
-4.04 [examine wagon]                 JOE: Chalk. Nine days old. "Hold."
-4.05 [after]                         REECE: You read, I'll worry.
-4.06 [after]                         JOE: That is the arrangement.
-4.07 [rails tick]                    REECE: Sergeant. The rail.
-4.08 [after]                         PRYCE: Ditch. Faces down.
-4.09 [engine passing]                CAPTION: An old six-coupled engine and tender, running tender-first for the coast. No headboard. Two men on the footplate who do not look round.
-4.10 [engine gone]                   CAPTION: No tail lamp. I look for one. You always look.
-4.11 [whistle at the crossing]       CAPTION: At the crossing it whistles. Long, short, short, long, long. A cock-crow.
-4.12 [after]                         LOFTY: Cheerful beggar.
-4.13 [after]                    [M]  PRYCE: That's the pilot, going down to fetch our train. So it's real, and it's on time.
-4.14 [in the ditch]                  TAFF: You're lying on my shovel.
-4.15 [after]                         LOFTY: Your shovel's lying under me. There's a difference in law.
-4.16 [machine gun opens]        [M]  PRYCE: Down! Gun on the bank. Reece: north ditch to the culvert, and come up behind him. Tell Bell when.
-4.17 [Cover me]                      LOFTY: Talking to him. Go on, Corp, I'll not let him look up.
-4.18 [gun silenced]                  PRYCE: Gun's out. Up.
-4.19 [examine gun pit] (opt)         REECE: Two mugs, still warm. They sat here and watched that engine go by.
-4.20 [leg 4d begins; then W4d]       TAFF: Lofty. Open the letter.
-4.21 [after]                         LOFTY: After.
-4.22 [after]                         TAFF: After what?
-4.23 [after]                         LOFTY: After there's an after, Rivets.
+4.01 [enter]                         <J>  PRYCE: Two kilometres of this to the outer points. Keep off the ballast.
+4.02 [examine railhead]              <J>  REECE: Rust on both rails. Even. Nothing has run on this line for a week or more.
+4.03 [after]                         <J>  PRYCE: Kept clear for the troop train.   → R07
+
+W4a [leg 4a, the track bed to the stalled wagon]
+W4a.1                                <J>  LOFTY: A week of rust. What's that tell you, Corp?
+W4a.2                                <J>  REECE: That no train's been through. Troop or any other.
+W4a.3                                <J>  LOFTY: So they kept it empty for ours.
+W4a.4                                <J>  JOE: Or they closed it. Rust does not say which.
+W4a.5                                <K>  LOFTY: You're taking his side, Kent.
+W4a.6                                <K>  JOE: I am on the side of the rust.
+W4a.7                                <K>  LOFTY: Why are you here at all? If they'd shoot you?
+W4a.8                                <K>  JOE: Because I can stand at their door and sound like their sergeant.   → R08
+
+4.04 [examine wagon]                 <J>  JOE: Chalk on the wagon. A date, nine days ago. And one word: "Hold."
+4.05 [after]                         <J>  REECE: Nine days. The same age as your photographs, Sergeant.
+4.06 [after]                         <J>  PRYCE: Coincidence is allowed, Corporal.
+
+W4b [leg 4b, the wagon to where the rails tick]
+W4b.1                                <J>  REECE: Somebody stopped that wagon nine days ago and never came back.
+W4b.2                                <J>  PRYCE: Or parked it clear of a troop movement.
+W4b.3                                <J>  REECE: Then where's the movement? Nine days of nothing.
+W4b.4                                <J>  PRYCE: Today. Seven-ten.
+W4b.5                                <J>  JOE: The word was "Hold". Not "Clear".
+W4b.6                                <J>  PRYCE: You're a signaller, Kent. Not a signalman.
+W4b.7                                <R>  JOE: I only read it. The corporal worries about it.
+W4b.8                                <R>  REECE: That's the arrangement.   → R09
+
+4.07 [rails tick]                    <J>  REECE: Sergeant. The rail is ticking. Something's coming. From behind us.
+4.08 [after]                         <J>  PRYCE: Ditch. Faces down.
+4.09 [engine passing]                <J>  CAPTION: An old goods engine and its tender, running backwards toward the coast. No headboard. No tail lamp.
+4.10 [whistle at the crossing]       <J>  CAPTION: At the crossing it whistles: long, short, short, long, long. A cock-crow.
+4.11 [after]                         <J>  PRYCE: That's the engine going down to fetch our train. So the train is real, and it's on time.
+4.12 [after]                         <J>  REECE: A military engine carries a headboard and a tail lamp. That one carried neither.   → R10
+
+W4c [leg 4c, the ditch to the picket's gun]
+W4c.1                                <J>  TAFF: Why'd it whistle like that? Like a cockerel.
+W4c.2                                <J>  REECE: Drivers do it passing home. For their wives.
+W4c.3                                <J>  LOFTY: An army driver's wife doesn't live at Marvaux crossing.
+W4c.4                                <J>  REECE: No. She doesn't.
+W4c.5                                <J>  PRYCE: Enough. It's fetching a train. We cut the line.
+W4c.6                                <L>  LOFTY: Sooner it's cut, sooner I open my letter.
+W4c.7                                <L>  TAFF: Why wait, though?
+W4c.8                                <L>  LOFTY: My job is to stand up behind this gun. Read that letter, and I'd keep my head in.
+
+4.13 [machine gun opens]             <J>  PRYCE: Down! A picket, gun on the bank. Reece: north ditch to the culvert, and come up behind it. Tell Bell when.   → R12
+4.14 [Cover me]                      <L>  LOFTY: Standing up. Go, Corp.
+4.15 [player in the culvert]         <J>  CAPTION: The gun fires up the line at us. A minute ago an engine passed under its muzzle and it never fired.
+4.16 [gun silenced]                  <J>  PRYCE: Gun's out. Up.
+4.17 [examine gun pit]               <J>  REECE: Two mugs, still warm. They sat here and watched that engine go by. No challenge.
+4.18 [after]                         <J>  TAFF: So it's their engine.
+4.19 [after]                         <J>  REECE: Or they were ordered to let it pass. That is not the same thing.
+
+W4d [leg 4d, the gun pit to the outer points]
+W4d.1                                <P>  TAFF: Sarge. Have you done one of these before? A demolition.
+W4d.2                                <P>  PRYCE: One. A bridge.
+W4d.3                                <P>  TAFF: Did it go?
+W4d.4                                <P>  PRYCE: It went. Late.
+W4d.5                                <P>  TAFF: Late how?
+W4d.6                                <T>  PRYCE: I'll tell you at the points. How old are you, Morgan?
+W4d.7                                <T>  TAFF: Twenty-one, Sarge.
+W4d.8                                <T>  PRYCE: On paper. Lay it like a man of twenty-one.
+
+Idle queue
+4.i1                                 <J>  PRYCE: The points won't come to us, Corporal.
+4.i2                                 <J>  JOE: Nine days. The photographs, and the chalk. I keep coming back to nine days.
+4.i3                                 <T>  TAFF: I've never blown a railway. I keep seeing the wheel go over it.
+4.i4                                 <J>  LOFTY: If it's not a troop train, Corp, what is it? You must have a guess.
+
+Second pass
+S4.1                                 <J>  PRYCE: The points are west, Corporal.
+S4.2                                 <J>  REECE: Looking at the rust again. It's the same on every length. A whole line, shut.
+
+In a lull at the picket (once)
+4.L1                                 <J>  REECE: It let the engine by, and it fires at us.
+4.L2                                 <J>  PRYCE: Then it knew the engine was coming. Work on that after.
 ```
 
 ### Branch C: the flak pit (COMBAT, decent battle)
 
 ```
-C.01 [at the south ditch]       [M]  PRYCE: That gun's taking aircraft out of the sky. Ten minutes. We stop it.
-C.02 [enter]                    [M]  PRYCE: It can't point down at us. The men round it can. Move while it's firing. They're deaf and looking up.
-C.03 [first burst]                   CAPTION: When it fires, the pit vanishes in its own smoke. We run in the noise and lie still in the quiet.
-C.04 [Joe shouts at the pit]         TAFF: What did you tell them, Joe? Teach me that one.
-C.05 [after]                         JOE: Later. Badly, probably.
-C.06 [pit clear]                     TAFF: One of their own shells in backwards. Stand off.
-C.07 [breech fires]                  CAPTION: The gun stops. The morning is suddenly very quiet, and very large.
-C.08 [examine tent pole]             JOE: "Seven hours: cease fire at aircraft. Depress. Lay on the railway at the outer points."
-C.09 [after]                         PRYCE: For whatever follows the train. Not now.
-C.10 [Lofty sits on the sandbags]    LOFTY: It's from Ellen. It came in March. March is nine months and a bit.
-C.11 [after]                         TAFF: You're a dad, you daft lump.
-C.12 [after]                         LOFTY: Not till I open it. Let me be a publican's son another hour.
-C.13 [leaving]                       JOE: The phrase, Morgan. Listen. (g.l.)
-C.14 [after]                         TAFF: (g.l., badly)
-C.15 [after]                         JOE: Good. You have just told me to put my feet up.
+WC-out [south ditch to the foot of the rise]
+WC-out.1                             <J>  PRYCE: That gun is shooting our aircraft down. We stop it.
+WC-out.2                             <J>  LOFTY: Six of them, I count.
+WC-out.3                             <J>  PRYCE: The gun can't aim low. Its crew can.
+WC-out.4                             <L>  TAFF: Lofty. Keep your head down in this one.
+WC-out.5                             <L>  LOFTY: My job's the opposite, Taff. I told you.
+WC-out.6                             <L>  TAFF: Then I'm staying beside you.
+
+C.01 [enter]                         <J>  PRYCE: Move while it's firing. They're deaf then, and looking up.
+C.02 [first burst]                   <J>  CAPTION: When it fires, the pit vanishes in its own smoke. We run in the noise and lie still in the quiet.
+C.03 [crew taking cover]             <K>  JOE: (g.l., shouted) Out of the pit! You are surrounded!
+C.04 [after]                         <K>  JOE: One is coming out. He believed me.
+C.05 [pit clear]                     <T>  TAFF: One of their own shells in the breech, backwards. Stand clear.
+C.06 [breech fires]                  <J>  CAPTION: The gun stops. The morning is suddenly very quiet.
+C.07 [examine tent pole]             <J>  JOE: Their orders for today. "Seven hours: cease fire at aircraft. Lay the gun on the railway at the outer points."
+C.08 [after]                         <J>  REECE: A flak gun aimed at the line, exactly where we're cutting it. From seven. Ten minutes before the train.
+C.09 [after]                         <J>  PRYCE: To shoot up whatever follows the train. Not any more.
+C.10 [Lofty sits on the sandbags]    <L>  LOFTY: I stood up the whole of that. That's why the letter stays shut.
+
+WC-back
+WC-back.1                            <L>  TAFF: You could have been killed, standing like that.
+WC-back.2                            <L>  LOFTY: That's the job.
+WC-back.3                            <K>  JOE: And if you had read it? The letter.
+WC-back.4                            <L>  LOFTY: I'd have thought about a child I've never seen.
+WC-back.5                            <K>  JOE: I think about a sister. I do not know if she is alive.
+WC-back.6                            <W>  LOFTY: Then we both find out after, Joe. Bring her to the Plough.
+
+Idle (one line)
+C.i1                                 <J>  PRYCE: Every burst is another aircraft, Corporal.
+
+In a lull (each once)
+C.L1                                 <L>  LOFTY: Still beside me, Taff?
+C.L2                                 <L>  TAFF: Said I would be.
+C.L3                                 <J>  JOE: They are arguing about seven o'clock.
+C.L4                                 <J>  REECE: What about it?
+C.L5                                 <J>  JOE: Whether they will be finished with us by then. They have somewhere to point that gun.
 ```
 
 ### 5. The outer points
 
 ```
-5.01 [examine outer home signal]     REECE: Outer home at danger, the arm rusted to the post and the wire slack. For a troop train they'd have that working.
-5.02 [after]                         PRYCE: Noted.
-5.03 [at the points]            [M]  PRYCE: This is it. The outer points. Morgan: she'll be climbing, down to a walk and a half. Lay it here.
-5.04 [tap charges]                   TAFF: Hand me them as I ask, Corp. Two charges, snug to the rail.
-5.05 [tap pressure switch]           TAFF: The switch, under the rail foot. First wheel over it.
-5.06 [tap pull igniter]              TAFF: Pull igniter, wired to the sleeper. So lifting it does it.
-5.07 [tap ballast]                   TAFF: Ballast back, by hand, so it looks like yesterday.
-5.08 [after]                         REECE: Could you lift it?
-5.09 [after]                         TAFF: Me, ten minutes, steady hands. Nobody else. You build it not to be undone.
-7.10 [after]                         PRYCE: It's a good job, Morgan.
-5.11 [after]                         LOFTY: He'll be unbearable now.
-5.12 [resting under the tower]       REECE: I passed a goods onto an occupied section once. Wrong lever. The driver saw the tail lamp and stopped a wagon short. Nobody ever said a word.
-5.13 [after]                         LOFTY: Best kind of telling-off.
-5.14 [after]                         REECE: Worst. I've looked for the tail lamp on every train since. That engine had none.
-5.15 [after]                         PRYCE: Last time I had a doubt, I held the firing an hour. It cost me two of the second row. Tonight it goes in on time, Corporal, and I carry it.
-5.16 [after reply R14 and its answer]  REECE: Fair shares, then. You carry the order. I'll carry the doubt.
-5.17 [the plan]                 [M]  PRYCE: Now the halt. Fourteen hundred metres down the bank. We take it and sit on it, so nobody clears the wreck.
-5.18 [plan] {metWidow}          [M]  PRYCE: A dozen, and their officer's in the signal box. Take the box and the rest will stop.
-5.19 [plan] {!metWidow}         [M]  PRYCE: More than us. Whoever gives the orders will be somewhere high. That's where we go.
-5.20 [plan] {boyHeld}           [M]  PRYCE: North verge is mined. We go in by the coal stage.
-5.21 [plan] {!boyHeld}          [M]  PRYCE: North by the coal stage or south through the shed. Reece picks.
-5.22 [whistle, very far, west]       CAPTION: From the coast, a long way off, a whistle. 06:20.
+5.01 [enter]                         <J>  PRYCE: There. The outer points. Fourteen hundred metres short of the halt.
+
+W5a [leg 5a, the sandbox entry to the points]
+W5a.1                                <K>  PRYCE: Kent. Name and number. Last time before the halt.
+W5a.2                                <K>  JOE: Kent, Joseph. The number has not changed, Sergeant.
+W5a.3                                <K>  PRYCE: Good. At the halt you'll be talking to them.
+W5a.4                                <K>  JOE: What do I tell them?
+W5a.5                                <K>  PRYCE: That they're cut off. That a battalion is behind us.
+W5a.6                                <K>  JOE: Five men.
+W5a.7                                <K>  PRYCE: They won't count, if you sound right.
+W5a.8                                <K>  JOE: I will sound right. It is the one thing they gave me.
+W5a.9                                <K>  PRYCE: That's why I drill the name. I want you back.   → R26
+
+5.02 [examine outer home signal]     <J>  REECE: The outer home signal. Arm at danger, rusted there, wire slack. Nobody has cleared this for a train in days.
+5.03 [after]                         <J>  PRYCE: Noted.
+5.04 [at the points]                 <T>  PRYCE: Morgan. Here. The train will be climbing, slow. Lay it.
+5.05 [tap charges]                   <T>  TAFF: Hand me them as I ask, Corp. Two charges, against the rail.
+5.06 [tap pressure switch]           <T>  TAFF: The switch, under the rail. The first wheel over it sets it off.
+5.07 [tap second igniter]            <T>  TAFF: And a second igniter on the sleeper. If anyone lifts the switch, that fires it.
+5.08 [tap ballast]                   <T>  TAFF: Ballast back. Now nobody can tell.
+5.09 [after]                         <T>  REECE: Could you take it out again?
+5.10 [after]                         <T>  TAFF: Me. Ten minutes, steady hands. Nobody else. That's how you build one properly.
+5.11 [after]                         <T>  PRYCE: It's a good job, Morgan.   → R13
+5.12 [under the water tower]         <J>  REECE: Sergeant. Rust. A wagon held nine days. An engine with no lamps. A dead signal. I don't think it's a troop train.
+5.13 [after]                         <J>  PRYCE: Then what is it?
+5.14 [after]                         <J>  REECE: I don't know.
+5.15 [after]                         <R>  REECE: I put a goods train onto an occupied line once. Wrong lever. The driver saw the tail lamp and stopped in time. I've not ignored a sign since.
+5.16 [after]                         <P>  PRYCE: The bridge, Morgan. I had a doubt, and I held the firing an hour to be sure. I was wrong to. It cost me two men.
+5.17 [after]                         <P>  PRYCE: So today the charge stays, on time. That's my order, and I carry it.   → R14
+5.18 [after reply R14]               <R>  REECE: Fair shares, then. You carry the order. I'll carry the doubt.
+5.19 [the plan]                      <J>  PRYCE: Now the halt. We take it and hold it, so nobody clears the wreck.
+5.20 [plan] {metWidow}               <J>  PRYCE: A dozen, the keeper said, and their officer in the signal box. Take the box and the rest will stop.
+5.21 [plan] {!metWidow}              <J>  PRYCE: More than us. Whoever gives the orders will be somewhere high. That's where we go.
+5.22 [plan] {boyHeld}                <J>  PRYCE: The sentry says the north side is mined. We go in by the coal stage.
+5.23 [plan] {!boyHeld}               <J>  PRYCE: North by the coal stage, or south through the goods shed. Reece picks.
+5.24 [whistle, very far, west]       <J>  CAPTION: From the coast, a long way off, a whistle. 06:20. Fifty minutes.
+
+W5b [leg 5b, the water tower to the bank]
+W5b.1                                <W>  LOFTY: When it's done, you're all coming to the Plough.
+W5b.2                                <W>  TAFF: All of us?
+W5b.3                                <W>  LOFTY: Every man who walks out of that halt.
+W5b.4                                <K>  JOE: Am I invited? As Kent?
+W5b.5                                <K>  LOFTY: As whoever you like. You're invited.
+W5b.6                                <L>  TAFF: And then you open the letter.
+W5b.7                                <L>  LOFTY: Then I open the letter.
+W5b.8                                <W>  LOFTY: Sarge? You're coming.
+W5b.9                                <W>  PRYCE: Get us through the halt first, Bell.   → R15
+
+Idle queue
+5.i1                                 <J>  PRYCE: The halt, Corporal. Fifty minutes.
+5.i2                                 <T>  TAFF: It's under there now. I can't stop thinking it's under there.
+5.i3                                 <J>  CAPTION: The signal arm has not moved in days. I keep looking at it anyway.
+5.i4                                 <L>  LOFTY: Sooner the halt's ours, sooner I read my letter.
+
+Second pass
+S5.1                                 <T>  TAFF: Mind the ballast by the points, Corp. I can't tell which is mine now, either.
 ```
 
 ### Branch D: the hut (COMBAT, very brief; then a choice)
 
 ```
-D.01 [two men round the wagon]       PRYCE: Two, on the fence. They've seen us. Now!
-D.02 [contact over]                  TAFF: I never got my rifle up.
-D.03 [after]                         LOFTY: You never do. That's why they gave you a shovel.
-D.04 [enter hut]                     CAPTION: A stove, a bench. A boy off the night watch, asleep in a greatcoat with his boots off. He slept through that. I lower my rifle.
-D.05 [examine wall timetable]        REECE: Five-ten, "Military", struck out nine days ago. Under it, in pencil: "7.10, special. M."
-D.06 [after]                         PRYCE: Then it runs. Under whatever name.
-D.07 [Joe wakes him]                 JOE: He says he was not asleep.
-D.08 [after]                         LOFTY: Course he wasn't.
-D.09 [after]                         PRYCE: Go gently with him, Kent. He'll hear home in you.
-D.10 [tap rope: boyHeld]             JOE: He says the north verge at the halt is mined. And they are to stop the seven-ten, and not fire on the wagons. He does not know why.
-D.11 [after] {boyHeld}               PRYCE: They've been told the line's cut. They want their men off alive.
-D.12 [after] {boyHeld}               TAFF: I've left the stove door open for him. He'll not freeze.
-D.13 [tap door: boyFreed]            CAPTION: Joe gives him his boots and points east. He does not put them on until he is past the wagons.
-D.14 [tap rifle: boyLeft]            CAPTION: I take the bolt out of his rifle and put it in my pocket. He watches me do it.
-D.15 [outside]                       JOE: He is from forty kilometres from my street. Five years ago I was his height, going the other way.
-D.16 [after]                         LOFTY: Glad you came our way, Kent.
+WD-out [the points to the hut]
+WD-out.1                             <J>  TAFF: Smoke from that hut. Somebody's in it.
+WD-out.2                             <J>  PRYCE: A sentry on the points. He'll know when the train's due.
+WD-out.3                             <T>  REECE: And we've just mined them under his nose.
+WD-out.4                             <J>  PRYCE: Quietly, then.
+
+D.01 [two men round the wagon]       <J>  PRYCE: Two, round the wagon. His relief. Now!
+D.02 [contact over]                  <J>  PRYCE: They were coming on to guard these points. For seven-ten.
+D.03 [enter hut]                     <J>  CAPTION: A boy off the night watch, asleep with his boots off. He slept through that. I lower my rifle.
+D.04 [examine wall timetable]        <J>  REECE: The working timetable. Seven-ten, "Military", crossed out nine days ago. Under it, in pencil: "7.10, special. M."
+D.05 [after]                         <J>  REECE: The troop train was cancelled. Somebody is running another train in its place.
+D.06 [after]                         <J>  PRYCE: Then a train still runs at seven-ten. That is all the order needs.
+D.07 [Joe wakes him]                 <K>  JOE: He is from a town forty kilometres from where I was born. He says he was not asleep.
+D.08 [tap rope: boyHeld]             <J>  JOE: He says the north side of the halt is mined. And his order: stop the seven-ten at the platform, and do not fire on the wagons.
+D.09 [after] {boyHeld}               <J>  REECE: Stop their own train. And don't shoot at it.
+D.10 [after] {boyHeld}               <J>  PRYCE: They've been warned the line is cut. They want their men off alive.
+D.11 [tap door: boyFreed]            <K>  CAPTION: Joe gives him his boots and points east. He does not put them on until he is past the wagons.
+D.12 [tap rifle: boyLeft]            <J>  CAPTION: I take the bolt from his rifle. He watches me do it.
+
+WD-back {boyHeld}
+WD-back-h.1                          <J>  REECE: "Do not fire on the wagons."
+WD-back-h.2                          <J>  PRYCE: You'd not fire on your own men.
+WD-back-h.3                          <J>  REECE: You'd not need telling.
+WD-back-h.4                          <J>  JOE: He did not know why. Simple reasons, a soldier is told.
+
+WD-back {boyFreed}
+WD-back-f.1                          <K>  JOE: Five years ago I was his height, walking the other way.
+WD-back-f.2                          <K>  PRYCE: Then you know he'll keep walking.
+WD-back-f.3                          <K>  JOE: I did.
+WD-back-f.4                          <K>  PRYCE: Good. That's one who is out of it.
+
+WD-back {boyLeft}
+WD-back-b.1                          <J>  LOFTY: You took his bolt and left him, Corp.
+WD-back-b.2                          <J>  REECE: He's a boy with a stick now.
+WD-back-b.3                          <J>  LOFTY: And the troop train's been swapped for something. I don't like that.
+
+Idle (one line)
+D.i1                                 <K>  JOE: He will wake soon. Decide before he does.
 ```
 
 ### Branch E: the farm (COMBAT, decent battle)
 
 ```
-E.01 [enter]                         CAPTION: A walled yard by the road. Two lorries, engines warm, pointed at the halt. Seven men.
-E.02 [after]                    [M]  PRYCE: That's who comes when we start shooting at the halt. I'd sooner meet them here, on our terms.
-E.03 [first shot]               [M]  PRYCE: Two in the loft over the barn. Bell, hold the gate. Reece: the well, then get under them.
-E.04 [loft silenced]                 PRYCE: Loft's quiet. The lorries.
-E.05 [Taff caught in the open]       JOE: Down, Morgan!
-E.06 [after]                         TAFF: I was down!
-E.07 [after]                         JOE: Further down.
-E.08 [yard clear]                    LOFTY: Two lorries, Sarge. We could drive to the halt.
-E.09 [after]                         PRYCE: Can you drive, Bell?
-E.10 [after]                         LOFTY: No, Sarge.
-E.11 [after]                         PRYCE: Then we'll walk. Morgan: distributor caps. Both.
-E.12 [examine lorry bed]             REECE: Planks and rope ladders, cut to the height of a wagon floor. They meant to get onto something.
+WE-out [the points to the farm gateway]
+WE-out.1                             <J>  REECE: Two lorries, engines running, pointed at the halt.
+WE-out.2                             <J>  PRYCE: A reaction section. When we hit the halt, they come.
+WE-out.3                             <J>  REECE: Seven men.
+WE-out.4                             <P>  PRYCE: Five of us, a wall, and surprise.
+WE-out.5                             <P>  REECE: You're sure?
+WE-out.6                             <P>  PRYCE: No. But I'd sooner fight them here than have them behind us.
+WE-out.7                             <R>  REECE: Fair shares.
+
+E.01 [enter]                         <J>  CAPTION: A walled farmyard. Two lorries. Seven men, two of them in the barn loft.
+E.02 [first shot]                    <J>  PRYCE: Loft first. Bell, hold the gate. Reece: the well, then get under them.
+E.03 [mid-fight]                     <J>  JOE: They are shouting for the lorry keys. They want to drive to the railway. Not to the halt.
+E.04 [loft silenced]                 <J>  PRYCE: Loft's quiet. The lorries.
+E.05 [yard clear]                    <T>  PRYCE: Morgan: distributor caps. Both lorries.
+E.06 [examine lorry bed]             <J>  REECE: Planks and rope ladders, cut to the height of a wagon floor.
+E.07 [after]                         <J>  REECE: They weren't going to the halt. They were going to board a moving train.
+E.08 [after]                         <J>  PRYCE: Board their own troop train? ... Not today, whatever it was for.
+
+WE-back
+WE-back.1                            <J>  REECE: You don't board your own train from a lorry.
+WE-back.2                            <J>  PRYCE: You do if you think it won't stop for you.
+WE-back.3                            <J>  REECE: Why wouldn't their own train stop for them?
+WE-back.4                            <P>  PRYCE: I don't have that one, Corporal.
+WE-back.5                            <P>  LOFTY: That's the first time he's said so.
+WE-back.6                            <P>  PRYCE: The charge is laid. We go on.
+
+Idle (one line)
+E.i1                                 <J>  PRYCE: They'll move before long. We go in, or we leave it.
+
+In a lull (each once)
+E.L1                                 <J>  JOE: They want the lorries more than the yard.
+E.L2                                 <J>  PRYCE: Then they've somewhere to be. So have we.
+E.L3                                 <P>  TAFF: Sarge. Was the bridge like this?
+E.L4                                 <P>  PRYCE: The bridge was quiet. That was the trouble with it.
 ```
 
 ### 6. The foxhole battle
 
 ```
-6.01 [enter]                         CAPTION: Marvaux Halt. A platform, a goods shed, a signal box. Every hole and the gun are faced west, to the sea. Their backs are to us.
-6.02 [after]                         LOFTY: They're not waiting for us, are they.
-6.03 [after]                    [M]  PRYCE: They're waiting for the landing. The box is the objective. Hole to hole, and nobody on the track.
-6.04 [examine sleepers] (opt)        REECE: Sleepers chained across the rails. A stop block, on a railway, against landing craft. I don't ask.
-6.05 [first Dig in]                  TAFF: Six seconds and a bit of quiet, Corp.
-6.06 [foxhole dug]                   TAFF: Pit work. Get in. Wipe your feet.
-6.07 [step on north verge] {!boyHeld} TAFF: Stop! Don't move your feet, Corp. I'm coming to you. Think about ham.
-6.08 [lane cleared] {!boyHeld}       TAFF: Walk where I walked.
-6.09 [gun turned east]          [M]  PRYCE: Off the track! He's got the gun round! Coal stage or the shed!
-6.10 [two minutes] {!farmTaken} [M]  PRYCE: Lorry, east road! Bell, your right!
-6.11 [whistle, nearer]               CAPTION: A whistle from the west. Nearer. Nobody has time for it.
-6.12 [behind the gun's arc]     [M]  PRYCE: Now, Reece! Across, behind him!
-6.13 [gun silenced]             [M]  PRYCE: Gun's down! The box! Up the steps!
-6.14 [empty foxhole] {boyFreed}      CAPTION: One hole on the platform is empty. A blanket folded on the lip. I know whose.
-6.15 [top of steps]                  CAPTION: A lever frame, a stove, a man in a good coat. He puts his pistol on the train register, squarely, like a pen.
-6.16 [after]                         PRYCE: Hold your fire. That's the halt. Count off.
-6.17 [after]                         LOFTY: Bell.
-6.18 [after]                         JOE: Kent.
-6.19 [after]                         TAFF: Rivets. Morgan! Morgan.
+W6a [leg 6a, down the bank to the first cover, whispered]
+W6a.1                                <T>  TAFF: Corp. If I dig you a hole in there, get in it.
+W6a.2                                <T>  REECE: I will.
+W6a.3                                <T>  TAFF: I laid that charge for a troop train.
+W6a.4                                <T>  REECE: I know.
+W6a.5                                <J>  TAFF: You think it isn't one.
+W6a.6                                <J>  REECE: I think I don't know.
+W6a.7                                <J>  TAFF: Then let's take this halt and be right or wrong quickly.   → R16
+
+6.01 [enter]                         <J>  CAPTION: Marvaux Halt. A platform, a goods shed, a signal box. Every foxhole and the gun face west, toward the sea. Their backs are to us.
+6.02 [after]                         <J>  LOFTY: They're not waiting for us.
+6.03 [after]                         <J>  PRYCE: They're waiting for the landing. The signal box is the objective. Hole to hole. Nobody on the track.
+6.04 [examine sleepers] (opt)        <J>  REECE: Sleepers chained across the rails at the platform end. A stop block. For a train. Not for a landing.
+6.05 [first Dig in]                  <T>  TAFF: Six seconds and a bit of quiet, Corp.
+6.06 [foxhole dug]                   <T>  TAFF: There. Get in it. You promised.
+6.07 [step on north verge] {!boyHeld} <T> TAFF: Stop! Mines. Don't move your feet, Corp. I'm coming to you.
+6.08 [lane cleared] {!boyHeld}       <T>  TAFF: Walk where I walked.
+6.09 [gun turned east]               <J>  PRYCE: Off the track! They've turned the gun! Coal stage or the shed!
+6.10 [two minutes] {!farmTaken}      <J>  PRYCE: Lorry, east road! The section from the farm! Bell, your right!
+6.11 [whistle, nearer]               <J>  CAPTION: A whistle from the west. Nearer. Nobody has time for it.
+6.12 [behind the gun's arc]          <J>  PRYCE: Now, Reece! Across, behind the gun!
+6.13 [gun silenced]                  <J>  PRYCE: Gun's down! The box! Up the steps!
+6.14 [empty foxhole] {boyFreed}      <K>  CAPTION: One hole on the platform is empty, a blanket folded on its lip. The boy from the hut. He kept walking.
+6.15 [top of steps]                  <J>  CAPTION: A lever frame, a stove, an officer in a good coat. He puts his pistol on the train register, squarely, like a pen.
+6.16 [after]                         <P>  PRYCE: Hold your fire. That's the halt. Count off.
+6.17 [after]                         <P>  LOFTY: Bell.
+6.18 [after]                         <P>  JOE: Kent.
+6.19 [after]                         <P>  TAFF: Morgan. All five, Sarge.
+
+Idle queue (before the first shot)
+6.i1                                 <J>  PRYCE: They've not seen us. Choose a way in, Corporal.
+6.i2                                 <J>  LOFTY: All dug in facing the sea. Waiting for something to come up that line.
+
+In a lull (each once)
+6.L1                                 <T>  TAFF: Corp, are you in my hole?
+6.L2                                 <T>  REECE: I'm in it.
+6.L3                                 <J>  LOFTY: Their gun was laid down the line to the sea. Not at the beach. At the rails.
+6.L4                                 <J>  PRYCE: At whatever comes up them. I can see that, Bell.
+6.L5                                 <K>  JOE: The officer is shouting that we are only five.
+6.L6                                 <K>  PRYCE: He's right.   → R17
 ```
 
 ### 6b. The signal box
 
 ```
-6.20 [block bell]                    CAPTION: The block bell. Two beats.
-6.21 [after]                    [M]  REECE: Train entering section. Six minutes, on this bank.
-6.22 [after]                         PRYCE: On time. Then we're nearly done.
-6.23 [examine message pad]           REECE: Joe. His pad. All of it.
-6.24 [after]                    [M]  JOE: "Engine passed down five-fifty, allowed. Return working seven-ten: three vans. Labour gang and civilians of Marvaux, about two hundred."
-6.25 [after]                    [M]  JOE: "Stop at platform. No fire on the wagons. Secure the consignment on the flat wagon before all else."
-6.26 [after]                         CAPTION: Nobody speaks. The stove ticks.
-6.27 [after]                    [M]  REECE: It isn't a troop train. The railwaymen took it. They're bringing their people out, and we've mined the line in front of them.
-6.28 [after] {phoneAnswered}         JOE: "It stops at the platform." He said it twice. I heard how he said it.
-6.29 [after]                         PRYCE: I laid it. Reece: signals. Stop him here.
-6.30 [after]                    [M]  REECE: He'll run every signal at Marvaux. A red here means the garrison. So do five armed men on a platform.
-6.31 [after]                    [M]  TAFF: Ten minutes to lift it and fourteen hundred metres to run. I can't, Sarge. I built it too well.
-6.32 [after]                         PRYCE: You built it right. That's mine, not yours.
-6.33 [after]                    [M]  REECE: She'll come through here at a walk and a half. We can get on her, and stop her from the footplate.
-6.34 [after]                         LOFTY: All of us?
-6.35 [after]                    [M]  PRYCE: All of us. Timber off the rails. Then the brake van, at the back, as she passes.
-6.36 [train in sight]                CAPTION: Round the curve from the coast: smoke over the trees, and the beat of it. The same engine, chimney-first. A flat wagon. Vans. A hand at a vent.
+6.20 [block bell]                    <J>  CAPTION: The block bell. Two beats.
+6.21 [after]                         <R>  REECE: That is "train entering section". It's on the branch. Six minutes.
+6.22 [after]                         <P>  PRYCE: On time. Then the charge does its work.
+6.23 [examine message pad]           <K>  REECE: Joe. The officer's message pad. Read all of it.
+6.24 [after]                         <J>  JOE: "Engine passed down five-fifty, allowed. Return seven-ten: three vans. Labour gang and civilians of Marvaux. About two hundred."
+6.25 [after]                         <X>  JOE: "Stop at platform. No fire on the wagons. Secure the consignment on the flat wagon before all else."
+6.26 [after]                         <J>  CAPTION: Nobody speaks.
+6.27 [after]                         <J>  REECE: It isn't a troop train. The railwaymen took the seven-ten. It's full of their own people, and we have mined the line in front of it.
+6.28 [after] {phoneAnswered}         <J>  JOE: "It stops at the platform." The garrison meant to take it here.
+6.29 [after] {boyHeld}               <J>  REECE: "Do not fire on the wagons." Because of who is in them.
+6.30 [after] {farmTaken}             <J>  REECE: The planks. If it ran the halt, they'd board it from the lorries.
+6.31 [after] {flakSilent}            <J>  REECE: And the flak gun, laid on the points. If it ran everything.   → R18
+6.32 [after]                         <P>  PRYCE: I laid it. I held to an order nine days dead. Reece: signals. Stop it here.
+6.33 [after]                         <R>  REECE: The driver won't obey a signal at Marvaux. A red here means the garrison. He'll run it.
+6.34 [after]                         <T>  TAFF: I can't lift it in time. Ten minutes, and fourteen hundred metres to run first. I built it too well.
+6.35 [after]                         <P>  PRYCE: You built it right, Morgan. The order was mine.   → R19
+6.36 [after]                         <R>  REECE: It's climbing. It'll pass here at a walk and a half. We can get on it, and stop it from the engine.
+6.37 [after]                         <J>  LOFTY: All of us?
+6.38 [after]                         <J>  PRYCE: All of us. Timber off the rails. Then the brake van, at the back, as it passes.
+6.39 [train in sight]                <J>  CAPTION: Round the curve from the coast: smoke over the trees. The same engine, chimney-first now. A flat wagon. Three vans. A hand at a vent.
 ```
 
 ### 7. The train
 
 ```
-7.01 [handrail level]           [M]  CAPTION: The veranda rail comes level. Wet iron. Now.
-7.02 [handrail missed] (opt)         PRYCE: Got you. Twice tonight I've done your hooking up, Corporal.
-7.03 [Lofty running, last]           LOFTY: Somebody take the gun! Take the gun, I'll follow the gun!
-7.04 [gun taken, Lofty aboard]       TAFF: God, you're heavy.
-7.05 [after]                         LOFTY: It's the ham.
-7.06 [guard revealed]                REECE: Guard. Line blocked ahead. Obstruction.
-7.07 [after]                    [M]  CAPTION: Three words of railway. He takes one hand down and points at his brake wheel.
-7.08 [wind handbrake: brakeOn] (opt) CAPTION: Three turns, till the blocks bite. Not enough to stop her. Enough to slow her.
-7.09 [enter van 6]                   CAPTION: A lantern on the floor. Grey jackets with numbers sewn on. Children asleep on them. Every face turned up at our helmets.
-7.10 [a labourer speaks]             LABOURER: (g.l.)
-7.11 [after]                         JOE: He is from my country. They took him for the works three years ago. He asks which side we are.
-7.12 [after]                         LOFTY: Go on, Joe. Tell them. They'll listen to you.
-7.13 [Joe speaks to the van]         CAPTION: Joe tells them. They lie down, all of them, at once, like people who have practised.
-7.14 [after]                    [M]  PRYCE: Here's how. We cut these vans loose so they stop on the hill. Kent, you and the guard hold them on that brake. Reece and I go on and stop the engine.
-7.15 [after]                         JOE: It was Josef. It is nearly the same; that is why I chose it. I will not let go, Sergeant.
-7.16 [at the roof hatch]        [M]  PRYCE: Over the roofs to the front van. Morgan, the coupling's yours.
-7.17 [after]                         TAFF: Up there? On the roof? Moving?
-7.18 [after]                         LOFTY: You've done an aeroplane tonight, Rivets. This one's had the decency to stay on the ground.
-7.19 [on the first roof]             CAPTION: A curved roof, a walkway board, the bank going by at a trot. Three vans, a flat, the engine.
-7.20 [tracer] {!flakSilent}     [M]  PRYCE: Tracer! That flak gun. Flat till it's over!
-7.21 [tracer passing] {!flakSilent}  CAPTION: It walks the roofs and never the sides. They have their order about the wagons.
-7.22 [no tracer] {flakSilent}        CAPTION: Quiet to the south. Nothing reaches for the train. Our doing, an hour ago.
-7.23 [bridge ahead]             [M]  REECE: Bridge! Down! All of you, down!
-7.24 [bridge passed]                 LOFTY: Was that low, Rivets? I couldn't tell. It parted my hair.
-7.25 [lorry alongside] {!farmTaken} [M] PRYCE: Lorry on the road, planks out. They're boarding. Stop the lorry!
-7.26 [after] {!farmTaken}            LOFTY: I see them. Hold my belt, Rivets. I'm leaning.
-7.27 [road empty] {farmTaken}        CAPTION: The road alongside is empty. Two lorries are back in a farmyard with no distributor caps.
-7.28 [two men on the roofs] {farmTaken} [M] PRYCE: Two, coming back along the roofs. Through them.
-7.29 [last man on van 4]             JOE'S PHRASE, FROM TAFF: (g.l., badly)
-7.30 [after]                         CAPTION: The man looks at Taff. He puts his hands up. Then, to be safe, one foot.
-7.31 [Pryce and Reece jump to the flat] [M] PRYCE: Reece, with me, onto the flat. Morgan: cut us off behind.
-7.32 [at the coupling]               TAFF: I've uncoupled drams at a run since I was fifteen. Lofty: my belt. Corp, say when she bunches.
-7.33 [player taps on the surge]      REECE: Now.
-7.34 [link thrown]                   CAPTION: The gap opens. A metre. Ten. The vans slow, and stop, and hold.
-7.35 [across the widening gap]       LOFTY: Sarge! Thick or thin?
-7.36 [after]                         PRYCE: What?
-7.37 [after]                         LOFTY: The ham! When you come to the Plough!
-7.38 [after]                         PRYCE: Thick, Bell.
-7.39 [flat wagon, in cover]     [M]  PRYCE: Just us, Corporal. Four of them between here and the engine.
-7.40 [reply R22; this is its default] REECE: Fair shares.
-7.41 [flat clear]               [M]  CAPTION: The coal stage goes by on the left. Two hundred metres.
-7.42 [top of tender: no clear shot]  CAPTION: He has the fireman by the collar, between me and him. A lad with a shovel. No shot from here that is only one man.
-7.43 [player waits 3s] (opt)         PRYCE: Mine. Don't move, Daniel.
-7.44 [player takes it from the left] (opt) PRYCE: That'll do, Daniel.
-7.45 [show red lamp] {lampTaken}     CAPTION: The boy's lamp. Red, level, arm straight, the way you are taught. The driver looks at the lamp, not at me, and shuts the regulator.
-7.46 [footplate] {lampLeft}          CAPTION: The driver has a shovel raised and has not swung it. He was told about five strangers. I say: line blocked. He believes it.
-7.47 [footplate] {!lampTaken !lampLeft} CAPTION: I lay my rifle on the coal and put both arms up over my head. The hand danger signal. Two seconds. Then forty years of obeying it.
-7.48 [tap brake handle]              CAPTION: His hand and mine on the brake. She shudders all down her length.
-7.49 [stopped] {brakeOn}             CAPTION: Stopped. Sixty metres. The guard's brake bought half of them.
-7.50 [stopped] {!brakeOn}            CAPTION: Stopped. Twenty-five metres. I can count the sleepers to the points.
-7.51 [after]                         CAPTION: I look back down the bank for the tail lamp. It is there. Red, steady, holding. Somebody very tall is standing next to it.
+7.01 [handrail level]                <J>  CAPTION: The brake van's rail comes level. Wet iron. Now.
+7.02 [handrail missed] (opt)         <P>  PRYCE: Got you. That's twice today I've hooked you on, Corporal.
+7.03 [Lofty running, last]           <L>  LOFTY: Take the gun! I can't climb with it!
+7.04 [gun taken, Lofty aboard]       <L>  LOFTY: I'm on. Give it back. It's my job.
+7.05 [guard revealed]                <R>  REECE: Guard. Line blocked ahead. Obstruction.
+7.06 [after]                         <R>  CAPTION: Three words of railway. He takes one hand down and points at his brake wheel.
+7.07 [wind handbrake: brakeOn] (opt) <R>  CAPTION: Three turns, till the blocks bite. Not enough to stop her. Enough to slow her.
+7.08 [enter van 6]                   <J>  CAPTION: A lantern on the floor. Grey jackets with numbers sewn on. Children asleep on them. Every face turned up at our helmets.
+7.09 [a labourer speaks]             <K>  LABOURER: (g.l.)
+7.10 [after]                         <K>  JOE: He is from my country. Taken for the works three years ago. He asks which side we are.   → R20
+7.11 [after]                         <K>  LOFTY: Go on, Joe. Tell them. They'll believe you.
+7.12 [Joe speaks to the van]         <K>  CAPTION: Joe tells them. They lie down, all of them, at once.
+7.13 [after]                         <J>  PRYCE: The plan. We cut these vans loose, so they stop on the hill. Kent, you and the guard hold them on that brake. Reece and I stop the engine.
+7.14 [after]                         <K>  JOE: Sergeant. My name was Josef. If I am not taken today, I would like it back.
+7.15 [after]                         <K>  PRYCE: Hold that brake, and you'll have it.
+7.16 [at the roof hatch]             <T>  PRYCE: Over the roofs to the front van. Morgan, the coupling is yours.
+7.17 [after]                         <T>  TAFF: On the roof. While it's moving.
+7.18 [after]                         <T>  LOFTY: You jumped out of an aeroplane this morning, Taff. This one's on the ground.   → R21
+7.19 [on the first roof]             <J>  CAPTION: A curved roof, a walkway board, the bank going by at a trot. Three vans, a flat wagon, the engine.
+7.20 [tracer] {!flakSilent}          <J>  PRYCE: Tracer! The flak gun we left. Flat till it's over!
+7.21 [tracer passing] {!flakSilent}  <J>  CAPTION: It walks along the roofs and never the sides. No fire on the wagons. They have their order.
+7.22 [no tracer] {flakSilent}        <J>  CAPTION: Quiet to the south. The gun that was to be laid on this line is lying on its side.
+7.23 [bridge ahead]                  <J>  REECE: Bridge! Down! All of you!
+7.24 [lorry alongside] {!farmTaken}  <J>  PRYCE: Lorry on the road, planks out. They mean to board. Stop the lorry!
+7.25 [after] {!farmTaken}            <L>  LOFTY: Standing up, Sarge. It's what I'm for.
+7.26 [road empty] {farmTaken}        <J>  CAPTION: The road alongside is empty. The lorries with the planks are in a farmyard, with no distributor caps.
+7.27 [two men on the roofs] {farmTaken} <J> PRYCE: Two, coming back along the roofs from the flat. Through them.
+7.28 [last man on van 4]             <L>  CAPTION: The last one looks at Lofty, standing over the gun on a moving roof, and puts his rifle down.
+7.29 [jump to the flat]              <J>  PRYCE: Reece, with me, onto the flat. Morgan: cut us off behind.
+7.30 [at the coupling]               <T>  TAFF: I uncoupled coal trams at the pit when I was fifteen. Lofty, hold my belt. Corp, say when the buffers close.
+7.31 [player taps on the surge]      <T>  REECE: Now.
+7.32 [link thrown]                   <J>  CAPTION: The gap opens. A metre. Ten. The vans slow, and stop, and hold.
+7.33 [across the widening gap]       <W>  LOFTY: Sarge! The Plough! You never answered!
+7.34 [after]                         <W>  PRYCE: I'm coming, Bell! Tell your mother!
+7.35 [flat wagon, in cover]          <X>  PRYCE: Just us, Corporal. Four of them between here and the engine, and whatever's under that tarpaulin.   → R22
+7.36 [flat clear]                    <J>  CAPTION: The coal stage goes by. Two hundred metres to Taff's charge.
+7.37 [top of tender: no clear shot]  <J>  CAPTION: He has the fireman by the collar, between me and him. A lad. No shot from here that is only one man.
+7.38 [player waits 3s] (opt)         <P>  PRYCE: Mine. Don't move, Daniel.
+7.39 [player takes it] (opt)         <P>  PRYCE: That'll do, Daniel.
+7.40 [show red lamp] {lampTaken}     <R>  CAPTION: The lookout's lamp. Red, level, arm straight, the way you are taught. The driver looks at the lamp, not at me, and shuts the regulator.
+7.41 [footplate] {lampLeft}          <R>  CAPTION: The driver has a shovel raised and has not swung it. He was told about five strangers who were "all right". I say: line blocked. He believes it.
+7.42 [footplate] {!lampTaken !lampLeft} <R> CAPTION: I lay my rifle on the coal and put both arms up over my head. The railway's danger signal. Two seconds. Then forty years of obeying it.
+7.43 [tap brake handle]              <R>  CAPTION: His hand and mine on the brake. She shudders all down her length.
+7.44 [stopped] {brakeOn}             <T>  CAPTION: Stopped. Sixty metres short of the charge. The guard's brake bought half of them.
+7.45 [stopped] {!brakeOn}            <T>  CAPTION: Stopped. Twenty-five metres short of the charge. I can count the sleepers.
+7.46 [after]                         <R>  CAPTION: I look back down the bank for the tail lamp. It is there. Red, steady. This time I am the one who saw it.
+
+In a lull (each once)
+7.L1 [roofs]                         <T>  TAFF: Lofty!
+7.L2                                 <T>  LOFTY: I've got your belt. I've had you all day.
+7.L3 [flat wagon]                    <P>  PRYCE: Reece. All right?
+7.L4                                 <P>  REECE: Ask me at the engine.
 ```
 
 ### 8. The stand
 
 ```
-8.01 [control returns]               CAPTION: 07:19. Full morning. Steam going sideways across the grass.
-8.02 [beside the engine]             PRYCE: I'd have blown it. If you couldn't read a bell.
-8.03 [reply R23; this is its default] REECE: You'd have blown a troop train. I've pulled a wrong lever on better information.
-8.04 [after]                         PRYCE: Hm. Fair shares.
-8.05 [driver climbs down]            CAPTION: The driver walks forward to the points and looks at Taff's work a while. Then he comes back and shakes my hand. Signalman.
-8.06 [the others arrive, with people] TAFF: Twenty-five metres. I could have spat on it. Sarge, can I have my ten minutes now?
-8.07 [after]                         PRYCE: Take twenty, Emrys. It was a good job. Both ends of it.
-8.08 [after]                         JOE: The guard would not let go of the wheel. I told him twice it was over. I am not sure he believed my accent.
-8.09 [after]                         TAFF: Mine worked. A man put his foot up.
-8.10 [after]                         JOE: I heard. I have never been so proud, or so ashamed.
-8.11 [the sky over the sea turns brown; the sound arrives] TAFF: Is that thunder?
-8.12 [after]                         PRYCE: The navy. That's what they were running from.
-8.13 [Lofty opens the letter]        LOFTY: Right. It's after. ... Margaret. Seven pounds two. Her mother's temper, and my feet.
-8.14 [after]                         CAPTION: A child from the second van has come to see what the tall man is reading. He shows her. She cannot read it either.
-8.15 [after]                         LOFTY: She wants a second name. Margaret Rivets Bell.
-8.16 [after]                         TAFF: I'll blow up your pub.
-8.17 [examine flat wagon]            REECE: The load on the flat. "Before all else." Before two hundred people.
-8.18 [tap tarpaulin]                 JOE: A stencil. "Works Nineteen. Return to", and a place. Is it on your map, Sergeant?
-8.19 [after]                         PRYCE: No. Eleven years of geography. It isn't on anybody's.
-8.20 [after]                    [M]  PRYCE: Daniel. Arthur. Josef. Emrys. People off the line first. Then we'll see what we've stopped.
-8.21 [cut to title]                  CAPTION: MARVAUX HALT
+8.01 [control returns]               <J>  CAPTION: 07:19. Full morning. Steam going sideways across the grass.
+8.02 [beside the engine]             <P>  PRYCE: I'd have blown it. I had every sign from you, and I held to the order.   → R23
+8.03 [reply R23, default]            <R>  REECE: You held one too long once, and lost two men. I'd have done the same.
+8.04 [after]                         <P>  PRYCE: Then next time I listen to the signalman sooner. Fair shares.
+8.05 [driver climbs down]            <R>  CAPTION: The driver walks forward and looks at Taff's work a while. Then he comes back and shakes my hand. Signalman.
+
+W8b [leg 8b, the others walking up from the vans]
+W8b.1                                <K>  LOFTY: You held two hundred people on a hill, Joe.
+W8b.2                                <K>  JOE: The guard held them. I held the guard.
+W8b.3                                <K>  LOFTY: You told them the truth, and they believed it.
+W8b.4                                <K>  JOE: It is easier than the other kind.
+W8b.5                                <W>  LOFTY: Find your sister. Then bring her to the Plough.
+W8b.6                                <K>  JOE: As Josef.   → R27
+
+8.06 [the others arrive]             <T>  TAFF: Twenty-five metres. Sarge, can I have my ten minutes now?
+8.07 [after]                         <T>  PRYCE: Take twenty, Emrys. You laid it right and you'll lift it right. And you're nineteen. I have always known.
+8.08 [after]                         <T>  TAFF: Nineteen, Sarge.
+8.09 [after]                         <K>  JOE: The guard would not let go of the brake. I told him it was over. He believed me.
+8.10 [after]                         <K>  PRYCE: So did I. Josef.
+8.11 [the sound from the sea arrives] <J> TAFF: Is that thunder?
+8.12 [after]                         <J>  PRYCE: The navy. That is what those people were running from.
+8.13 [Lofty opens the letter]        <L>  LOFTY: Right. The job's done. It's after. ... Margaret. Seven pounds two.   → R24
+8.14 [after]                         <L>  CAPTION: A child from the second van has come to see what the tall man is reading. He shows her.
+8.15 [after]                         <W>  LOFTY: The Plough, then. All five. The sergeant said so. I've witnesses.
+8.16 [examine flat wagon]            <X>  REECE: The load on the flat. The pad said to secure it "before all else". Before two hundred people.
+8.17 [tap tarpaulin]                 <X>  JOE: A stencil. "Works Nineteen. Return to", and a place name. Is it on your map, Sergeant?
+8.18 [after]                         <X>  PRYCE: No. Eleven years of geography. It isn't on anybody's.
+8.19 [after]                         <P>  PRYCE: Daniel. Arthur. Josef. Emrys. People off the line first. Then we find out what we've stopped.
+8.20 [cut to title]                  <J>  CAPTION: MARVAUX HALT
+
+Idle queue
+8.i1                                 <T>  TAFF: Ten minutes and it's out. Somebody time me.
+8.i2                                 <J>  JOE: Two hundred. I counted to sixty and stopped counting.
 ```
 
-### Walk-and-talk runs
-
-One run per leg (see the leg table in section 4). Format: `ID  SPEAKER: line`. Each header gives the leg, the pair thread and
-the purpose. Lines are paced by distance walked, about one every seven metres: a line every two and a half to three seconds. A run is cut by any contact, find or beat; when
-walking resumes, the man who was cut off says his pick-up line (P lines, below) and the run goes on from the next line.
-"→ R05" marks where a reply moment (next subsection) hangs off a run.
+### Pick-up lines (the speaker who was cut off, when walking resumes; each once, then the run simply resumes)
 
 ```
-W2a-L  [leg 2a, Lofty found first]  Reece–Lofty · first footing; plants the Plough
-W2a-L.1 LOFTY: You ever been in a pub, Corp?
-W2a-L.2 REECE: I've been past one.
-W2a-L.3 LOFTY: Signalmen. All tea.
-W2a-L.4 REECE: Tin can on the stove. Twelve years.
-W2a-L.5 LOFTY: I'll stand you a proper drink. You'll hate it.   → R03a
-
-W2a-T  [leg 2a, Taff found first]  Reece–Taff · the door of the aircraft
-W2a-T.1 TAFF: You talked me out that door.
-W2a-T.2 REECE: You walked.
-W2a-T.3 TAFF: I'd have stood there till Christmas.
-W2a-T.4 REECE: Sergeant would have posted you.
-W2a-T.5 TAFF: Like a letter. Aye.   → R03b
-
-W2a-J  [leg 2a, Joe found first]  Reece–Joe · two exact men
-W2a-J.1 JOE: You landed four metres from me.
-W2a-J.2 REECE: You measured?
-W2a-J.3 JOE: I counted the steps. Habit.
-W2a-J.4 REECE: I count levers.
-W2a-J.5 JOE: Then we will get on.   → R03c
-
-W2b  [leg 2b]  Lofty–Taff · the box up a tree (Joe–Reece: he takes the rifle)
-W2b.1 LOFTY: Your box is up a tree, Rivets.
-W2b.2 TAFF: I can see that.
-W2b.3 LOFTY: Heights again.
-W2b.4 TAFF: I'm not climbing it.
-W2b.5 LOFTY: No. The corporal is.
-W2b.6 JOE: I will hold his rifle. It is the safest job.
-
-W2c  [leg 2c; opens with 2.11–2.12]  Joe–Taff · the other language is not for fun
-W2c.1 TAFF: Say something in the other one.
-W2c.2 JOE: No.
-W2c.3 TAFF: Go on.
-W2c.4 JOE: Not here. Not for fun.
-W2c.5 TAFF: Right. Sorry, Joe.
-W2c.6 JOE: Ask me again in a pub.
-
-W3a  [leg 3a; opens with 3.02–3.04]  Lofty–Taff · the letter is from a wife
-W3a.1 TAFF: Who's it from?
-W3a.2 LOFTY: A woman.
-W3a.3 TAFF: Your mam?
-W3a.4 LOFTY: Mam writes on brewery invoices.
-W3a.5 TAFF: A girl, then.
-W3a.6 LOFTY: A wife, Rivets.
-W3a.7 TAFF: You never said you were married!
-W3a.8 LOFTY: You never stopped counting rivets.   → R05
-
-W3b  [leg 3b; cut by 3.06]  Pryce–Reece · each has been watching the other
-W3b.1 PRYCE: You look at everything twice, Corporal.
-W3b.2 REECE: Once. Then I check.
-W3b.3 PRYCE: Signal box habit.
-W3b.4 REECE: You mark things. I've watched you.
-W3b.5 PRYCE: Eleven years of red ink.
-W3b.6 REECE: What do I get?
-W3b.7 PRYCE: "Sees much. Says little. Could say more."   → R06
-
-W3c  [leg 3c; follows 3.11]  Pryce–Lofty · six foot four and a half (Joe–Lofty: the short man's view)
-W3c.1 PRYCE: Six foot four, Bell?
-W3c.2 LOFTY: And a half, Sarge.
-W3c.3 PRYCE: Then walk in the ditch.
-W3c.4 LOFTY: I am in the ditch.
-W3c.5 JOE: I am five foot five. I have never been so comfortable.
-
-W4a  [leg 4a]  Joe–Lofty · "over there"; plants Joe's street
-W4a.1 LOFTY: Where'd you learn it, then? Their talk.
-W4a.2 JOE: At school.
-W4a.3 LOFTY: Posh school.
-W4a.4 JOE: An ordinary school. An ordinary street.
-W4a.5 LOFTY: Over there.
-W4a.6 JOE: Yes. Over there.
-W4a.7 LOFTY: Right. What's the beer like?
-W4a.8 JOE: Better than yours. I am sorry.   → R08
-
-W4b  [leg 4b; follows 4.04–4.06; cut by 4.07]  Reece–Joe · the arrangement; story: a wagon left nine days
-W4b.1 JOE: What do you worry about, when I read?
-W4b.2 REECE: What it's for.
-W4b.3 JOE: And "Hold"?
-W4b.4 REECE: Somebody stopped a wagon and never came back.
-W4b.5 JOE: Nine days.
-W4b.6 REECE: A long time to leave a wagon.
-W4b.7 JOE: You mind about wagons.
-W4b.8 REECE: Somebody has to.   → R09
-
-W4c  [leg 4c; follows the engine; cut by 4.16]  Reece–Lofty · the crow; Ellen gets a name (Joe–Lofty: he keeps the secret, exactly)
-W4c.1 LOFTY: Crows for his wife.
-W4c.2 REECE: Passing the house. So she puts the kettle on.
-W4c.3 LOFTY: Ellen'd throw the kettle.
-W4c.4 REECE: Ellen.
-W4c.5 LOFTY: Did I say Ellen?
-W4c.6 REECE: You said Ellen.
-W4c.7 LOFTY: Don't tell Rivets. He'll write to her.   → R11
-W4c.8 JOE: Ellen. I have it written down.
-
-W4d  [leg 4d; opens with 4.20–4.23]  Pryce–Taff · who taught him to check twice (Joe–Taff)
-W4d.1 PRYCE: Morgan. Your box.
-W4d.2 TAFF: Dry, Sarge. I checked.
-W4d.3 PRYCE: Check again at the points.
-W4d.4 TAFF: I check everything twice.
-W4d.5 PRYCE: Who taught you?
-W4d.6 TAFF: Shot-firer. Dai Pugh. Nine fingers.
-W4d.7 PRYCE: Then he taught you well. Once.
-W4d.8 JOE: Nine fingers. He kept count for you.
-
-W5a  [leg 5a]  Pryce–Joe · why the drill
-W5a.1 PRYCE: Kent. Name and number.
-W5a.2 JOE: Now?
-W5a.3 PRYCE: You're tired. Now.
-W5a.4 JOE: Kent, Joseph. Two-one-four, seven-seven-oh.
-W5a.5 PRYCE: Good.
-W5a.6 JOE: You do this so I will not die, Sergeant.
-W5a.7 PRYCE: So you'll answer in your sleep.
-W5a.8 JOE: It is the same thing.
-W5a.9 PRYCE: Yes.   → R26
-
-W5b  [leg 5b]  Lofty and everybody · the invitation; Pryce does not answer (pays off at 7.35–7.38)
-W5b.1 LOFTY: You'll all come. After.
-W5b.2 TAFF: To the pub?
-W5b.3 LOFTY: Mam'll feed you till you can't see.
-W5b.4 TAFF: I'm chapel.
-W5b.5 LOFTY: There's lemonade. Barely.
-W5b.6 JOE: Am I invited?
-W5b.7 LOFTY: You're carving, Kent. Thin. Mam's rules.
-W5b.8 LOFTY: Sarge?
-W5b.9 PRYCE: Watch your front, Bell.   → R15
-
-W6a  [leg 6a, whispered; cut by 6.01]  Reece–Taff · "if I dig you a hole, get in it"
-W6a.1 TAFF: Corp.
-W6a.2 REECE: What.
-W6a.3 TAFF: If I dig you a hole, get in it.
-W6a.4 REECE: I always do.
-W6a.5 TAFF: You didn't at the crossing.
-W6a.6 REECE: You hadn't dug one.
-W6a.7 TAFF: I'm digging three today. Use them.   → R16
-
-W8b  [leg 8b; before 8.06]  Joe–Lofty · "You said Joe"
-W8b.1 LOFTY: You held it, then.
-W8b.2 JOE: The guard held it. I held the guard.
-W8b.3 LOFTY: Same thing, Joe.
-W8b.4 JOE: You said Joe.
-W8b.5 LOFTY: Did I?
-W8b.6 JOE: Twice now. I counted.   → R27
-```
-
-#### Branch walks, out and back
-
-```
-WA-out  [gate → ladder]  Joe–Taff · the tree in the yard
-WA-out.1 TAFF: Apples.
-WA-out.2 JOE: Not yet. June apples will hurt you.
-WA-out.3 TAFF: You know apples?
-WA-out.4 JOE: There was a tree in our yard.
-WA-out.5 TAFF: In the street you won't talk about.
-WA-out.6 JOE: In that one.
-
-WA-back {lampTaken}  Reece–Lofty · the lamp
-WA-back-t.1 LOFTY: He'd have given it you, if you'd asked.
-WA-back-t.2 REECE: I couldn't ask.
-WA-back-t.3 LOFTY: No. I gave him the chocolate.
-WA-back-t.4 REECE: I saw.
-WA-back-t.5 LOFTY: It really is terrible.
-
-WA-back {lampLeft}  Reece–Lofty · a boy with a job
-WA-back-l.1 LOFTY: You left a boy his lamp, Corp.
-WA-back-l.2 REECE: It's his job.
-WA-back-l.3 LOFTY: At twelve.
-WA-back-l.4 REECE: I had a bell at fourteen.
-WA-back-l.5 LOFTY: I had a bar towel. Fair enough.
-
-WB-out  [crossing → cottage]  Pryce–Lofty · "nothing about ham"
-WB-out.1 PRYCE: Bell. In there, you say nothing.
-WB-out.2 LOFTY: Nothing.
-WB-out.3 PRYCE: Nothing about ham.
-WB-out.4 LOFTY: What if she asks?
-
-WB-back {phoneAnswered}  Pryce–Joe · the voice that does not shake
-WB-back-p.1 PRYCE: That was well done, Kent.
-WB-back-p.2 JOE: My hands shook.
-WB-back-p.3 PRYCE: Your voice didn't.
-WB-back-p.4 JOE: It never has. That is the trouble with it.
-
-WB-back {metWidow, !phoneAnswered}  Lofty–Taff · everybody's nan
-WB-back-m.1 TAFF: She gave you the big cup.
-WB-back-m.2 LOFTY: I'm a big man.
-WB-back-m.3 TAFF: She liked you.
-WB-back-m.4 LOFTY: Everybody's nan likes me. It's a curse.
-
-WC-out  [south ditch → the rise]  Lofty–Taff · who stands behind whom
-WC-out.1 TAFF: How many on a gun like that?
-WC-out.2 LOFTY: Enough.
-WC-out.3 TAFF: Stay near me.
-WC-out.4 LOFTY: You stay near me. I'm the big one.
-WC-out.5 TAFF: You're the one they aim at.
-WC-out.6 LOFTY: Then stay behind me. That's what I'm for.
-
-WC-back  [after C.10–C.12]  Joe–Lofty · a sister
-WC-back.1 JOE: A daughter.
-WC-back.2 LOFTY: Could be a son with neat handwriting.
-WC-back.3 JOE: You know.
-WC-back.4 LOFTY: I know.
-WC-back.5 JOE: I have a sister. I do not know if I have a sister.
-WC-back.6 LOFTY: We'll find out, Kent. Both of us. After.
-
-WD-out  [points → hut; cut by D.01]  Reece–Taff · the brew
-WD-out.1 TAFF: Smoke from that pipe. Somebody's got a brew on.
-WD-out.2 REECE: Don't.
-WD-out.3 TAFF: I only said.
-WD-out.4 REECE: Think it quietly.
-
-WD-back {boyHeld}  Joe–Taff · the parcel
-WD-back-h.1 TAFF: Did I tie him too tight?
-WD-back-h.2 JOE: You tied him like a parcel.
-WD-back-h.3 TAFF: My mam's parcels never came undone.
-WD-back-h.4 JOE: Then he is safe from everybody. Good.
-
-WD-back {boyFreed}  Pryce–Joe · what Pryce would have done
-WD-back-f.1 PRYCE: He'll be found by noon.
-WD-back-f.2 JOE: By then he is only a boy on a road.
-WD-back-f.3 PRYCE: I'd have done the same, Kent.
-WD-back-f.4 PRYCE: Don't tell the corporal.
-
-WD-back {boyLeft}  Reece–Lofty · the bolt
-WD-back-b.1 LOFTY: You took his bolt.
-WD-back-b.2 REECE: Now he's a boy with a stick.
-WD-back-b.3 LOFTY: Kindest thing you've done all day.
-
-WE-out  [points → farm gateway; cut by E.01]  Pryce–Reece · "that's twice you've asked"
-WE-out.1 REECE: Seven of them, Sergeant.
-WE-out.2 PRYCE: Five of us and a wall.
-WE-out.3 REECE: You're sure?
-WE-out.4 PRYCE: No. That's twice today you've asked.
-WE-out.5 REECE: Fair shares.
-WE-out.6 PRYCE: Stop saying that.
-WE-out.7 REECE: It's a good rule.
-
-WE-back  [after E.08–E.11]  Pryce–Lofty · what Pryce can do
-WE-back.1 LOFTY: I can pull a pint with either hand.
-WE-back.2 PRYCE: Noted.
-WE-back.3 LOFTY: You never say what you can do, Sarge.
-WE-back.4 PRYCE: Long division. And capitals.
-WE-back.5 LOFTY: Capital of here, then.
-WE-back.6 PRYCE: Marvaux. Population twelve, and us.
-```
-
-#### Second-pass runs (a leg walked again, or walked backwards)
-
-```
-S2  [pasture]  Lofty–Taff
-S2.1 LOFTY: We've been here.
-S2.2 TAFF: I recognise the cow.
-S2.3 LOFTY: Don't get attached.
-
-S3  [lane]  Reece–Joe
-S3.1 JOE: This way is back.
-S3.2 REECE: I know.
-S3.3 JOE: I only read the signs.
-S3.4 REECE: And I worry. I'm worrying.
-
-S4  [the line]  Pryce–Reece
-S4.1 PRYCE: Forgotten something, Corporal?
-S4.2 REECE: Looking twice.
-S4.3 PRYCE: "Could say more."
-
-S5  [outer points, after the charge is laid]  Lofty–Taff
-S5.1 TAFF: Don't walk on my ballast.
-S5.2 LOFTY: It's the railway's ballast.
-S5.3 TAFF: It's mine now. I made it look like yesterday.
-
-S6  [the bank above the halt]  Pryce–Reece
-S6.1 PRYCE: The halt's that way, Corporal.
-S6.2 REECE: I know where it is.
-S6.3 PRYCE: Then lead us at it.
-```
-
-#### Pick-up lines (the speaker who was cut off, when walking resumes)
-
-```
-P.1 LOFTY: Where was I. Ham. No.
-P.2 LOFTY: As I was saying, before all that.
-P.3 TAFF: Anyway.
-P.4 TAFF: What was I on about?
-P.5 JOE: To continue.
-P.6 PRYCE: Where were we.
-P.7 REECE: You were saying.
-```
-
-#### Idle exchanges (the player has stood still for twelve seconds; one at a time, in rotation, never during a fight)
-
-Twelve, so the rotation is long. Joe is in five of them.
-
-```
-I.01  Reece–Lofty
-I.01.1 LOFTY: Corp's thinking.
-I.01.2 TAFF: Does it hurt him?
-
-I.02  Pryce–Reece
-I.02.1 PRYCE: When you're ready, Corporal.
-I.02.2 REECE: Checking.
-
-I.03  Joe–Taff
-I.03.1 TAFF: Joe. What's their word for shovel?
-I.03.2 JOE: You will not need it. You will point.
-
-I.04  Pryce–Lofty
-I.04.1 LOFTY: Sarge, what do you teach when it rains?
-I.04.2 PRYCE: The same. Rivers, mostly.
-
-I.05  Joe–Lofty
-I.05.1 LOFTY: Your specs are steamed, Kent.
-I.05.2 JOE: I see better like this. Less of you.
-
-I.06  Pryce–Taff
-I.06.1 TAFF: Sarge, am I doing all right?
-I.06.2 PRYCE: Ask me when we stop.
-
-I.07  Reece–Taff
-I.07.1 REECE: Taff. Your satchel's open.
-I.07.2 TAFF: Ta, Corp. You'd make somebody a good mam.
-
-I.08  Reece–Joe
-I.08.1 JOE: You are counting something, Corporal.
-I.08.2 REECE: Poles. Forty yards apart. Always.
-
-I.09  Pryce–Joe
-I.09.1 PRYCE: Kent. Drink some water.
-I.09.2 JOE: I am not thirsty.
-I.09.3 PRYCE: That wasn't a question.
-
-I.10  Lofty–Taff
-I.10.1 LOFTY: Give us a hymn, Rivets.
-I.10.2 TAFF: Not for you. You'd join in.
-
-I.11  Reece–Joe
-I.11.1 JOE: Corporal. My watch says we are standing.
-I.11.2 REECE: Mine agrees.
-
-I.12  Joe–Taff
-I.12.1 TAFF: Joe, do they have chapels, over there?
-I.12.2 JOE: Bigger. Colder. The same hymns, slower.
-```
-
-#### In-cover exchanges (a lull in a longer fight: nobody has fired for four seconds and the player is in cover)
-
-```
-L.C1  [flak pit]  Lofty–Taff
-L.C1.1 LOFTY: Still with me, Rivets?
-L.C1.2 TAFF: Where else would I be?
-
-L.C2  [flak pit]  Reece–Joe
-L.C2.1 JOE: They are arguing in the pit.
-L.C2.2 REECE: About what?
-L.C2.3 JOE: Whose fault we are.
-
-L.C3  [flak pit]  Pryce–Reece
-L.C3.1 PRYCE: Count your clips, Corporal.
-L.C3.2 REECE: Counted.
-
-L.E1  [farm]  Lofty–Taff
-L.E1.1 TAFF: Is that a manure heap?
-L.E1.2 LOFTY: Dig in, Rivets. Feel at home.
-
-L.E2  [farm]  Pryce–Joe
-L.E2.1 PRYCE: Kent, what are they shouting?
-L.E2.2 JOE: For the lorry keys. Nobody has them.
-
-L.E3  [farm]  Reece–Lofty
-L.E3.1 LOFTY: Corp. Left of the well.
-L.E3.2 REECE: Seen. Thanks.
-
-L.H1  [halt]  Reece–Taff
-L.H1.1 TAFF: Corp, are you in my hole?
-L.H1.2 REECE: I'm in your hole.
-L.H1.3 TAFF: Good.
-
-L.H2  [halt]  Pryce–Lofty
-L.H2.1 LOFTY: Sarge. They've stopped.
-L.H2.2 PRYCE: They're counting us. Let them.
-
-L.H3  [halt]  Pryce–Joe · story: the officer knows how few they are   → R17
-L.H3.1 JOE: The officer is shouting from the box.
-L.H3.2 PRYCE: What?
-L.H3.3 JOE: That we are only five. He is right.
-
-L.H4  [halt]  Joe–Lofty
-L.H4.1 LOFTY: Kent. Head down.
-L.H4.2 JOE: It is down.
-L.H4.3 LOFTY: More. I've got used to you.
-
-L.T1  [train roofs]  Lofty–Taff
-L.T1.1 TAFF: Lofty!
-L.T1.2 LOFTY: I've got you. I've had you all day.
-
-L.T2  [flat wagon]  Pryce–Reece
-L.T2.1 PRYCE: Reece. You all right?
-L.T2.2 REECE: Ask me at the engine.
+P.1 LOFTY: As I was saying.
+P.2 TAFF: Where was I.
+P.3 JOE: To continue.
+P.4 PRYCE: Where were we.
+P.5 REECE: You were saying.
 ```
 
 ### Reply moments
 
-Twenty-seven moments where a man speaks to Reece and the player picks a reply. R03 is written in three forms (a, b, c) and
-only one is seen, depending on who was found first. Four are under pressure (R12, R17, R21, R22): two options, three words or fewer.
+Twenty-six moments where a man speaks to Reece and the player picks a reply. R03 is written in three forms and only one is
+seen. Four are under pressure (R12, R17, R21, R22). Every moment is about the job or about a stake, and every answer either
+tells the player something or moves a relationship in a way that shows later.
 
-**How it plays.** The prompt line appears as a normal bubble. Two or three small tap targets appear beside Reece, each a few
-words. The game does not stop: he keeps walking, the fight goes on. After four seconds on the move (six standing, two and a
-half under pressure) the moment closes with its default. Where the default is silence, somebody notices (N lines). Each reply
-gets one answer from the man addressed, and then the run or beat carries on.
+**How it plays.** The prompt appears as a normal bubble. Two or three tap targets appear beside Reece, each a tag and a few
+words. The game does not stop. After four seconds on the move (six standing, two and a half under pressure) the moment closes
+with its default. Each reply gets one answer, then the run or beat carries on.
 
-**What is kept.** Four tallies, one per man (`pryce`, `lofty`, `joe`, `taff`), each starting at 0, and two traits of Reece's
-own: `doubt` (how openly he questions the orders) and `open` (how much he lets them in). A tag in square brackets is the
-attitude shown on the tap target. "+1 lofty" and so on is what the option moves.
+**What is kept.** A tally per man (`pryce`, `lofty`, `joe`, `taff`) and two traits of Reece's own: `doubt` (how openly he
+questions the orders) and `open` (how much he lets them in).
 
 ```
-R01  [aircraft; after 0.15 "You're all there, Corp. Unfortunately."]   prompt: LOFTY (0.15)
-  a [dry]      REECE: So are you. More of it.        → LOFTY: That's the spirit.                         +1 lofty
-  b [straight] REECE: Check your own strap.          → LOFTY: Yes, Corp.                                 —
-  default: silence → N.1
+R01  [aircraft; after 0.17]   prompt: LOFTY (0.17)   <R>
+  a [dry]      REECE: Troop trains do.               → LOFTY: Then we'd better be early.                 +1 lofty
+  b [straight] REECE: I'll tell you when I see the line.   → LOFTY: That's why they brought you.         +1 lofty, +1 doubt
+  default: b
 
-R02  [aircraft; Taff frozen in the door, 0.19 "I can't see the ground."]   prompt: TAFF (0.19)
+R02  [aircraft door; after 0.20 "I can't see the ground."]   prompt: TAFF (0.20)   <T>
   a [warm]     REECE: It's there. Go and find it.    → TAFF: Right. Finding it.                          +1 taff, +1 open
-  b [straight] REECE: Nobody can. Go.                → TAFF: Going. Going.                               +1 taff
+  b [straight] REECE: Nobody can. Go.                → TAFF: Going.                                      +1 taff
   default: silence → 0.21 (Pryce puts him out)
 
-R03a [leg 2a; after W2a-L.5 "You'll hate it."]   prompt: LOFTY
-  a [dry]      REECE: I expect to.                   → LOFTY: Good man.                                  +1 lofty
-  b [warm]     REECE: I'll hold you to it.           → LOFTY: Sunday. Bring an appetite.                 +1 lofty, +1 open
-  default: silence → N.1
+R03a [leg 2a; after W2a-L.5]   prompt: LOFTY (W2a-L.5)   <W>
+  a [dry]      REECE: After. Not before.             → LOFTY: After. That's the whole idea of it.        +1 lofty
+  b [warm]     REECE: I'll hold you to that.         → LOFTY: My mother will hold you to it.             +1 lofty, +1 open
+  default: a
 
-R03b [leg 2a; after W2a-T.5 "Like a letter. Aye."]   prompt: TAFF
-  a [warm]     REECE: You went. That counts.         → TAFF: It does, doesn't it.                        +1 taff, +1 open
-  b [dry]      REECE: First class post.              → TAFF: Second. I hesitated.                        +1 taff
-  default: silence → N.2
+R03b [leg 2a; after W2a-T.5]   prompt: TAFF (W2a-T.5)   <T>
+  a [warm]     REECE: A rail's simpler than a coal face.   → TAFF: Tell me that at the points.           +1 taff, +1 open
+  b [straight] REECE: I'll show you where. You do the rest.   → TAFF: That's fair. That's the job.       +1 taff
+  default: b
 
-R03c [leg 2a; after W2a-J.5 "Then we will get on."]   prompt: JOE
-  a [dry]      REECE: If you keep counting.          → JOE: I never stop. Ask my mother.                 +1 joe
-  b [straight] REECE: Four metres was luck.          → JOE: I do not believe in it. But thank you.       —
-  default: silence → N.3
+R03c [leg 2a; after W2a-J.5]   prompt: JOE (W2a-J.5)   <K>
+  a [straight] REECE: That's why you're here.        → JOE: It is the only reason. I do not mind.        +1 joe
+  b [dry]      REECE: Better than they speak ours.   → JOE: Much better. I was born to it.               +1 joe, +1 open
+  default: a
 
-R04  [pasture; after 2.17 "Then they sent the boys to them."]   prompt: PRYCE (2.17)
-  a [straight] REECE: You came with them.            → PRYCE: Somebody had to know the way.              +1 pryce, +1 open
-  b [dry]      REECE: Did they pass?                 → PRYCE: Geography, yes. The rest is pending.       +1 pryce
+R04  [pasture; after 2.14]   prompt: PRYCE (2.14)   <P>
+  a [straight] REECE: Did they come back?            → PRYCE: One did.                                   +1 pryce, +1 open
+  b [lets it lie] REECE: You know the way, then.     → PRYCE: I know the way. That's all I'm for.        +1 pryce
   default: silence → Pryce folds the map (no line)
 
-R05  [leg 3a; after W3a.8]   prompt: TAFF: Did you know he was married, Corp?
-  a [sides with Lofty] REECE: His business.          → LOFTY: Thank you, Corp.                           +1 lofty
-  b [sides with Taff]  REECE: He might have said.    → TAFF: See? Even the corporal.                     +1 taff
-  c [dry]      REECE: I knew about the ham.          → LOFTY: Everybody knows about the ham.             +1 open
-  default: c
+R25  [pasture; after 2.09]   prompt: JOE (2.09)   <K>
+  a [straight] REECE: Good. We'll need it at the halt.   → JOE: At the halt most of all.                 +1 joe
+  b [dry]      REECE: Read the next one slower. Bell's nervous.   → JOE: I will read it aloud. For Bell. +1 joe, +1 open
+  default: a
 
-R06  [leg 3b; after W3b.7 "Could say more."]   prompt: PRYCE
-  a [lets him in] REECE: I will. When I'm sure.      → PRYCE: Say it before. That's what a corporal's for.   +1 pryce, +1 doubt
-  b [dry]      REECE: Marks out of ten?              → PRYCE: Seven. Don't spend it.                     +1 pryce
-  default: silence → PRYCE: As I said.
+R05  [leg 3a; after W3a.8]   prompt: TAFF: Corp, tell him. He should open it.   <L>
+  a [sides with Lofty] REECE: It's his letter.       → LOFTY: Thank you. After the job.                  +1 lofty
+  b [sides with Taff]  REECE: I'd want to know.      → LOFTY: I do know. That's the trouble.             +1 taff, +1 open
+  default: a
 
-R07  [the line; after 4.03 "Kept clear for the one that matters."]   prompt: PRYCE (4.03)
+R06  [leg 3b; after W3b.7]   prompt: PRYCE: And if it is lying, Corporal? Early, or when you're sure?   <J>
+  a [early]    REECE: The moment I see it.           → PRYCE: Good. I'd rather be annoyed than surprised.   +1 pryce, +1 doubt
+  b [sure]     REECE: When I'm sure.                 → PRYCE: Sure comes late. Say it early.             +1 pryce
+  default: b
+
+R07  [the line; after 4.03 "Kept clear for the troop train."]   prompt: PRYCE (4.03)   <J>
   a [doubts aloud] REECE: Or shut.                   → PRYCE: Or shut. Keep looking.                     +1 doubt, +1 pryce
-  b [keeps it]  REECE: Could be.                     → PRYCE: Could be.                                  —
+  b [keeps it] REECE: Could be.                      → PRYCE: Could be.                                  —
   default: b
 
-R08  [leg 4a; after W4a.8]   prompt: LOFTY: Corp. Did you know about Kent?
-  a [for Joe]  REECE: I knew he could read.          → JOE: It is my best quality.                       +1 joe
-  b [straight] REECE: It's why he's here.            → JOE: Yes. Exactly that.                           +1 joe
-  c [for Lofty] REECE: No. Should I have?            → JOE: The sergeant did. That was enough.           +1 lofty
+R08  [leg 4a; after W4a.8]   prompt: LOFTY: Corp. Is that worth the risk to him?   <K>
+  a [for Joe]  REECE: It's worth it to us.           → JOE: Then it is worth it to me.                   +1 joe
+  b [straight] REECE: Ask me at the halt.            → JOE: At the halt you will see it.                 +1 joe
+  c [for Lofty] REECE: It's his to say, not mine.    → JOE: I have said. I am here.                      +1 lofty
   default: b
 
-R09  [leg 4b; after W4b.8 "Somebody has to."]   prompt: JOE: Who minded about you, Corporal?
-  a [lets him in] REECE: A driver. Once.             → JOE: You will tell me. Not now.                   +1 joe, +1 open
-  b [dry]      REECE: The timetable.                 → JOE: A jealous god.                               +1 joe
-  c [keeps it] REECE: Nobody needed to.              → JOE: Nobody says that who believes it.            —
+R09  [leg 4b; after W4b.8]   prompt: PRYCE: Straight, Corporal. What do you think is coming up this line?   <J>
+  a [doubts aloud] REECE: I don't know. That's what bothers me.   → PRYCE: Then find out before the points.   +1 doubt, +1 pryce
+  b [keeps it] REECE: A train. At seven-ten.         → PRYCE: That is all I need it to be.               —
   default: b
 
-R10  [the line; after 4.13 "So it's real, and it's on time."]   prompt: PRYCE (4.13)
-  a [doubts aloud] REECE: Tender-first. No tail lamp. That's wrong.   → PRYCE: Then find out how wrong, and tell me.   +1 doubt
-  b [keeps it] REECE: On time.                       → PRYCE: Up.                                        —
+R10  [after the engine; after 4.12]   prompt: PRYCE: Meaning what?   <J>
+  a [doubts aloud] REECE: It doesn't want to be known.   → PRYCE: By whom? Find me that.                 +1 doubt
+  b [keeps it] REECE: Meaning it's odd.              → PRYCE: Odd isn't orders, Corporal.                —
   default: b
 
-R11  [leg 4c; after W4c.7]   prompt: LOFTY: You got anyone, Corp?
-  a [lets him in] REECE: A cat. Called Distant.      → LOFTY: A signal-box cat. Course you have.         +1 lofty, +1 open
-  b [dry]      REECE: A lever frame.                 → LOFTY: Cold in bed.                               +1 lofty
-  c [keeps it] REECE: No.                            → LOFTY: Right. Sorry.                              —
-  default: b
-
-R12  [UNDER PRESSURE; the picket's gun, player entering the north ditch]   prompt: TAFF: Corp! Do I come?
+R12  [UNDER PRESSURE; the picket, after 4.13]   prompt: TAFF: Corp! Do I come?   <T>
   a [trusts him] REECE: On my heels!                 → TAFF: Coming!                                     +1 taff; Taff follows through the culvert
   b [shields him] REECE: Stay with Lofty!            → TAFF: Staying!                                    —; Taff stays in the ditch
   default: b
 
-R13  [outer points; after 5.11 "He'll be unbearable now."]   prompt: TAFF: Corp?
-  a [warm]     REECE: Best I've seen laid.           → TAFF: You've only seen the one. I'll take it.     +1 taff, +1 open
-  b [dry]      REECE: It'll do the job.              → TAFF: High praise, from him.                      +1 taff
-  default: silence → N.2
+R26  [leg 5a; after W5a.9]   prompt: JOE: Corporal. If they take me at the halt, do not come for me.   <K>
+  a [refuses]  REECE: We'd come.                     → JOE: Then I must not be taken. Good.              +1 joe, +1 open
+  b [dry]      REECE: Then don't get taken.          → JOE: That is the plan. All of it.                 +1 joe
+  default: b
 
-R14  [outer points; after 5.15 "...and I carry it."]   prompt: PRYCE (5.15)   then 5.16 always follows
-  a [pushes]   REECE: It's wrong, Sergeant. I can't say how.   → PRYCE: Then it goes in, and you keep looking. That's an order and a favour.   +2 doubt
+R13  [outer points; after 5.11]   prompt: TAFF: Corp? Is it?   <T>
+  a [warm]     REECE: Best I've seen laid.           → TAFF: You've only seen the one. I'll take it.     +1 taff, +1 open
+  b [dry]      REECE: It'll do the job.              → TAFF: From you, that's a medal.                   +1 taff
+  default: b
+
+R14  [outer points; after 5.17 "...and I carry it."]   prompt: PRYCE (5.17)   then 5.18 always follows   <J>
+  a [pushes]   REECE: It's wrong, Sergeant. I can't say how.   → PRYCE: Then it stays in, and you keep looking. That's an order and a favour.   +2 doubt
   b [backs him] REECE: Your decision. I'm with it.   → PRYCE: I know you are. It doesn't help. Thank you.   +1 pryce
   default: silence → PRYCE: Hm.
 
-R15  [leg 5b; after W5b.9 "Watch your front, Bell."]   prompt: LOFTY: You'll come, Corp?
-  a [warm]     REECE: I'll come.                     → LOFTY: Thin for you. You'd waste it.              +1 lofty, +1 open
-  b [dry]      REECE: If the trains run.             → LOFTY: They'd better. You'll be working them.     +1 lofty
-  default: silence → N.1
+R15  [leg 5b; after W5b.9]   prompt: LOFTY: Corp? You'll come to the Plough?   <W>
+  a [warm]     REECE: I'll come.                     → LOFTY: That's four. I'll get the sergeant yet.    +1 lofty, +1 open
+  b [dry]      REECE: If the trains run.             → LOFTY: You'll be working them. They'll run.       +1 lofty
+  default: b
 
-R16  [leg 6a; after W6a.7 "Use them."]   prompt: TAFF
-  a [warm]     REECE: Dig them deep, Taff.           → TAFF: Deep as a Tuesday shift.                    +1 taff
-  b [dry]      REECE: Do I wipe my feet?             → TAFF: Every time.                                 +1 taff, +1 open
-  default: silence → N.2
+R16  [leg 6a; after W6a.7]   prompt: TAFF (W6a.7)   <T>
+  a [warm]     REECE: You laid it properly. That part's yours. The rest is ours.   → TAFF: Right. Thanks, Corp.   +1 taff, +1 open
+  b [dry]      REECE: Dig the holes deep.            → TAFF: Deep as I can in six seconds.               +1 taff
+  default: b
 
-R17  [UNDER PRESSURE; the halt, after L.H3.3 "He is right."]   prompt: JOE: Shall I answer him?
+R17  [UNDER PRESSURE; the halt, after 6.L6 "He's right."]   prompt: JOE: Shall I tell him otherwise?   <K>
   a [yes]      REECE: Say we're a battalion.         → JOE: (g.l., shouted)                              +1 joe; two defenders keep their heads in for five seconds
   b [no]       REECE: Save your breath.              → JOE: Saved.                                       —
   default: b
 
-R18  [signal box; after 6.26, the silence]   prompt: PRYCE: Corporal.
-  a [owns it]  REECE: I saw it on the line. I didn't push.   → PRYCE: You pushed. I didn't move.         +1 pryce, +1 open
-  b [spares him] REECE: Nobody could have read that. → PRYCE: You nearly did. Don't be kind.             +1 pryce
+R18  [signal box; after 6.27–6.31]   prompt: PRYCE: Corporal.   <J>
+  a [owns it]  REECE: I saw every sign. I didn't push hard enough.   → PRYCE: You pushed. I didn't move.   +1 pryce, +1 open
+  b [spares him] REECE: Nobody could have read that from the line.   → PRYCE: You nearly did. Don't be kind.   +1 pryce
   c [straight] REECE: Later. Six minutes.            → PRYCE: Yes. Six minutes.                          —
   default: c
 
-R19  [signal box; after 6.32 "That's mine, not yours."]   prompt: TAFF (looking at Reece)
+R19  [signal box; after 6.35]   prompt: TAFF: Corp. I did it right, and it's wrong.   <T>
   a [warm]     REECE: You'll get your ten minutes. After.   → TAFF: After. Right.                        +1 taff
-  b [dry]      REECE: Build the next one worse.      → TAFF: I will not.                                 +1 taff, +1 open
-  default: silence → N.2
+  b [straight] REECE: Right job. Wrong order. Not yours.   → TAFF: Not mine. Say it again later.         +1 taff, +1 open
+  default: b
 
-R20  [the train, van 6; after 7.11]   prompt: JOE: Corporal. What do I tell them?
+R20  [the train, van 6; after 7.10]   prompt: JOE: Corporal. What do I tell them?   <K>
   a [straight] REECE: The truth. Short.              → JOE: Short I can do.                              +1 joe
   b [gentle]   REECE: That they're nearly out.       → JOE: Nearly. Yes. I will say nearly.              +1 joe, +1 open
   default: a
 
-R21  [UNDER PRESSURE; the roofs, Taff stopped at the first gap]   prompt: TAFF: Corp! I can't!
-  a [dry]      REECE: It's a dram. Jump.             → TAFF: It's a dram. It's a dram.                   +1 taff
+R21  [UNDER PRESSURE; the roofs, after 7.18]   prompt: TAFF: Corp! I can't!   <T>
+  a [dry]      REECE: It's a coal tram. Jump.        → TAFF: A coal tram. A coal tram.                   +1 taff
   b [warm]     REECE: Look at me. Now.               → TAFF: Looking!                                    +1 taff, +1 open
-  default: silence → LOFTY: Up you go, Rivets. (Lofty throws him across)
+  default: silence → LOFTY: Over you go, Taff. (Lofty lifts him across)
 
-R22  [UNDER PRESSURE; the flat wagon, after 7.39 "Four of them between here and the engine."]   prompt: PRYCE (7.39)
+R22  [UNDER PRESSURE; the flat wagon, after 7.35]   prompt: PRYCE (7.35)   <R>
   a [dry]      REECE: Fair shares.                   → PRYCE: Two each. Don't be greedy.                 +1 pryce
   b [warm]     REECE: Wouldn't want anyone else.     → PRYCE: Nor I. Left side.                          +1 pryce, +1 open
-  default: a (this is line 7.40)
+  default: a
 
-R23  [the stand; after 8.02 "I'd have blown it. If you couldn't read a bell."]   prompt: PRYCE (8.02)
-  a [lets him off] REECE: You'd have blown a troop train. I've pulled a wrong lever on better information.   → PRYCE: Hm. Fair shares.   +1 pryce
-  b [straight] REECE: Yes. You would.                → PRYCE: Thank you for not dressing it. Fair shares.   +1 pryce, +1 doubt
-  default: a (this is line 8.03; 8.04 is its answer)
+R23  [the stand; after 8.02]   prompt: PRYCE (8.02)   <P>
+  a [lets him off] REECE: You held one too long once, and lost two men. I'd have done the same.   → 8.04   +1 pryce
+  b [straight] REECE: Yes. You would have.           → PRYCE: Thank you for not dressing it. Next time I listen sooner. Fair shares.   +1 pryce, +1 doubt
+  default: a (this is line 8.03)
 
-R24  [the stand; after 8.16 "I'll blow up your pub."]   prompt: LOFTY: Corp. Casting vote.
-  a [for Lofty] REECE: Rivets. It suits her.         → TAFF: Traitor.                                    +1 lofty
-  b [for Taff] REECE: Margaret's plenty.             → LOFTY: No poetry in you.                          +1 taff
-  c [lets them in] REECE: Margaret Daniel has a ring.   → LOFTY: Now he wants in.                        +1 open
-  default: silence → N.1
+R24  [the stand; after 8.13]   prompt: LOFTY: Corp. Read me the next word. My hands aren't steady.   <L>
+  a [reads it] REECE: "Christened." They've christened her.   → LOFTY: Without me. I'll have words with Ellen.   +1 lofty, +1 open
+  b [gives it back] REECE: Read it yourself, Arthur. Slowly.   → LOFTY: ...Christened. Right.            +1 lofty
+  default: a
+
+R27  [the stand, leg 8b; after W8b.6 "As Josef."]   prompt: JOE: And you, Corporal? Josef, or Joe?   <K>
+  a [his own name]  REECE: Josef.                    → JOE: Yes. Thank you.                              +1 joe, +1 open
+  b [the squad's]   REECE: Joe. You earned that one here.   → JOE: Then I keep both.                     +1 joe
+  default: a
 ```
 
-Three more for Joe, added after the first pass (numbered in the order written, placed where stated):
+#### All reply moments, in play order
 
-```
-R25  [pasture; after 2.10 "It is a short sign."]   prompt: JOE: You are looking at me also, Corporal.
-  a [dry]      REECE: I'm reading the sign.          → JOE: Then we both read. Good.                     +1 joe
-  b [straight] REECE: You read fast. Useful.         → JOE: Useful. I will take useful.                  +1 joe, +1 open
-  default: silence → N.3
+| # | Where | Who asks | About | Options | Moves |
+|---|---|---|---|---|---|
+| R01 | Aircraft | Lofty | Will the train be on time; why a railwayman is here | dry / straight | lofty, doubt |
+| R02 | Aircraft door | Taff | Getting Taff out | warm / straight | taff, open |
+| R03a–c | Leg 2a (one of three) | Lofty, Taff or Joe | "After the job" / the charge / Joe's use | two each | that man, open |
+| R25 | Pasture, the signpost | Joe | Why Joe is here | straight / dry | joe, open |
+| R04 | Pasture, the map | Pryce | The men he taught | straight / lets it lie | pryce, open |
+| R05 | Leg 3a | Taff | Lofty's letter | side with Lofty / with Taff | lofty or taff, open |
+| R06 | Leg 3b | Pryce | When to voice a doubt | early / when sure | pryce, doubt |
+| R07 | The line, the rust | Pryce | Kept clear, or shut | doubts aloud / keeps it | doubt, pryce |
+| R08 | Leg 4a | Lofty, about Joe | Whether Joe's risk is worth it | for Joe / straight / for Lofty | joe or lofty |
+| R09 | Leg 4b | Pryce | What is coming up the line | doubts aloud / keeps it | doubt, pryce |
+| R10 | After the engine | Pryce | No headboard, no tail lamp | doubts aloud / keeps it | doubt |
+| R12 | **Pressure**: the picket | Taff | Whether to bring Taff | trusts / shields | taff; where Taff goes |
+| R26 | Leg 5a | Joe | If Joe is taken | refuses / dry | joe, open |
+| R13 | Outer points | Taff | The charge | warm / dry | taff, open |
+| R14 | Outer points | Pryce | The order against the doubt | pushes / backs him | doubt or pryce |
+| R15 | Leg 5b | Lofty | The Plough | warm / dry | lofty, open |
+| R16 | Leg 6a | Taff | Right or wrong, the charge was laid properly | warm / dry | taff, open |
+| R17 | **Pressure**: the halt | Joe | Using Joe's voice on the officer | yes / no | joe; five seconds of suppression |
+| R18 | Signal box | Pryce | Whose fault | owns it / spares him / straight | pryce, open |
+| R19 | Signal box | Taff | Right job, wrong order | warm / straight | taff, open |
+| R20 | Train, van 6 | Joe | What to tell the people | straight / gentle | joe, open |
+| R21 | **Pressure**: train roofs | Taff | Getting Taff across | dry / warm | taff, open |
+| R22 | **Pressure**: flat wagon | Pryce | Fair shares | dry / warm | pryce, open |
+| R23 | The stand | Pryce | "I'd have blown it" | lets him off / straight | pryce, doubt |
+| R24 | The stand | Lofty | The letter, opened | reads it / gives it back | lofty, open |
+| R27 | The stand | Joe | His name | his own / the squad's | joe, open |
 
-R26  [leg 5a; after W5a.9 "Yes."]   prompt: JOE: Corporal. If I say the wrong name, you will correct me.
-  a [warm]     REECE: You won't.                     → JOE: That is not an answer. Thank you.            +1 joe, +1 open
-  b [dry]      REECE: I'll kick your ankle.          → JOE: Agreed. The left one.                        +1 joe
-  default: b
-
-R27  [the stand, leg 8b; after W8b.6 "Twice now. I counted."]   prompt: JOE: And you, Corporal? Josef, or Joe?
-  a [his own name]  REECE: Josef.                    → JOE: Yes. Thank you. Yes.                         +1 joe, +1 open
-  b [the squad's]   REECE: Joe. You earned that one. → JOE: Then I keep both. I am rich.                 +1 joe
-  default: silence → N.3
-```
-
-#### When Reece says nothing
-
-```
-N.1 LOFTY: He does that.
-N.2 TAFF: That's a yes, from him.
-N.3 JOE: The corporal has answered. Quietly.
-N.4 PRYCE: Hm.
-```
-
-#### All reply moments
-
-| # | Where | Who asks | Options | Moves |
-|---|---|---|---|---|
-| R01 | Aircraft | Lofty | dry / straight | lofty |
-| R02 | Aircraft door | Taff | warm / straight | taff, open |
-| R03a–c | Leg 2a (one of three) | Lofty, Taff or Joe | dry / warm or straight | that man, open |
-| R04 | Pasture, the map | Pryce | straight / dry | pryce, open |
-| R05 | Leg 3a | Taff | side with Lofty / side with Taff / dry | lofty or taff, open |
-| R06 | Leg 3b | Pryce | lets him in / dry | pryce, doubt |
-| R07 | The line, the rust | Pryce | doubts aloud / keeps it | doubt, pryce |
-| R08 | Leg 4a | Lofty, about Joe | for Joe / straight / for Lofty | joe or lofty |
-| R09 | Leg 4b | Joe | lets him in / dry / keeps it | joe, open |
-| R10 | After the engine | Pryce | doubts aloud / keeps it | doubt |
-| R11 | Leg 4c | Lofty | lets him in / dry / keeps it | lofty, open |
-| R12 | **Pressure**: the picket's gun | Taff | trusts him / shields him | taff; where Taff goes |
-| R13 | Outer points | Taff | warm / dry | taff, open |
-| R14 | Outer points | Pryce | pushes / backs him | doubt or pryce |
-| R15 | Leg 5b | Lofty | warm / dry | lofty, open |
-| R16 | Leg 6a | Taff | warm / dry | taff, open |
-| R17 | **Pressure**: the halt | Joe | yes / no | joe; five seconds of suppression |
-| R18 | Signal box | Pryce | owns it / spares him / straight | pryce, open |
-| R19 | Signal box | Taff | warm / dry | taff, open |
-| R20 | Train, van 6 | Joe | straight / gentle | joe, open |
-| R21 | **Pressure**: train roofs | Taff | dry / warm | taff, open |
-| R22 | **Pressure**: flat wagon | Pryce | dry / warm | pryce, open |
-| R23 | The stand | Pryce | lets him off / straight | pryce, doubt |
-| R24 | The stand | Lofty | for Lofty / for Taff / lets them in | lofty, taff or open |
-| R25 | Pasture, the signpost | Joe | dry / straight | joe, open |
-| R26 | Leg 5a, after the drill | Joe | warm / dry | joe, open |
-| R27 | The stand, leg 8b | Joe | his own name / the squad's | joe, open |
-
-By man asking: Pryce 8, Taff 7 (8 if he was found first), Joe 6 (or 7), Lofty 5 (or 6). R08 is asked by Lofty but is about
-Joe and answered by him, which makes Joe's seven in every run. In play order Joe's are R25, R03c, R08, R09, R26, R17, R20,
-R27.
+By man asking: Pryce 8, Taff 7 (or 8), Joe 6 (or 7, and R08 is about him), Lofty 5 (or 6).
 
 #### What the tallies change
 
-They change wording, company and a few payoffs. They never change the plot, the twist, or which branches exist. The big
-decisions stay as actions on objects.
+Wording, company and how a few payoffs land. Never the plot, the twist, or which branches exist.
 
 ```
 Who walks beside him    The man with the highest tally walks at Reece's shoulder in file (ties: Pryce).
 Who covers him          Of Pryce and Joe, the one with the higher tally takes the slot nearer the player in every fight.
                         lofty >= 3: Cover me comes back in 16 seconds, not 20.   taff >= 3: he digs in 5 seconds, not 6.
 
-V.01 {doubt >= 2}  before 5.15       PRYCE: You've said it twice since the crossing. I heard you both times.
-V.02 {doubt = 0}   before 5.15       PRYCE: You've been quiet since that wagon, Corporal. I noticed.
-V.03 {open >= 4}   before 5.12       LOFTY: Go on, Corp. What is it with you and tail lamps?
-V.04 {doubt >= 2}  replaces 6.29     PRYCE: You said. Twice. I laid it anyway. Signals: stop him here.
-V.05 {doubt = 0}   after 6.27        PRYCE: You saw it on the line, didn't you.
-V.06 {joe >= 4}    after 7.15        JOE: Corporal. Mind the sergeant for me.
-V.07 {taff >= 3}   replaces 7.32 end TAFF: ...Lofty: my belt. Dan, say when she bunches.
-V.08 {lofty >= 3}  after 7.37        LOFTY: You too, Corp! Thin for you!
-V.09 {pryce < 3}   replaces 7.43     PRYCE: Mine. Don't move, Corporal.
-V.10 {pryce < 3}   replaces 7.44     PRYCE: That'll do, Corporal.
-V.11 {pryce >= 3}  after 8.04        PRYCE: You've had seven out of ten since the lane. Call it eight.
-V.12 {open >= 6}   after 8.20        LOFTY: And Distant. Somebody fetch the corporal's cat.   (only if R11a was chosen)
-V.13 {open <= 1}   after 8.20        TAFF: He's said about forty words all morning. I counted. It helps.
-
-Bark variants
-K.08v {lofty >= 3}  LOFTY: Go on, Dan. I'll keep him busy.
-K.13v {taff >= 3}   TAFF: Head in, Dan!
-K.01v {pryce >= 3}  PRYCE: Go. I have you. I've had you all morning.
+V.01 {doubt >= 3}  before 5.13       <J>  PRYCE: You've said so at the rust, the wagon and the engine. I heard you each time.
+V.02 {doubt = 0}   before 5.12       <J>  PRYCE: You've been quiet since that wagon, Corporal. Say it now.
+V.03 {doubt >= 3}  replaces 6.32     <P>  PRYCE: I laid it. You told me three times and I held to an order nine days dead. Signals: stop it here.
+V.04 {doubt = 0}   after 6.27        <P>  PRYCE: You saw it on the line, didn't you. And kept it.
+V.05 {joe >= 4}    after 7.15        <K>  JOE: Corporal. Mind the sergeant for me.
+V.06 {taff >= 3}   replaces 7.30 end <T>  TAFF: ...Lofty, hold my belt. Dan, say when the buffers close.
+V.07 {lofty >= 3}  after 7.34        <W>  LOFTY: And you, Corp! First round's yours!
+V.08 {pryce < 3}   replaces 7.38     <P>  PRYCE: Mine. Don't move, Corporal.
+V.09 {pryce < 3}   replaces 7.39     <P>  PRYCE: That'll do, Corporal.
+V.10 {open <= 1}   after 8.19        <R>  TAFF: He's said about forty words all morning. Every one of them was right.
 ```
 
-With `pryce` below 3, "Daniel" is first heard at 8.20, with the other three names. With it at 3 or more, Pryce lets it slip
-on the tender (7.43) and 8.20 lands as the second time.
+With `pryce` below 3, "Daniel" is first heard at 8.19, with the other three names. At 3 or more, Pryce lets it slip on the
+tender and 8.19 is the second time.
 
 ### Barks
 
-Chosen at random within a group, never the same line twice running, at most one every 2.5 seconds. They are personal on
-purpose: names, the ham, the shovel, Rivets.
+Larger pools, and a rule: **no bark is ever said twice in a playthrough**, except the lines marked `[F]`, which are plain
+fallbacks used only when a group's pool is empty. At most one bark every 2.5 seconds; a bark never talks over a scripted line.
 
 ```
-Move
+Move (player ordered to cover; squad bounding)
 K.01 PRYCE: Go, Reece. I have you.
 K.02 PRYCE: Next cover. Don't stop in the open.
-K.03 LOFTY: Moving, Corp. He's looking at me. They always look at me.
+K.03 LOFTY: Moving, Corp. I'll draw him.
 K.04 TAFF: With you, Corp!
 K.05 JOE: Behind you. Go.
+K.06 PRYCE: Hole to hole, Corporal.
+K.07 TAFF: Right behind you!
+K.08 [F] PRYCE: Move.
 
 Cover me
-K.06 LOFTY: Talking to him now.
-K.07 LOFTY: Heads down over there. That's it.
-K.08 LOFTY: Go on, Corp. I'll keep him busy.
-K.09 LOFTY: Changing. Twenty seconds. Don't be clever.
-K.10 LOFTY: Back on. Miss me?
+K.09 LOFTY: Standing. Firing.
+K.10 LOFTY: Heads down over there. That's it.
+K.11 LOFTY: Go on, Corp. He's busy with me.
+K.12 LOFTY: I'm up. Use it.
+K.13 LOFTY: They're looking at me. Go now.
+K.14 LOFTY: Changing magazine. Twenty seconds.
+K.15 LOFTY: Back on the gun.
+K.16 [F] LOFTY: Firing.
 
 Pinned
-K.11 PRYCE: Stay down, Reece. Let it pass.
-K.12 PRYCE: He's on you. Wait for Bell.
-K.13 TAFF: Keep your head in, Corp!
-K.14 LOFTY: Stay small, Corp. Ask Rivets how.
+K.17 PRYCE: Stay down, Reece. Let it pass.
+K.18 PRYCE: He's on you. Wait for Bell.
+K.19 TAFF: Keep your head in, Corp!
+K.20 JOE: Corporal, down. He has your range.
+K.21 LOFTY: Stay small, Corp. I'll get him off you.
+K.22 [F] PRYCE: Down.
 
 Reloading
-K.15 REECE: Loading.
-K.16 LOFTY: Take your time. I'm not.
-K.17 TAFF: I've clips, Corp, if you want them.
+K.23 REECE: Loading.
+K.24 LOFTY: Take your time. I'm covering.
+K.25 TAFF: I've spare clips, Corp.
+K.26 PRYCE: Reload in cover, Corporal.
+K.27 [F] REECE: Reloading.
 
 No clear shot
-K.18 PRYCE: Wrong side of it, Corporal. Shift.
-K.19 CAPTION: Nothing to hit from here but my own cover.
+K.28 PRYCE: Wrong side of that cover, Corporal. Shift.
+K.29 CAPTION: Nothing to hit from here but my own cover.
+K.30 JOE: You have no line from there.
+K.31 [F] CAPTION: No clear shot.
 
 Target called
-K.20 PRYCE: Left of the shed. Kneeling.
-K.21 PRYCE: Second hole along. He's coming up.
-K.22 PRYCE: The gun. Always the gun first.
-K.23 JOE: By the lorry. Two.
+K.32 PRYCE: Left of the shed. Kneeling.
+K.33 PRYCE: Second hole along. He's coming up.
+K.34 PRYCE: The gun first. Always the gun.
+K.35 JOE: By the lorry. Two.
+K.36 TAFF: On the bank, Corp, your right!
+K.37 LOFTY: One behind the wall. I can't reach him.
+K.38 [F] PRYCE: Target, front.
 
 Hit on a defender
-K.24 PRYCE: He's down.
-K.25 LOFTY: That's him sat down.
-K.26 TAFF: Got him, Corp!
+K.39 PRYCE: He's down.
+K.40 LOFTY: That's him sat down.
+K.41 TAFF: Got him, Corp!
+K.42 JOE: That one is finished.
+K.43 PRYCE: One fewer.
+K.44 [F] PRYCE: Down.
 
-Man down
-K.27 PRYCE: Bell's hit! Morgan, to him!
-K.28 LOFTY: I'm all right. I'm not, but I'm all right.
-K.29 JOE: I am down. I am not going anywhere. Do not hurry.
-K.30 TAFF: Stay still, you great lump. It's a scratch with opinions.
-K.31 PRYCE: I'm hit. Reece, it's yours till I'm up.
-K.32 LOFTY: Rivets is down! Somebody get the boy!
+Man down (squad)
+K.45 PRYCE: Bell's hit! Morgan, to him!
+K.46 LOFTY: I'm all right. I'm not, but I'm all right.
+K.47 JOE: I am down. I am not taken. Do not hurry.
+K.48 TAFF: Stay still, Lofty. It's a scratch.
+K.49 PRYCE: I'm hit. Reece, it's yours till I'm up.
+K.50 LOFTY: Taff is down! Somebody get the boy!
+K.51 [F] PRYCE: Man down!
 
 Revived
-K.33 LOFTY: Up. Where's my gun? There's my gun.
-K.34 TAFF: Ta, Corp. Don't tell Lofty I yelled.
-K.35 PRYCE: Enough. Carry on.
+K.52 LOFTY: Up. Where's my gun? There.
+K.53 TAFF: Ta, Corp. All five again.
+K.54 PRYCE: Enough. Carry on.
+K.55 JOE: Thank you. Still Kent.
+K.56 [F] PRYCE: Up.
 
 Digging
-K.36 TAFF: Digging. Keep them off me.
-K.37 TAFF: Hole's in. Lofty, it's not deep enough for you. Nothing is.
+K.57 TAFF: Digging. Keep them off me.
+K.58 TAFF: Hole's in. Get in it, Corp.
+K.59 TAFF: Six seconds. Count them.
+K.60 [F] TAFF: Digging.
 
 Clear
-K.38 PRYCE: Clear. Count off.
-K.39 PRYCE: Five. Good.
+K.61 PRYCE: Clear. Count off.
+K.62 PRYCE: Five. Good.
+K.63 PRYCE: All five. That's what I count.
+K.64 [F] PRYCE: Clear.
 
 On the train
-K.40 PRYCE: Gap's closing. Jump.
-K.41 PRYCE: Flat! She's surging.
-K.42 LOFTY: Don't look down, Rivets. Look at me. Worse view, safer.
-K.43 PRYCE: Forward. The engine's the only thing that matters.
-K.44 CAPTION: Nine hundred. The cutting.
-K.45 CAPTION: Four hundred. The water tower.
-K.46 CAPTION: One hundred. The outer home, at danger. He goes by it without a glance.
+K.65 PRYCE: Gap's closing. Jump.
+K.66 PRYCE: Flat! She's surging.
+K.67 LOFTY: Don't look down, Taff. Look at me.
+K.68 PRYCE: Forward. The engine is the only thing that matters.
+K.69 CAPTION: Nine hundred metres to the charge. The cutting.
+K.70 CAPTION: Four hundred. The water tower.
+K.71 CAPTION: One hundred. The dead signal. He goes by it without a glance.
+K.72 [F] PRYCE: Forward.
+```
+
+### Counts
+
+| | Lines |
+|---|---|
+| Set-piece beats, spoken | 204 |
+| Captions (all kinds) | 55 |
+| Walk-and-talk runs, main line (W2a has three alternative openings of five lines) | 110 |
+| Walk-and-talk runs, branch walks out and back, all variants | 68 |
+| Second-pass lines | 7 |
+| Idle one-shots (queues; nothing loops) | 26 |
+| In-a-lull lines (each once) | 21 |
+| Pick-up lines | 5 |
+| Reply moments | 26 moments (R03 in three forms): 16 new prompt lines, 58 reply options, 58 answers |
+| Tally variants | 10 |
+| **Spoken lines in all, excluding barks** | **582** |
+| Barks | 72, of which 12 are marked fallbacks |
+
+By thread (script lines carrying each tag): job and evidence 247, Reece 28, Pryce 37, Joe 67,
+Lofty 33, Taff 61, the Plough 12, the load on the flat 5.
+
+### Appendix: each thread read straight through
+
+The test of the rewrite. Each block is one thread's lines in play order, with nothing else between them. It should read as a
+single conversation that starts, develops and ends. Lines from branches, optional examines and flag variants are included and
+marked; a player who skips them still gets a complete thread from the unmarked lines. Reply moments are left out.
+
+#### `J` The job and the evidence (247 lines)
+
+```
+-- 0. The aircraft --
+CAPTION: 04:41. Still dark. Red light. Nine minutes.
+PRYCE: Listen once more. A troop train comes up this branch from the coast at seven-ten.
+PRYCE: We cut the line at the outer points before it does. Then we take Marvaux Halt and hold it.
+PRYCE: Reece reads the railway. Bell keeps their heads down. Kent talks to them. Morgan lays the charge. I get you there.
+PRYCE: Stand up. Hook up.
+LOFTY: And the rest of the company, Sarge?
+PRYCE: Other side of the estuary. Until the halt it's the five of us. Rally on the west hedge: one click, two back.
+LOFTY: Nine minutes. Then two hours' walk to a railway. Then a train.   · (idle)
+-- 1. The descent --
+CAPTION: The noise stops. Four canopies and mine, and the long one with Taff's charges under it.
+CAPTION: West: one line of rail, a few lamps, the sea. That is the branch. Nothing on it yet.
+CAPTION: Grass. Water under the grass. Down.
+CAPTION: Down. Everything arrives at once.   · (opt)
+CAPTION: Down, and then further down. The marsh keeps my boots.   · (opt)
+-- 2. The pasture --
+CAPTION: Find the others. One click. Wait for two.
+LOFTY: Two clicks. Bell. I landed on the gun. The gun's fine.
+JOE: The lamps to the west. That is the halt?   · (one of three openings)
+REECE: The halt. The outer points are this side of it.   · (one of three openings)
+JOE: "Marvaux, three. Halt, two and a half." The halt is west of us. The outer points come first.
+PRYCE: Five, and the charges. Good.
+LOFTY: Sun's coming up. Fast.
+PRYCE: It shows us to them as well as them to us. Two hours to the train. Lane to the crossing, then west along the line.
+PRYCE: Find them all first, Corporal. Then the charges.   · (idle)
+PRYCE: The gap's west, Corporal. The light's against us now.   · (second)
+REECE: Counting canopies. All five came down. Nobody else's.   · (second)
+-- 3. The lane and the crossing --
+PRYCE: The crossing is at the end of this lane. It will be guarded. Quietly.
+JOE: Somebody up a tree in the orchard. Watching the line. Not us.
+PRYCE: Not garrison, then. Look or leave it, Corporal. Your call.
+REECE: How old is the briefing, Sergeant?
+PRYCE: The photographs were nine days old.
+REECE: A lot can run through a junction in nine days.
+PRYCE: Down. Two sentries at the gates. Reece: the bank to the trough. Go when I say.
+PRYCE: Bell. Put them down.
+JOE: They are shouting for the halt to send help. Nobody is answering them.
+REECE: The gates are across the road. That is how you set them for a train.
+PRYCE: So a train is expected. Good.
+REECE: Sentries don't work crossing gates. Somebody else set these.
+REECE: The keeper's board: "Down, light, 5.50. Up, 7.10." An engine goes down first. Then the train comes up.   · (opt)
+CAPTION: Smoke from the keeper's cottage. Whoever set the gates is in there.   · {!metWidow}
+LOFTY: Gates set for a train. That's what we were told, isn't it?
+REECE: Set by a railwayman. Not by the garrison.
+JOE: And the sentries let him.
+PRYCE: Their train, their railwaymen. It fits.
+REECE: It fits. I'd like it to fit better.
+PRYCE: West along the line. Outer points first.
+PRYCE: The crossing, Corporal. Before the sun's any higher.   · (idle)
+JOE: Nine days old, the sergeant said. I would like newer photographs.   · (idle)
+PRYCE: The line is the other way, Corporal.   · (second)
+JOE: The watcher in the orchard has not moved. He is counting us again.   · (second)
+-- Branch A: the orchard (non-combat) --
+JOE: He is watching the line, with a lamp in his lap.
+TAFF: A lookout. Whose?
+JOE: Not the garrison's. They would post a soldier.
+REECE: That's a railway hand lamp. Three colours.
+TAFF: The railwaymen's, then.
+REECE: Watching for what, is the question.
+CAPTION: A boy of about twelve up a fruit ladder, with a railway lamp and a rolled green flag. From there he can see the line, the road and the crossing.
+LOFTY: Come down, son. Who are you watching for?
+BOY: (in the local language) No.
+REECE: He's signalling to somebody down the line. Not to the garrison.
+CAPTION: I take the lamp. He lets go of it one finger at a time.
+PRYCE: A lookout with no light can't tell anyone we're here. Right thing, Corporal.   · {lampTaken}
+CAPTION: I leave him his lamp. Behind us he shows the green flag twice. On the railway that means "all right".
+PRYCE: "All right", to whom? Your call, Corporal. I'd not have robbed a child either.   · {lampLeft}
+LOFTY: He'd have warned somebody about us.
+REECE: Somebody. Not the garrison.
+LOFTY: Then who's left?
+REECE: Whoever set the gates.
+LOFTY: Railwaymen. What do railwaymen want with a troop train?
+LOFTY: He's told somebody we're "all right".
+REECE: Told them five strangers went by. Not garrison.
+LOFTY: And that's good?
+REECE: It's true. I'd sooner they had the truth.
+LOFTY: You don't even know who "they" are, Corp.
+TAFF: He's not frightened of us. Why isn't he frightened?   · (idle)
+-- Branch B: the keeper's cottage (non-combat) --
+PRYCE: Whoever set those gates is in that cottage.
+REECE: The crossing keeper.
+JOE: Her telephone wire runs to the halt. One cut, and nobody at the halt hears about us.
+JOE: Cut. The crossing is silent now.   · (opt)
+CAPTION: One room. A woman of seventy at the table, the gate key in front of her, her breakfast not touched.
+AUBERT: You are late. We thought it would be last summer.
+PRYCE: You set the gates, madame. For the seven-ten.
+AUBERT: I set them for every train. It is the work. It is not their train this morning.
+PRYCE: Whose, then?
+AUBERT: What will you do at the halt, sergeant?
+PRYCE: That's not for telling, madame.
+AUBERT: No. Then I have nothing to tell either. There are a dozen at the halt. Their officer sleeps in the signal box.
+JOE: The halt. He asked if the engine went down. Then he said: when it comes back up, it stops at the platform.
+AUBERT: You cut my telephone. But you are polite. Go.   · {wireCut}
+REECE: "It stops at the platform." Their own train, at their own halt.
+PRYCE: Trains stop at halts, Corporal.
+REECE: Kent. Did he say it like a timetable?
+JOE: Like an order. To stop something that would rather not stop.
+REECE: "Not their train this morning."
+PRYCE: Stores instead of troops. It still doesn't get through.
+REECE: She asked what we'd do at the halt.
+PRYCE: And I didn't tell her. So she didn't tell me. Fair enough.
+LOFTY: She's had that gate key out since before we came.   · (idle)
+-- 4. The line --
+PRYCE: Two kilometres of this to the outer points. Keep off the ballast.
+REECE: Rust on both rails. Even. Nothing has run on this line for a week or more.
+PRYCE: Kept clear for the troop train.
+LOFTY: A week of rust. What's that tell you, Corp?
+REECE: That no train's been through. Troop or any other.
+LOFTY: So they kept it empty for ours.
+JOE: Or they closed it. Rust does not say which.
+JOE: Chalk on the wagon. A date, nine days ago. And one word: "Hold."
+REECE: Nine days. The same age as your photographs, Sergeant.
+PRYCE: Coincidence is allowed, Corporal.
+REECE: Somebody stopped that wagon nine days ago and never came back.
+PRYCE: Or parked it clear of a troop movement.
+REECE: Then where's the movement? Nine days of nothing.
+PRYCE: Today. Seven-ten.
+JOE: The word was "Hold". Not "Clear".
+PRYCE: You're a signaller, Kent. Not a signalman.
+REECE: Sergeant. The rail is ticking. Something's coming. From behind us.
+PRYCE: Ditch. Faces down.
+CAPTION: An old goods engine and its tender, running backwards toward the coast. No headboard. No tail lamp.
+CAPTION: At the crossing it whistles: long, short, short, long, long. A cock-crow.
+PRYCE: That's the engine going down to fetch our train. So the train is real, and it's on time.
+REECE: A military engine carries a headboard and a tail lamp. That one carried neither.
+TAFF: Why'd it whistle like that? Like a cockerel.
+REECE: Drivers do it passing home. For their wives.
+LOFTY: An army driver's wife doesn't live at Marvaux crossing.
+REECE: No. She doesn't.
+PRYCE: Enough. It's fetching a train. We cut the line.
+PRYCE: Down! A picket, gun on the bank. Reece: north ditch to the culvert, and come up behind it. Tell Bell when.
+CAPTION: The gun fires up the line at us. A minute ago an engine passed under its muzzle and it never fired.
+PRYCE: Gun's out. Up.
+REECE: Two mugs, still warm. They sat here and watched that engine go by. No challenge.
+TAFF: So it's their engine.
+REECE: Or they were ordered to let it pass. That is not the same thing.
+PRYCE: The points won't come to us, Corporal.   · (idle)
+JOE: Nine days. The photographs, and the chalk. I keep coming back to nine days.   · (idle)
+LOFTY: If it's not a troop train, Corp, what is it? You must have a guess.   · (idle)
+PRYCE: The points are west, Corporal.   · (second)
+REECE: Looking at the rust again. It's the same on every length. A whole line, shut.   · (second)
+REECE: It let the engine by, and it fires at us.   · (lull)
+PRYCE: Then it knew the engine was coming. Work on that after.   · (lull)
+-- Branch C: the flak pit (COMBAT, decent battle) --
+PRYCE: That gun is shooting our aircraft down. We stop it.
+LOFTY: Six of them, I count.
+PRYCE: The gun can't aim low. Its crew can.
+PRYCE: Move while it's firing. They're deaf then, and looking up.
+CAPTION: When it fires, the pit vanishes in its own smoke. We run in the noise and lie still in the quiet.
+CAPTION: The gun stops. The morning is suddenly very quiet.
+JOE: Their orders for today. "Seven hours: cease fire at aircraft. Lay the gun on the railway at the outer points."
+REECE: A flak gun aimed at the line, exactly where we're cutting it. From seven. Ten minutes before the train.
+PRYCE: To shoot up whatever follows the train. Not any more.
+PRYCE: Every burst is another aircraft, Corporal.   · (idle)
+JOE: They are arguing about seven o'clock.   · (lull)
+REECE: What about it?   · (lull)
+JOE: Whether they will be finished with us by then. They have somewhere to point that gun.   · (lull)
+-- 5. The outer points --
+PRYCE: There. The outer points. Fourteen hundred metres short of the halt.
+REECE: The outer home signal. Arm at danger, rusted there, wire slack. Nobody has cleared this for a train in days.
+PRYCE: Noted.
+REECE: Sergeant. Rust. A wagon held nine days. An engine with no lamps. A dead signal. I don't think it's a troop train.
+PRYCE: Then what is it?
+REECE: I don't know.
+PRYCE: Now the halt. We take it and hold it, so nobody clears the wreck.
+PRYCE: A dozen, the keeper said, and their officer in the signal box. Take the box and the rest will stop.   · {metWidow}
+PRYCE: More than us. Whoever gives the orders will be somewhere high. That's where we go.   · {!metWidow}
+PRYCE: The sentry says the north side is mined. We go in by the coal stage.   · {boyHeld}
+PRYCE: North by the coal stage, or south through the goods shed. Reece picks.   · {!boyHeld}
+CAPTION: From the coast, a long way off, a whistle. 06:20. Fifty minutes.
+PRYCE: The halt, Corporal. Fifty minutes.   · (idle)
+CAPTION: The signal arm has not moved in days. I keep looking at it anyway.   · (idle)
+-- Branch D: the hut (COMBAT, very brief; then a choice) --
+TAFF: Smoke from that hut. Somebody's in it.
+PRYCE: A sentry on the points. He'll know when the train's due.
+PRYCE: Quietly, then.
+PRYCE: Two, round the wagon. His relief. Now!
+PRYCE: They were coming on to guard these points. For seven-ten.
+CAPTION: A boy off the night watch, asleep with his boots off. He slept through that. I lower my rifle.
+REECE: The working timetable. Seven-ten, "Military", crossed out nine days ago. Under it, in pencil: "7.10, special. M."
+REECE: The troop train was cancelled. Somebody is running another train in its place.
+PRYCE: Then a train still runs at seven-ten. That is all the order needs.
+JOE: He says the north side of the halt is mined. And his order: stop the seven-ten at the platform, and do not fire on the wagons.
+REECE: Stop their own train. And don't shoot at it.   · {boyHeld}
+PRYCE: They've been warned the line is cut. They want their men off alive.   · {boyHeld}
+CAPTION: I take the bolt from his rifle. He watches me do it.
+REECE: "Do not fire on the wagons."
+PRYCE: You'd not fire on your own men.
+REECE: You'd not need telling.
+JOE: He did not know why. Simple reasons, a soldier is told.
+LOFTY: You took his bolt and left him, Corp.
+REECE: He's a boy with a stick now.
+LOFTY: And the troop train's been swapped for something. I don't like that.
+-- Branch E: the farm (COMBAT, decent battle) --
+REECE: Two lorries, engines running, pointed at the halt.
+PRYCE: A reaction section. When we hit the halt, they come.
+REECE: Seven men.
+CAPTION: A walled farmyard. Two lorries. Seven men, two of them in the barn loft.
+PRYCE: Loft first. Bell, hold the gate. Reece: the well, then get under them.
+JOE: They are shouting for the lorry keys. They want to drive to the railway. Not to the halt.
+PRYCE: Loft's quiet. The lorries.
+REECE: Planks and rope ladders, cut to the height of a wagon floor.
+REECE: They weren't going to the halt. They were going to board a moving train.
+PRYCE: Board their own troop train? ... Not today, whatever it was for.
+REECE: You don't board your own train from a lorry.
+PRYCE: You do if you think it won't stop for you.
+REECE: Why wouldn't their own train stop for them?
+PRYCE: They'll move before long. We go in, or we leave it.   · (idle)
+JOE: They want the lorries more than the yard.   · (lull)
+PRYCE: Then they've somewhere to be. So have we.   · (lull)
+-- 6. The foxhole battle --
+TAFF: You think it isn't one.
+REECE: I think I don't know.
+TAFF: Then let's take this halt and be right or wrong quickly.
+CAPTION: Marvaux Halt. A platform, a goods shed, a signal box. Every foxhole and the gun face west, toward the sea. Their backs are to us.
+LOFTY: They're not waiting for us.
+PRYCE: They're waiting for the landing. The signal box is the objective. Hole to hole. Nobody on the track.
+REECE: Sleepers chained across the rails at the platform end. A stop block. For a train. Not for a landing.   · (opt)
+PRYCE: Off the track! They've turned the gun! Coal stage or the shed!
+PRYCE: Lorry, east road! The section from the farm! Bell, your right!   · {!farmTaken}
+CAPTION: A whistle from the west. Nearer. Nobody has time for it.
+PRYCE: Now, Reece! Across, behind the gun!
+PRYCE: Gun's down! The box! Up the steps!
+CAPTION: A lever frame, a stove, an officer in a good coat. He puts his pistol on the train register, squarely, like a pen.
+PRYCE: They've not seen us. Choose a way in, Corporal.   · (idle)
+LOFTY: All dug in facing the sea. Waiting for something to come up that line.   · (idle)
+LOFTY: Their gun was laid down the line to the sea. Not at the beach. At the rails.   · (lull)
+PRYCE: At whatever comes up them. I can see that, Bell.   · (lull)
+-- 6b. The signal box --
+CAPTION: The block bell. Two beats.
+JOE: "Engine passed down five-fifty, allowed. Return seven-ten: three vans. Labour gang and civilians of Marvaux. About two hundred."
+CAPTION: Nobody speaks.
+REECE: It isn't a troop train. The railwaymen took the seven-ten. It's full of their own people, and we have mined the line in front of it.
+JOE: "It stops at the platform." The garrison meant to take it here.   · {phoneAnswered}
+REECE: "Do not fire on the wagons." Because of who is in them.   · {boyHeld}
+REECE: The planks. If it ran the halt, they'd board it from the lorries.   · {farmTaken}
+REECE: And the flak gun, laid on the points. If it ran everything.   · {flakSilent}
+LOFTY: All of us?
+PRYCE: All of us. Timber off the rails. Then the brake van, at the back, as it passes.
+CAPTION: Round the curve from the coast: smoke over the trees. The same engine, chimney-first now. A flat wagon. Three vans. A hand at a vent.
+-- 7. The train --
+CAPTION: The brake van's rail comes level. Wet iron. Now.
+CAPTION: A lantern on the floor. Grey jackets with numbers sewn on. Children asleep on them. Every face turned up at our helmets.
+PRYCE: The plan. We cut these vans loose, so they stop on the hill. Kent, you and the guard hold them on that brake. Reece and I stop the engine.
+CAPTION: A curved roof, a walkway board, the bank going by at a trot. Three vans, a flat wagon, the engine.
+PRYCE: Tracer! The flak gun we left. Flat till it's over!   · {!flakSilent}
+CAPTION: It walks along the roofs and never the sides. No fire on the wagons. They have their order.   · {!flakSilent}
+CAPTION: Quiet to the south. The gun that was to be laid on this line is lying on its side.   · {flakSilent}
+REECE: Bridge! Down! All of you!
+PRYCE: Lorry on the road, planks out. They mean to board. Stop the lorry!   · {!farmTaken}
+CAPTION: The road alongside is empty. The lorries with the planks are in a farmyard, with no distributor caps.   · {farmTaken}
+PRYCE: Two, coming back along the roofs from the flat. Through them.   · {farmTaken}
+PRYCE: Reece, with me, onto the flat. Morgan: cut us off behind.
+CAPTION: The gap opens. A metre. Ten. The vans slow, and stop, and hold.
+CAPTION: The coal stage goes by. Two hundred metres to Taff's charge.
+CAPTION: He has the fireman by the collar, between me and him. A lad. No shot from here that is only one man.
+-- 8. The stand --
+CAPTION: 07:19. Full morning. Steam going sideways across the grass.
+TAFF: Is that thunder?
+PRYCE: The navy. That is what those people were running from.
+CAPTION: MARVAUX HALT
+JOE: Two hundred. I counted to sixty and stopped counting.   · (idle)
+```
+
+#### `R` Reece's stake (28 lines)
+
+```
+-- 0. The aircraft --
+REECE: Red. I was a signalman. I held trains on that colour for twelve years.   · (opt)
+LOFTY: Four okay. Seven-ten, the sergeant says. You're the railwayman, Corp. Do trains keep time in a war?
+-- 2. The pasture --
+LOFTY: You're the railwayman.   · (one of three openings)
+REECE: Signalman. Twelve years.   · (one of three openings)
+LOFTY: So you'll know these points when we find them.   · (one of three openings)
+REECE: I'd know them in the dark.   · (one of three openings)
+-- 3. The lane and the crossing --
+PRYCE: That's why they sent me a signalman.
+REECE: To do what?
+PRYCE: To tell me if the railway is lying.
+REECE: I'll tell you.
+-- 4. The line --
+JOE: I only read it. The corporal worries about it.
+REECE: That's the arrangement.
+-- 5. The outer points --
+REECE: I put a goods train onto an occupied line once. Wrong lever. The driver saw the tail lamp and stopped in time. I've not ignored a sign since.
+REECE: Fair shares, then. You carry the order. I'll carry the doubt.
+-- Branch E: the farm (COMBAT, decent battle) --
+REECE: Fair shares.
+-- 6b. The signal box --
+REECE: That is "train entering section". It's on the branch. Six minutes.
+REECE: The driver won't obey a signal at Marvaux. A red here means the garrison. He'll run it.
+REECE: It's climbing. It'll pass here at a walk and a half. We can get on it, and stop it from the engine.
+-- 7. The train --
+REECE: Guard. Line blocked ahead. Obstruction.
+CAPTION: Three words of railway. He takes one hand down and points at his brake wheel.
+CAPTION: Three turns, till the blocks bite. Not enough to stop her. Enough to slow her.   · (opt)
+CAPTION: The lookout's lamp. Red, level, arm straight, the way you are taught. The driver looks at the lamp, not at me, and shuts the regulator.   · {lampTaken}
+CAPTION: The driver has a shovel raised and has not swung it. He was told about five strangers who were "all right". I say: line blocked. He believes it.   · {lampLeft}
+CAPTION: I lay my rifle on the coal and put both arms up over my head. The railway's danger signal. Two seconds. Then forty years of obeying it.   · {!lampTaken !lampLeft}
+CAPTION: His hand and mine on the brake. She shudders all down her length.
+CAPTION: I look back down the bank for the tail lamp. It is there. Red, steady. This time I am the one who saw it.
+-- 8. The stand --
+REECE: You held one too long once, and lost two men. I'd have done the same.
+CAPTION: The driver walks forward and looks at Taff's work a while. Then he comes back and shakes my hand. Signalman.
+```
+
+#### `P` Pryce's stake (37 lines)
+
+```
+-- 0. The aircraft --
+CAPTION: Sergeant Pryce has checked every static line in this aircraft himself. Twice.   · (opt)
+PRYCE: I've done yours, Corporal. I don't lose men to a strap.   · (opt)
+PRYCE: Morgan. Out.   · (opt)
+-- 2. The pasture --
+REECE: A schoolmaster's hand. Every name printed.   · (opt)
+PRYCE: Geography. Eleven years. Three of my first section had sat in my classroom.   · (opt)
+-- 3. The lane and the crossing --
+PRYCE: Clear. Anyone hit?
+TAFF: No, Sarge. All five.
+-- 4. The line --
+TAFF: Sarge. Have you done one of these before? A demolition.
+PRYCE: One. A bridge.
+TAFF: Did it go?
+PRYCE: It went. Late.
+TAFF: Late how?
+-- 5. The outer points --
+PRYCE: The bridge, Morgan. I had a doubt, and I held the firing an hour to be sure. I was wrong to. It cost me two men.
+PRYCE: So today the charge stays, on time. That's my order, and I carry it.
+-- Branch E: the farm (COMBAT, decent battle) --
+PRYCE: Five of us, a wall, and surprise.
+REECE: You're sure?
+PRYCE: No. But I'd sooner fight them here than have them behind us.
+PRYCE: I don't have that one, Corporal.
+LOFTY: That's the first time he's said so.
+PRYCE: The charge is laid. We go on.
+TAFF: Sarge. Was the bridge like this?   · (lull)
+PRYCE: The bridge was quiet. That was the trouble with it.   · (lull)
+-- 6. The foxhole battle --
+PRYCE: Hold your fire. That's the halt. Count off.
+LOFTY: Bell.
+JOE: Kent.
+TAFF: Morgan. All five, Sarge.
+-- 6b. The signal box --
+PRYCE: On time. Then the charge does its work.
+PRYCE: I laid it. I held to an order nine days dead. Reece: signals. Stop it here.
+PRYCE: You built it right, Morgan. The order was mine.
+-- 7. The train --
+PRYCE: Got you. That's twice today I've hooked you on, Corporal.   · (opt)
+PRYCE: Mine. Don't move, Daniel.   · (opt)
+PRYCE: That'll do, Daniel.   · (opt)
+PRYCE: Reece. All right?   · (lull)
+REECE: Ask me at the engine.   · (lull)
+-- 8. The stand --
+PRYCE: I'd have blown it. I had every sign from you, and I held to the order.
+PRYCE: Then next time I listen to the signalman sooner. Fair shares.
+PRYCE: Daniel. Arthur. Josef. Emrys. People off the line first. Then we find out what we've stopped.
+```
+
+#### `K` Joe's stake (67 lines)
+
+```
+-- 0. The aircraft --
+PRYCE: Kent. Name and number.   · (opt)
+JOE: Kent, Joseph. Two-one-four, seven-seven-oh.
+PRYCE: Again when you're tired. If they take you, that name is all you have.
+JOE: Kent, Joseph. Two-one-four, seven-seven-oh. Kent, Joseph.   · (idle)
+-- 2. The pasture --
+JOE: Two clicks. Kent. I heard you land. You are four metres off.
+JOE: And a garrison at the halt.   · (one of three openings)
+REECE: So we're told.   · (one of three openings)
+JOE: Then I will have work. I speak their language.   · (one of three openings)
+TAFF: Joe. Why'd the sergeant make you say your name, in the plane?
+JOE: Because it is new. Three months old.
+TAFF: What was wrong with the old one?
+JOE: It was from over there. I was born over there.
+TAFF: So if they catch you...
+JOE: I am not a prisoner. I am a traitor. So I do not get caught.
+LOFTY: You read that quick, Kent.
+JOE: It is my job to read their signs. It is why I am here.
+JOE: The sun will be up before we are together. They will see five men, not one.   · (idle)
+-- Branch A: the orchard (non-combat) --
+JOE: I have only the garrison's language. He would not thank me for it.
+-- Branch B: the keeper's cottage (non-combat) --
+PRYCE: Then they know when the train is due. Kent, you talk.
+JOE: In which language, Sergeant? That is the difficulty.
+PRYCE: Kent. Answer it. You're their sentry.   · {!wireCut}
+JOE: (g.l.) Crossing. ... Yes. It passed down at five-fifty. ... All quiet.
+LOFTY: He believed you.
+JOE: That is why I am here. Now you have seen it.
+-- 4. The line --
+LOFTY: You're taking his side, Kent.
+JOE: I am on the side of the rust.
+LOFTY: Why are you here at all? If they'd shoot you?
+JOE: Because I can stand at their door and sound like their sergeant.
+-- Branch C: the flak pit (COMBAT, decent battle) --
+JOE: (g.l., shouted) Out of the pit! You are surrounded!
+JOE: One is coming out. He believed me.
+JOE: And if you had read it? The letter.
+JOE: I think about a sister. I do not know if she is alive.
+-- 5. The outer points --
+PRYCE: Kent. Name and number. Last time before the halt.
+JOE: Kent, Joseph. The number has not changed, Sergeant.
+PRYCE: Good. At the halt you'll be talking to them.
+JOE: What do I tell them?
+PRYCE: That they're cut off. That a battalion is behind us.
+JOE: Five men.
+PRYCE: They won't count, if you sound right.
+JOE: I will sound right. It is the one thing they gave me.
+PRYCE: That's why I drill the name. I want you back.
+JOE: Am I invited? As Kent?
+LOFTY: As whoever you like. You're invited.
+-- Branch D: the hut (COMBAT, very brief; then a choice) --
+JOE: He is from a town forty kilometres from where I was born. He says he was not asleep.
+CAPTION: Joe gives him his boots and points east. He does not put them on until he is past the wagons.
+JOE: Five years ago I was his height, walking the other way.
+PRYCE: Then you know he'll keep walking.
+JOE: I did.
+PRYCE: Good. That's one who is out of it.
+JOE: He will wake soon. Decide before he does.   · (idle)
+-- 6. The foxhole battle --
+CAPTION: One hole on the platform is empty, a blanket folded on its lip. The boy from the hut. He kept walking.   · {boyFreed}
+JOE: The officer is shouting that we are only five.   · (lull)
+PRYCE: He's right.   · (lull)
+-- 6b. The signal box --
+REECE: Joe. The officer's message pad. Read all of it.
+-- 7. The train --
+LABOURER: (g.l.)
+JOE: He is from my country. Taken for the works three years ago. He asks which side we are.
+LOFTY: Go on, Joe. Tell them. They'll believe you.
+CAPTION: Joe tells them. They lie down, all of them, at once.
+JOE: Sergeant. My name was Josef. If I am not taken today, I would like it back.
+PRYCE: Hold that brake, and you'll have it.
+-- 8. The stand --
+LOFTY: You held two hundred people on a hill, Joe.
+JOE: The guard held them. I held the guard.
+LOFTY: You told them the truth, and they believed it.
+JOE: It is easier than the other kind.
+JOE: As Josef.
+JOE: The guard would not let go of the brake. I told him it was over. He believed me.
+PRYCE: So did I. Josef.
+```
+
+#### `L` Lofty's stake (33 lines)
+
+```
+-- 2. The pasture --
+LOFTY: Two hours to the train. I can wait two hours for most things.   · (idle)
+-- 3. The lane and the crossing --
+TAFF: What's in your smock, Lofty? You keep touching it.
+LOFTY: A letter. From Ellen. My wife.
+TAFF: What's it say?
+LOFTY: I've not opened it. It came in March.
+TAFF: March!
+LOFTY: It says I've a child. I know that without opening it.
+TAFF: Then open it, man.
+LOFTY: After the job. Not before.
+LOFTY: Standing. Firing. They can't look up. Go, Corp.
+TAFF: March to June. He's carried that letter three months.   · (idle)
+-- 4. The line --
+LOFTY: Sooner it's cut, sooner I open my letter.
+TAFF: Why wait, though?
+LOFTY: My job is to stand up behind this gun. Read that letter, and I'd keep my head in.
+LOFTY: Standing up. Go, Corp.
+-- Branch C: the flak pit (COMBAT, decent battle) --
+TAFF: Lofty. Keep your head down in this one.
+LOFTY: My job's the opposite, Taff. I told you.
+TAFF: Then I'm staying beside you.
+LOFTY: I stood up the whole of that. That's why the letter stays shut.
+TAFF: You could have been killed, standing like that.
+LOFTY: That's the job.
+LOFTY: I'd have thought about a child I've never seen.
+LOFTY: Still beside me, Taff?   · (lull)
+TAFF: Said I would be.   · (lull)
+-- 5. The outer points --
+TAFF: And then you open the letter.
+LOFTY: Then I open the letter.
+LOFTY: Sooner the halt's ours, sooner I read my letter.   · (idle)
+-- 7. The train --
+LOFTY: Take the gun! I can't climb with it!
+LOFTY: I'm on. Give it back. It's my job.
+LOFTY: Standing up, Sarge. It's what I'm for.   · {!farmTaken}
+CAPTION: The last one looks at Lofty, standing over the gun on a moving roof, and puts his rifle down.
+-- 8. The stand --
+LOFTY: Right. The job's done. It's after. ... Margaret. Seven pounds two.
+CAPTION: A child from the second van has come to see what the tall man is reading. He shows her.
+```
+
+#### `T` Taff's stake (61 lines)
+
+```
+-- 0. The aircraft --
+TAFF: Emrys Morgan. Taff. I'm the one with the explosives, so be nice to me.   · (opt)
+TAFF: I don't like aeroplanes. I'll be all right on the ground. Under it, better still.   · (opt)
+TAFF: My eight charges are in that container. If it's lost, there's no job.   · (opt)
+TAFF: Five okay.
+TAFF: I can't see the ground.
+TAFF: Is it always this loud?   · (idle)
+-- 2. The pasture --
+TAFF: Corp! Morgan. I'm in a ditch, and I'm staying in it till you say.
+TAFF: Did you see where my container went?   · (one of three openings)
+REECE: Into the willow. It's hung up, not lost.   · (one of three openings)
+TAFF: Eight charges. Two for the points. The rest in case.   · (one of three openings)
+REECE: You've done this before?   · (one of three openings)
+TAFF: Underground. Shot-firing at the pit. Never to a railway.   · (one of three openings)
+LOFTY: Why eight charges for one set of points, Taff?
+TAFF: Two do it. The rest is in case I get it wrong.
+LOFTY: Do you get it wrong?
+TAFF: Not yet.
+JOE: How old are you, Morgan?
+TAFF: Twenty-one. Why does everybody ask?
+TAFF: That's my charges up the willow. Cut the left riser, Corp. No charges, no job.
+TAFF: Dry. All eight. Now I'm worth bringing.
+-- 4. The line --
+PRYCE: I'll tell you at the points. How old are you, Morgan?
+TAFF: Twenty-one, Sarge.
+PRYCE: On paper. Lay it like a man of twenty-one.
+TAFF: I've never blown a railway. I keep seeing the wheel go over it.   · (idle)
+-- Branch C: the flak pit (COMBAT, decent battle) --
+TAFF: One of their own shells in the breech, backwards. Stand clear.
+-- 5. The outer points --
+PRYCE: Morgan. Here. The train will be climbing, slow. Lay it.
+TAFF: Hand me them as I ask, Corp. Two charges, against the rail.
+TAFF: The switch, under the rail. The first wheel over it sets it off.
+TAFF: And a second igniter on the sleeper. If anyone lifts the switch, that fires it.
+TAFF: Ballast back. Now nobody can tell.
+REECE: Could you take it out again?
+TAFF: Me. Ten minutes, steady hands. Nobody else. That's how you build one properly.
+PRYCE: It's a good job, Morgan.
+TAFF: It's under there now. I can't stop thinking it's under there.   · (idle)
+TAFF: Mind the ballast by the points, Corp. I can't tell which is mine now, either.   · (second)
+-- Branch D: the hut (COMBAT, very brief; then a choice) --
+REECE: And we've just mined them under his nose.
+-- Branch E: the farm (COMBAT, decent battle) --
+PRYCE: Morgan: distributor caps. Both lorries.
+-- 6. The foxhole battle --
+TAFF: Corp. If I dig you a hole in there, get in it.
+REECE: I will.
+TAFF: I laid that charge for a troop train.
+REECE: I know.
+TAFF: Six seconds and a bit of quiet, Corp.
+TAFF: There. Get in it. You promised.
+TAFF: Stop! Mines. Don't move your feet, Corp. I'm coming to you.   · {!boyHeld}
+TAFF: Walk where I walked.   · {!boyHeld}
+TAFF: Corp, are you in my hole?   · (lull)
+REECE: I'm in it.   · (lull)
+-- 6b. The signal box --
+TAFF: I can't lift it in time. Ten minutes, and fourteen hundred metres to run first. I built it too well.
+-- 7. The train --
+PRYCE: Over the roofs to the front van. Morgan, the coupling is yours.
+TAFF: On the roof. While it's moving.
+LOFTY: You jumped out of an aeroplane this morning, Taff. This one's on the ground.
+TAFF: I uncoupled coal trams at the pit when I was fifteen. Lofty, hold my belt. Corp, say when the buffers close.
+REECE: Now.
+CAPTION: Stopped. Sixty metres short of the charge. The guard's brake bought half of them.   · {brakeOn}
+CAPTION: Stopped. Twenty-five metres short of the charge. I can count the sleepers.   · {!brakeOn}
+TAFF: Lofty!   · (lull)
+LOFTY: I've got your belt. I've had you all day.   · (lull)
+-- 8. The stand --
+TAFF: Twenty-five metres. Sarge, can I have my ten minutes now?
+PRYCE: Take twenty, Emrys. You laid it right and you'll lift it right. And you're nineteen. I have always known.
+TAFF: Nineteen, Sarge.
+TAFF: Ten minutes and it's out. Somebody time me.   · (idle)
+```
+
+#### `W` The Plough (12 lines)
+
+```
+-- 0. The aircraft --
+LOFTY: Arthur Bell. Lofty, for reasons you can see. My mother keeps a pub, the Plough. After this job, I'm buying.   · (opt)
+-- 2. The pasture --
+LOFTY: Good. After the job I'm buying you a drink at the Plough.   · (one of three openings)
+-- Branch C: the flak pit (COMBAT, decent battle) --
+LOFTY: Then we both find out after, Joe. Bring her to the Plough.
+-- 5. The outer points --
+LOFTY: When it's done, you're all coming to the Plough.
+TAFF: All of us?
+LOFTY: Every man who walks out of that halt.
+LOFTY: Sarge? You're coming.
+PRYCE: Get us through the halt first, Bell.
+-- 7. The train --
+LOFTY: Sarge! The Plough! You never answered!
+PRYCE: I'm coming, Bell! Tell your mother!
+-- 8. The stand --
+LOFTY: Find your sister. Then bring her to the Plough.
+LOFTY: The Plough, then. All five. The sergeant said so. I've witnesses.
+```
+
+#### `X` The load on the flat (5 lines)
+
+```
+-- 6b. The signal box --
+JOE: "Stop at platform. No fire on the wagons. Secure the consignment on the flat wagon before all else."
+-- 7. The train --
+PRYCE: Just us, Corporal. Four of them between here and the engine, and whatever's under that tarpaulin.
+-- 8. The stand --
+REECE: The load on the flat. The pad said to secure it "before all else". Before two hundred people.
+JOE: A stencil. "Works Nineteen. Return to", and a place name. Is it on your map, Sergeant?
+PRYCE: No. Eleven years of geography. It isn't on anybody's.
 ```
 
 ---
@@ -1704,10 +2281,12 @@ corner. The aircraft and the train both depend on the rotation buttons.
   - **Legs.** Each sandbox declares its legs as polylines with a length (the leg table in section 4). The player's progress
     along the current leg is measured in metres, not seconds.
   - **A queue of runs keyed to legs.** Entering a leg queues its run. A leg already walked queues its second-pass run
-    instead; a leg with neither falls back to the idle rotation. Branch spurs have an out run and a back run, the back run
+    instead; a leg with neither falls back to the idle queue. Branch spurs have an out run and a back run, the back run
     chosen by the flags the branch just set.
   - **Pacing by distance.** The next line of a run is released when the player has walked about seven metres since the last
-    one, and not less than 2.2 seconds after it: a comfortable line every two and a half to three seconds at walking pace. So the talk keeps step with the walking: stop, and it stops after the
+    one, and not less than 2.2 seconds after it: a comfortable line every two and a half to three seconds at walking pace.
+    A bubble stays up for 0.28 seconds a word, with a floor of 2.2 seconds, so the few longer lines (a man stating his
+    stake) hold for three to four seconds and the next line waits for them. So the talk keeps step with the walking: stop, and it stops after the
     current line; run, and it runs. If the leg ends with lines left (legs are cut to finish one line short, so the last line lands on arrival), they play at
     2.6 seconds each while the squad forms up,
     unless the next beat cuts them.
@@ -1723,10 +2302,22 @@ corner. The aircraft and the train both depend on the rotation buttons.
     typing effect) pinned just above the speaker's head and nudged away from the player's character and from the centre of
     the screen. At most two visible: the current line and the one before it, fading. Set-piece beats keep the larger bubble.
     Mission lines also write the objective at the top of the screen.
-  - **Idle.** Twelve seconds without movement outside a fight plays the next idle exchange in rotation; none repeats until
-    all have played.
-  - **Lulls.** In the three long fights and on the train, four seconds without a shot from either side while the player is
-    in cover plays one in-cover exchange for that place; each plays once.
+  - **Idle is a one-shot queue, not a rotation.** Each sandbox and each branch has its own short queue (the `.i` lines).
+    Twelve seconds without movement outside a fight plays the next line in that queue; the following one needs another
+    twelve seconds. When the queue is empty the squad is silent. Nothing loops, and a line once said is never said again
+    in the playthrough, including after a restart from a checkpoint.
+  - **Lulls.** Four seconds without a shot from either side while the player is in cover plays the next `.L` pair for that
+    fight; each plays once.
+  - **A said-set.** Keep one set of every line id that has been shown, saved with the flags. Runs, idles, lulls, second-pass
+    lines, pick-ups and barks all check it before speaking. Barks marked `[F]` are the only lines exempt.
+  - **Threads are data, not a system.** The thread tag on each line is for reading and testing; the runner needs no thread
+    queue. What it does need is order: a run's lines assume the earlier runs on the main line were offered, so legs must be
+    walked in sequence (they are, the map is linear) and a run that was cut and never resumed must not be skipped silently
+    when it carries a first statement of a fact. Mark those lines `must` (W2c.4–W2c.6, W3a.2–W3a.8, W3b.2, W4a.8, W4c.8,
+    W4d.2–W4d.4): if a run is cut before a `must` line, that line is carried to the front of the next run.
+- **Barks.** Seventy-two lines in twelve groups. A group picks at random among its unsaid lines; when none are left it uses
+  its `[F]` fallback, which may repeat. Never the same line twice running even for fallbacks; if the fallback was the last
+  bark from that group, stay silent.
 - **The reply system.**
   - **Interface.** When a reply moment opens, two or three tap targets appear in a short stack beside Reece, on the side
     away from the speaker, each at least 44 pixels high: the attitude as a small tag and the first few words of the reply
@@ -1765,6 +2356,24 @@ corner. The aircraft and the train both depend on the rotation buttons.
   and signal, water tower, the hut, the farmyard with two lorries, the halt's three buildings and its sleeper block, the
   cutting and the farm bridge.
 
+### What the rewrite changes for what is already built (aircraft to the outer points)
+
+1. **Replace all dialogue data for sandboxes 0 to 5 and branches A to E** with section 9. Line ids have changed; nothing
+   from the old script survives except by coincidence.
+2. **Idle exchanges:** delete the global rotation of twelve. Add per-sandbox one-shot queues (`0.i*`, `2.i*`, `3.i*`, `4.i*`,
+   `5.i*`, `A.i1` to `E.i1`), and silence when a queue is empty.
+3. **A said-set**, checked by everything that speaks, so no line is ever shown twice.
+4. **`must` lines** carried forward when a run is cut (list in the walk-and-talk notes above).
+5. **Barks:** larger pools, never-twice, `[F]` fallbacks.
+6. **Second-pass runs** are now one or two lines each and go through the said-set like everything else.
+7. **In-a-lull lines** are now per fight (`4.L`, `C.L`, `E.L`, `6.L`, `7.L`), each once.
+8. **Replies:** R11 is gone; R01 to R10, R12 to R16 and R25 to R26 are rewritten (same mechanics, new text and, for R01, R06,
+   R09 and R10, new effects on `doubt`). The tally variants are now V.01 to V.10.
+9. **Cut content to remove from data and from any art that referenced it:** the nickname "Rivets"; the ham; hymns and
+   chapels; the shovel jokes; "six foot four and a half"; the cat; Dai Pugh; Taff's lesson in the garrison's language.
+10. **New small things the script now refers to:** Lofty visibly stands to fire when Cover me is used (he says so); in
+    branch C, Taff stays beside Lofty; at 7.28 a defender surrenders to Lofty.
+
 ### Steps
 Each ends in something that can be played or seen on the prototypes page.
 
@@ -1774,9 +2383,10 @@ Each ends in something that can be played or seen on the prototypes page.
    *Check: take the gun by a flank with Lofty covering; it reads at 480 lines.*
 2. **The train as a model**, standing on track in `bocage` daylight and in `sunrise`, every animation running, the camera free to turn round
    it. No gameplay. *Check: by eye, all seven vehicles; the firebox light on the tender; the tail lamp.*
-3. **Script runner, speaker bubbles, examine hotspots, objective line, flags, the walk-and-talk system and the reply system.**
+3. **Script runner, speaker bubbles, examine hotspots, objective line, flags, the said-set, the walk-and-talk system and
+   the reply system.**
    *Check: in a grey-box pasture, walk legs 2a to 2c: the runs keep step with walking, stop when the player stops, are cut
-   by an examine and picked up afterward, and no two men ever talk at once. Stand still: an idle exchange plays. A reply
+   by an examine and picked up afterward, and no two men ever talk at once. Stand still: the idle queue plays one line at a time and then goes quiet for good. A reply
    moment opens on the move, can be answered without stopping, times out to its default, and a later line changes with the
    tally.*
 4. **Sandbox streaming.** *Check: grey-box pasture to grey-box lane and back out of a branch, flags kept.*

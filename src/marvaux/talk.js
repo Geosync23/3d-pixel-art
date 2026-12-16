@@ -11,7 +11,7 @@
 // Pacing rules (docs/WW2_CAMPAIGN.md section 10): a run releases a line about every 7 m and never less than 2.2 s after the
 // last; lines left when the leg ends play 2.6 s apart; a run cut by a beat resumes with the cut speaker's pick-up line
 // unless it was within its last two lines, in which case it is dropped.
-import { line as scriptLine, RUN, REPLY, NOTICE, PICKUPS, IDLES, SECOND_PASS, VARIANTS, SPEAKERS, holds } from './script/index.js';
+import { line as scriptLine, RUN, REPLY, NOTICE, PICKUPS, IDLES, SECOND_PASS, VARIANTS, SPEAKERS, THREADS, holds } from './script/index.js';
 
 const SPACING = 7;          // metres between run lines
 const MIN_GAP = 2.2;        // seconds between run lines
@@ -37,10 +37,20 @@ export function createTalk(app, opts) {
   const speaking = () => current && now < current.until;
 
   // ---------- showing one line ----------
+  // NOTHING IS SAID TWICE. Every line with an id is one-shot for the save: it is noted in the state when it is shown
+  // (so it holds across reloads, coming back into a sandbox, a branch out and back, a fight begun again), and a line
+  // that has been said is never shown again, whoever asks for it. The queues below also leave said lines out when they
+  // are built, so an exchange does not stall on one.
+  const wasSaid = (id) => !!id && state.isDone('said:' + id);
+  talk.wasSaid = wasSaid;
   function show(l, kind, extra = {}) {
+    if (wasSaid(l.id)) return 0;
+    if (l.id) state.markDone('said:' + l.id);
     const ctx = opts.context();
     const entry = {
       t: +now.toFixed(2), id: l.id || null, speaker: l.speaker, text: l.text, kind,
+      // the thread a line belongs to (a story the men come back to), so one thread can be read straight through
+      thread: l.thread || extra.thread || null,
       sandbox: ctx.sandbox, leg: ctx.leg, progress: ctx.progress === null ? null : +ctx.progress.toFixed(1), odo: +ctx.odo.toFixed(1), ...extra,
     };
     const dur = readTime(l.text, kind);
@@ -70,12 +80,12 @@ export function createTalk(app, opts) {
     for (const id of ids) {
       const l = scriptLine(id);
       if (!l) throw new Error(`talk.beat: no line ${id}`);
-      if (!holds(l.if, state)) continue;
+      if (!holds(l.if, state) || wasSaid(id)) continue;
       // tally variants: a V line may replace this one or sit before or after it
       const before = VARIANTS.filter((v) => v.line === id && v.where === 'before' && holds(v.if, state));
       const replace = VARIANTS.find((v) => v.line === id && v.where === 'replaces' && holds(v.if, state));
       const after = VARIANTS.filter((v) => v.line === id && v.where === 'after' && holds(v.if, state));
-      lines.push(...before, replace || l, ...after);
+      lines.push(...[...before, replace || l, ...after].filter((x) => !wasSaid(x.id)));
     }
     beats.push({ lines, i: 0, done });
     interruptRun();
@@ -138,7 +148,9 @@ export function createTalk(app, opts) {
     state.replies[ro.r.id] = key;
     if (opts.events) opts.events.emit('reply:choose', { id: ro.r.id, key });
     for (const k of Object.keys(o.moves)) state.tally[k] += o.moves[k];
-    replyTail.push({ l: { id: `${ro.r.id}${key}`, speaker: 'reece', text: o.text }, kind: 'reply', extra: { tag: o.tag } });
+    // an option's button is short; what he then says may be a fuller line of the script (o.says)
+    const full = o.says ? scriptLine(o.says) : null;
+    replyTail.push({ l: full && !wasSaid(full.id) ? full : { id: `${ro.r.id}${key}`, speaker: 'reece', text: o.text }, kind: 'reply', extra: { tag: o.tag } });
     replyTail.push({ l: { id: `${ro.r.id}${key}.answer`, speaker: o.answer.speaker, text: o.answer.text }, kind: 'answer' });
     endReply();
   }
@@ -155,7 +167,9 @@ export function createTalk(app, opts) {
     }
     if (d.option) return choose(d.option);
     state.replies[ro.r.id] = 'silence';
-    if (d.notice) replyTail.push({ l: NOTICE[d.notice], kind: 'notice' });
+    // somebody notices the silence, once: the same remark is not made again
+    if (d.notice && !wasSaid(d.notice)) replyTail.push({ l: NOTICE[d.notice], kind: 'notice' });
+    else if (d.notice) { /* said before: the silence stands */ }
     else if (d.line) replyTail.push({ l: { id: `${ro.r.id}.default`, ...d.line }, kind: 'notice' });
     else if (d.then) replyTail.push({ l: scriptLine(d.then), kind: 'beat' });
     endReply();
@@ -198,11 +212,35 @@ export function createTalk(app, opts) {
   // { run, lines, i, legId, base, lastP, lastT, spacing, cut: speaker | null, finished }
   let rs = null;
   let pickupTurn = 0;
+  // A run's lines. Either its own fixed lines (run.lines), or, for a run that names threads, the NEXT unplayed beats of
+  // those threads: { threads: ['letter', 'joe'], take: 6 } draws up to six lines, thread by thread in the order given
+  // ({ take: { letter: 4, joe: 2 } } to split it), so a conversation goes on from where it stopped on an earlier leg
+  // instead of each leg owning a topic. A thread line is [id, speaker, text, { if, with }]: `if` a condition on the
+  // state, `with: n` keeps it with the n lines after it (a question is not drawn without its answer).
+  const drawThread = (name, n) => {
+    const out = [];
+    const list = THREADS[name] || [];
+    for (let i = 0; i < list.length && out.length < n; i++) {
+      const [id, speaker, text, o = {}] = list[i];
+      if (wasSaid(id) || !holds(o.if, state)) continue;
+      const group = [{ id, speaker, text, thread: name }];
+      for (let k = 1; k <= (o.with || 0) && list[i + k]; k++) group.push({ id: list[i + k][0], speaker: list[i + k][1], text: list[i + k][2], thread: name });
+      i += o.with || 0;
+      out.push(...group.filter((l) => !wasSaid(l.id)));
+    }
+    return out;
+  };
+  talk.threadLeft = (name) => (THREADS[name] || []).filter(([id]) => !wasSaid(id)).length;
   const linesOf = (run) => {
     const out = [];
-    for (const id of run.opens || []) out.push(scriptLine(id));
-    for (const [id, speaker, text] of run.lines) out.push({ id, speaker, text });
-    return out;
+    const tag = run.thread || run.pair || null;
+    for (const id of run.opens || []) out.push({ ...scriptLine(id), thread: scriptLine(id).thread || tag });
+    for (const [id, speaker, text] of run.lines || []) out.push({ id, speaker, text, thread: tag });
+    for (const name of run.threads || []) {
+      const n = typeof run.take === 'object' ? run.take[name] ?? 0 : Math.max(0, (run.take ?? 6) - out.filter((l) => l.fromThread).length);
+      out.push(...drawThread(name, n).map((l) => ({ ...l, fromThread: true })));
+    }
+    return out.filter((l) => !wasSaid(l.id));
   };
   function interruptRun() {
     if (!rs || rs.finished || rs.i === 0) return;
@@ -298,8 +336,9 @@ export function createTalk(app, opts) {
     if (rs.cut) {
       if (!w.moving && !talk.hurry) return false;
       // walking again: the man who was cut off picks it up
-      const mine = PICKUPS.filter((p) => p[1] === rs.cut);
-      const p = mine[pickupTurn++ % Math.max(1, mine.length)];
+      // each pick-up line once; when a man has used his, he simply goes on
+      const mine = PICKUPS.filter((p) => p[1] === rs.cut && !wasSaid(p[0]));
+      const p = mine[0];
       rs.cut = null;
       if (p && opts.present(p[1])) {
         show({ id: p[0], speaker: p[1], text: p[2] }, 'pickup', { run: rs.run.id });
@@ -322,7 +361,7 @@ export function createTalk(app, opts) {
     while (l && !opts.present(l.speaker)) l = rs.lines[rs.i++];
     if (l) {
       stopMinor();
-      show(l, 'run', { run: rs.run.id });
+      show(l, 'run', { run: rs.run.id, thread: l.thread });
       rs.lastP = w.progress;
       rs.lastT = now;
     }
@@ -339,17 +378,22 @@ export function createTalk(app, opts) {
     minor = null;
   };
   function startMinor(run, kind) {
-    const lines = run.lines.map(([id, speaker, text]) => ({ id, speaker, text }));
-    if (!lines.every((l) => opts.present(l.speaker))) return false;
+    const lines = run.lines.map(([id, speaker, text]) => ({ id, speaker, text, thread: run.thread || (kind === 'idle' ? 'idle' : run.pair) || null })).filter((l) => !wasSaid(l.id));
+    if (!lines.length || !lines.every((l) => opts.present(l.speaker))) return false;
     minor = { run, lines, i: 0, kind, nextAt: now };
     return true;
   }
   function nextIdle() {
-    // in rotation; none repeats until all have played; skip exchanges whose speakers have not joined yet
-    for (let k = 0; k < IDLES.length; k++) {
-      const run = IDLES[(state.idleNext + k) % IDLES.length];
+    // ONE-SHOT: each idle exchange is heard once in a play-through, and when they have all been heard the men are quiet.
+    // An exchange may be keyed to a place and a point in the story: { sandbox: 'line' | ['line', 'points'], if: 'cond' };
+    // the first one in the list that fits, whose speakers are all here, is the one that plays.
+    const w = walkInfo;
+    for (const run of IDLES) {
+      if (state.isDone('run:' + run.id)) continue;
+      if (run.sandbox && ![].concat(run.sandbox).includes(w.sandbox)) continue;
+      if (!holds(run.if, state)) continue;
       if (startMinor(run, 'idle')) {
-        state.idleNext = (state.idleNext + k + 1) % IDLES.length;
+        state.markDone('run:' + run.id);
         return true;
       }
     }
@@ -364,7 +408,7 @@ export function createTalk(app, opts) {
         return;
       }
       const l = minor.lines[minor.i++];
-      const dur = show(l, minor.kind === 'second' ? 'run' : 'idle', { run: minor.run.id });
+      const dur = show(l, minor.kind === 'second' ? 'run' : 'idle', { run: minor.run.id, thread: l.thread });
       minor.nextAt = now + Math.max(dur + 0.3, minor.kind === 'second' ? LEFTOVER_GAP : 2.4);
       return;
     }

@@ -241,6 +241,8 @@ export function buildPasture(app, P) {
   L.field('stubble', { x0: 14, x1: 34, z0: 3.4, z1: 24 });
   L.boundary('hedgebank', [[12.5, -26], [11.5, -8], [12.8, 8], [12, 26]], { gaps: [{ at: 0.51, width: 3.6, gate: true }] });
   L.boundary('wire', [[14, 2.6], [34, 2.4]]);
+  // the hedge corner in the south-west, where the third man comes down
+  L.boundary('hedgebank', [[-36, 8.6], [-34, 12.4], [-34.4, 20], [-33, 26]], { trees: false });
   // the track: in from the west, through the gate, and out through the trees to the lane. Where it leaves is "the gap".
   // ground you can read at a glance: cattle tracks worn to the trough and the gate, a pale verge along the cart track
   L.band('dry', [[-30, -16], [-22, -8], [-12, -3], [-4, -0.6]], { width: 0.9, wobble: 0.3 });

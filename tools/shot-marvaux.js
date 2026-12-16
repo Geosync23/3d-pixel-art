@@ -40,7 +40,10 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   p.on('console', (m) => m.type() === 'error' && fail(name, 'console error: ' + m.text().slice(0, 300)));
   p.on('pageerror', (e) => fail(name, 'page error: ' + e.message));
   const M = (fn, arg) => p.evaluate(fn, arg);
+  // a play-through is everything from one fresh start (#new) to the next: nothing may be said twice inside one
+  let playthrough = 0;
   const open = async (hash) => {
+    if (hash === 'new') playthrough++;
     // a change of hash alone does not reload the page: leave it first
     await p.goto('about:blank');
     await p.goto('file://' + page + (hash ? '#' + hash : ''));
@@ -137,7 +140,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
       console.log(`[${name}] ${title}, ${T.length} lines:`);
       for (const e of T) console.log(`  ${String(e.t).padStart(6)}  ${(e.sandbox + ':' + (e.leg || '-')).padEnd(15)} ${String(e.progress ?? '').padStart(5)}  ${e.kind.padEnd(7)} ${(e.id || '').padEnd(12)} ${e.speaker.toUpperCase()}: ${e.text}${e.cut ? '   [cut]' : ''}${e.overlap ? '   [OVERLAP]' : ''}`);
     }
-    allLines.push(...T);
+    allLines.push(...T.map((e) => ({ ...e, pt: playthrough })));
     const s = await M(() => window.__marvaux.silence);
     for (const k of Object.keys(s)) silence[k] = Math.max(silence[k] || 0, s[k]);
     const l = await M(() => window.__marvaux.legLog());
@@ -667,6 +670,19 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   const strays = T.filter((e) => !texts.has(e.text));
   if (strays.length) fail(name, `${strays.length} lines not in the script, first: ${strays[0].text}`);
   if (!T.some((e) => e.kind === 'pickup')) fail(name, 'no run was cut and resumed with a pick-up line');
+  // NOTHING IS SAID TWICE in a play-through: not across reloads, sandbox re-entry, a branch out and back or a fight.
+  // Counted on the text a player reads (speaker and words), so two ids with the same words count too.
+  const heard = new Map();
+  for (const e of T) {
+    const k = `${e.pt}|${e.speaker}|${e.text}`;
+    if (!heard.has(k)) heard.set(k, []);
+    heard.get(k).push(e);
+  }
+  const repeats = [...heard.values()].filter((v) => v.length > 1);
+  for (const v of repeats) console.log(`[${name}] HEARD ${v.length} TIMES: ${v[0].speaker.toUpperCase()}: ${v[0].text}   (${v.map((e) => `${e.id || e.kind} in ${e.sandbox}${e.leg ? ':' + e.leg : ''} at ${e.t}`).join('; ')})`);
+  const mainRepeats = repeats.filter((v) => v[0].pt === 1).length;
+  console.log(`[${name}] lines heard more than once: ${repeats.length} in all play-throughs, ${mainRepeats} in the main run of ${T.filter((e) => e.pt === 1).length} lines`);
+  if (repeats.length) fail(name, `${repeats.length} lines were said more than once`);
   // pacing: the gap between consecutive lines of the same walk-and-talk run
   const gaps = [];
   for (let i = 1; i < T.length; i++) if (T[i].kind === 'run' && T[i - 1].kind === 'run' && T[i].run === T[i - 1].run && !T[i - 1].cut && T[i].t > T[i - 1].t) gaps.push(T[i].t - T[i - 1].t);
@@ -675,7 +691,13 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   if (gaps.length && (mean < 2.2 || mean > 3.4)) fail(name, `walk-and-talk pacing is ${mean.toFixed(2)} s a line, wanted about 2.5-3`);
   if (gaps.length && Math.min(...gaps) < 2.15) fail(name, `two run lines only ${Math.min(...gaps).toFixed(2)} s apart`);
   console.log(`[${name}] longest silence while walking, by leg (s):`, JSON.stringify(Object.fromEntries(Object.entries(silence).map(([k, v]) => [k, +v.toFixed(1)]))));
-  for (const [k, v] of Object.entries(silence)) if (v > 4.05) fail(name, `${v.toFixed(1)} s of silent walking on ${k}`);
+  // on a leg the walk is talked through. Off the legs (wandering, a branch walked a second time) the men talk only while
+  // they have something new to say: the one-shot idle lines run out and then they are quiet, which is reported, not failed
+  for (const [k, v] of Object.entries(silence)) {
+    if (v <= 4.05) continue;
+    if (/:off-leg$/.test(k)) console.log(`[${name}] quiet: ${v.toFixed(1)} s of walking with nothing said, ${k}`);
+    else fail(name, `${v.toFixed(1)} s of silent walking on ${k}`);
+  }
   console.log(`[${name}] legs, measured: id, metres, table, seconds spent on it`);
   for (const sb of Object.keys(legs)) for (const id of Object.keys(legs[sb])) console.log(`  ${id.padEnd(7)} ${legs[sb][id].length.toFixed(1).padStart(5)} m   table ${String(legs[sb][id].table).padStart(3)} m   ${legs[sb][id].movingTime.toFixed(1).padStart(5)} s`);
   console.log(`[${name}] cost per sandbox (one frame): draw calls, triangles drawn, meshes, point lights, geometries held, dressing pieces`);
