@@ -8,6 +8,7 @@ import { createApp, character, pointerInput, hud, blink, stepped, css, STANCES, 
 import { DROP as P, flat } from './palettes.js';
 import { buildPlane, CABIN } from './drop-plane.js';
 import { buildMap, buildPasture, canopy, PASTURE } from './drop-field.js';
+import { createDaylight, layMist, MORNING } from './daylight.js';
 
 const LINES = [230, 360, 480, 640];
 const ISO_AZ = Math.atan2(-1, 1.25);
@@ -71,8 +72,10 @@ export function drop(options = []) {
     app.camera.lookAt(rig.target);
     app.camera.zoom = 20 / rig.view;
     app.camera.updateProjectionMatrix();
-    moon.position.set(rig.target.x + 18, rig.target.y + 30, rig.target.z + 14);
-    moon.target.position.copy(rig.target);
+    if (S.phase !== 'field') {
+      moon.position.set(rig.target.x + 18, rig.target.y + 30, rig.target.z + 14);
+      moon.target.position.copy(rig.target);
+    }
   };
   rig.snap = () => {
     rig.target.copy(rig.want);
@@ -100,6 +103,24 @@ export function drop(options = []) {
   const pasture = buildPasture(app, P);
   map.group.visible = false;
   pasture.group.visible = false;
+  // the pasture has a clock: night when he lands, then a quick, colourful sunrise (see daylight.js)
+  const day = createDaylight(app, {
+    sun: moon,
+    hemi: sky,
+    water: pasture.L.water,
+    glint: pasture.L.glint,
+    mist: layMist(app, pasture.L, { extra: [[PASTURE.taff.x, PASTURE.taff.z, 9, 6], [-22, -3, 15, 9], [22, 12, 16, 10]] }),
+  });
+  // out of the pasture the picture goes back to the night palette and the plain moon
+  const nightLook = () => {
+    scene.fog = null;
+    app.look.setPalette(flat(P));
+    moon.color.setHex(0xa8c0f0);
+    sky.groundColor.setHex(P.night[1]);
+    uniform.top.color.setHex(P.olive[4]);
+    uniform.pants.color.setHex(P.olive[3]);
+    day.refresh();
+  };
 
   // ---------- the men ----------
   const uniform = { skin: T(P.skin[1]), top: T(P.olive[4]), pants: T(P.olive[3]), boot: T(P.mud[0]), glove: T(P.skin[1]) };
@@ -346,6 +367,7 @@ export function drop(options = []) {
   }
   function enterPlane() {
     S.phase = 'plane';
+    nightLook();
     plane.group.visible = true;
     map.group.visible = false;
     pasture.group.visible = false;
@@ -626,6 +648,7 @@ export function drop(options = []) {
 
   function enterDescent(opts = {}) {
     S.phase = 'descent';
+    nightLook();
     plane.group.visible = false;
     pasture.group.visible = false;
     map.group.visible = true;
@@ -802,7 +825,7 @@ export function drop(options = []) {
     const lx = THREE.MathUtils.clamp(landing.x ?? -12, A.x0 + 3, A.x1 - 6);
     const lz = THREE.MathUtils.clamp(landing.z ?? -4, A.z0 + 3, A.z1 - 4);
     S.accuracy = Math.round(Math.hypot((landing.x ?? lx) - lx, (landing.z ?? lz) - lz));
-    const wet = pasture.terrain(lx, lz).tone >= 4;
+    const wet = pasture.wet(lx, lz);
     F.marsh = wet;
     // which of them is nearest decides who he finds first, and what that man says about the landing
     F.zone = ['lofty', 'taff', 'joe'].sort((a, b) => Math.hypot(A[a].x - lx, A[a].z - lz) - Math.hypot(A[b].x - lx, A[b].z - lz))[0];
@@ -829,7 +852,7 @@ export function drop(options = []) {
       ch.place(THREE.MathUtils.clamp(A[id].x * push, A.x0 + 1.5, A.x1 - 1.5), THREE.MathUtils.clamp(A[id].z * push, A.z0 + 2, A.z1 - 1));
     }
     // Joe came down in the hedge and is hanging in his harness, boots a foot off the ground
-    men.joe.place(A.joe.x - 1.6, A.joe.z);
+    men.joe.place(A.joe.x - 1.2, A.joe.z);
     men.joe.lift = 0.85;
     men.joe.stance = 'hang';
     men.joe.pose = { ...STANCES.hang };
@@ -846,10 +869,14 @@ export function drop(options = []) {
     reece.place(lx, lz);
     myChute.position.set(lx - 2.2, pasture.groundY(lx - 2.2, lz + 0.8) + 0.2, lz + 0.8);
     myChute.visible = true;
-    sky.color.setHex(P.night[5]);
-    sky.intensity = 3.0;
-    moon.intensity = 3.0;
-    scene.background.setHex(P.night[1]);
+    // khaki smocks: against the grass they read as men once there is light to see them by
+    uniform.top.color.setHex(MORNING.mud[5]);
+    uniform.pants.color.setHex(MORNING.mud[4]);
+    scene.fog = new THREE.Fog(0x05070c, 100, 142);
+    F.clock = landing.clock ?? 0;
+    F.clockHeld = landing.clock !== undefined;
+    day.refresh();
+    day.set(F.clock);
     rig.viewWant = narrow() ? 18 : 13.5;
     rig.want.set(lx, 1.2, lz);
     rig.snap();
@@ -879,7 +906,7 @@ export function drop(options = []) {
     });
     look('silk', () => [myChute.position.x, myChute.position.y + 0.5, myChute.position.z], () => [['reece', 'Silk. In a month somebody here will be wearing it.']]);
     look('cow', () => [A.cow.x, pasture.groundY(A.cow.x, A.cow.z) + 1, A.cow.z], () => [['reece', 'It was dead before tonight. I am glad of that, which is a strange thing to be glad of.']]);
-    look('ditch', () => [-2, pasture.groundY(-2, -10.4) + 0.6, -10.4], () => [['reece', 'Cut straight, kept clear. Somebody loves this field.']]);
+    look('ditch', () => [-12, pasture.groundY(-12, -11.2) + 0.6, -11.2], () => [['reece', 'Cut straight, kept clear. Somebody loves this field.']]);
     look('willow', () => [A.willow.x, pasture.groundY(A.willow.x, A.willow.z) + 2.6, A.willow.z + 0.8], () => [['reece', 'A pollard willow. Somebody cuts it every few years, and means to again.']]);
     look('bundle', () => [A.bundle.x, pasture.groundY(A.bundle.x, A.bundle.z) + 0.9, A.bundle.z], () => [['reece', "The gun's container, with its lamp still going. Lofty will want this more than he wants me."]]);
     look('sign', () => [A.signpost.x, pasture.groundY(A.signpost.x, A.signpost.z) + 2.6, A.signpost.z], () => (men.joe.found
@@ -908,6 +935,8 @@ export function drop(options = []) {
     ch.found = true;
     ch.revealed = true;
     F.found.push(id);
+    // each man found brings the morning on, so the light keeps pace with the regroup
+    F.clock = Math.max(F.clock, [0.3, 0.5, 0.7, 0.88][F.found.length - 1]);
     objective.set(`Find the others · ${F.found.length} of 4`);
     if (id === 'lofty') {
       if (F.hard && F.zone === 'lofty') say('lofty', 'You came down like a sack of coal, Corp. I heard it from here.');
@@ -958,6 +987,14 @@ export function drop(options = []) {
   }
   function tickField(t, dt) {
     pasture.tick(t, dt);
+    // the sunrise: about seventy-five seconds from landing to clear morning. It waits for him at first (it will not get
+    // far ahead of the regroup), creeps if he dawdles, and is pulled on by every man he finds.
+    if (!F.clockHeld) {
+      const cap = F.step === 'down' ? 0.08 : Math.min(1, 0.42 + F.found.length * 0.15);
+      F.clock = Math.min(1, F.clock + (dt / 75) * (F.clock < cap ? 1 : 0.12));
+    }
+    day.set(F.clock);
+    if (F.clock > 0.47) once('firstlight', 'caption', 'First light. Sooner than I wanted it.');
     F.clickT -= dt;
     F.slowT -= dt;
     // wet ground and a hard landing both slow him
@@ -1007,7 +1044,8 @@ export function drop(options = []) {
     }
     for (const id of Object.keys(men)) {
       const ch = men[id];
-      rings[id].visible = ch.root.visible && (id === 'reece' || ch.found);
+      // the rings are for the dark: once there is light to see the men by, they go
+      rings[id].visible = ch.root.visible && (id === 'reece' || ch.found) && F.clock < 0.62;
       rings[id].position.set(ch.x, pasture.groundY(ch.x, ch.z) + 0.07, ch.z);
     }
     rig.want.set(reece.x, 1.2 + reece.y, reece.z);
@@ -1066,6 +1104,7 @@ export function drop(options = []) {
     rig.view += (rig.viewWant - rig.view) * k;
     rig.az += (rig.azWant - rig.az) * Math.min(1, dt * 8);
     placeCamera();
+    if (S.phase === 'field') day.follow(rig.target, t);
   });
 
   // ---------- debug handle: jump straight to a phase, and a few shortcuts for the headless driver ----------
@@ -1102,6 +1141,12 @@ export function drop(options = []) {
     sayEl.classList.remove('on');
   };
   S.actions = { standUp, jump, cutAway, click };
+  S.day = day;
+  /** Scrub the sunrise: 0 night .. 1 morning. It stays where it is put; pass null to let it run again. */
+  S.setClock = (v) => {
+    F.clockHeld = v !== null;
+    if (v !== null) F.clock = v;
+  };
 
   enterPlane();
   return app;

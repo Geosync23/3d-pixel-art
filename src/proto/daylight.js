@@ -132,6 +132,10 @@ export function createDaylight(app, opts) {
     }
     day.now = { key: f < 0.5 ? k0.name : k1.name, elevation: el, bearing: az, bg, sunUp: !from || from === k1 ? k1.sun[2] < 40 : false };
   };
+  /** Forget what is showing, so the next set() applies everything again (after another phase changed the palette). */
+  day.refresh = () => {
+    shown = -1;
+  };
   /** Keep the shadow-casting light centred on the camera's target, and drift the mist. Call every frame. */
   day.follow = (target, t = 0) => {
     opts.sun.position.copy(target).add(offset);
