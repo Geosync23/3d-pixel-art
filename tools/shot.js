@@ -28,6 +28,7 @@ const cost = (p) => p.evaluate(() => {
 });
 
 for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
+  if (walk && name !== 'wide') continue;
   const p = await browser.newPage({ viewport: { width: w, height: h } });
   p.on('console', (m) => m.type() === 'error' && console.log(`[${name}] console error:`, m.text().slice(0, 300)));
   p.on('pageerror', (e) => console.log(`[${name}] PAGE ERROR:`, e.message));
@@ -71,10 +72,10 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     // the records office: from the street door up the stairs to the file cabinet
     await run(() => { const c = window.__city; c.story.setFlags(['truth']); c.adv.goZone('records', 'start', true); });
     await p.waitForTimeout(3000);
-    await clickMarker('file');
+    await clickMarker('tube');
     await p.waitForTimeout(70000);
-    console.log('[walk] up to the file cabinet:', JSON.stringify(await where()), 'height', await run(() => +window.__city.H.base.toFixed(2)));
-    await shot('walk-file', 500);
+    console.log('[walk] up to the tube terminal:', JSON.stringify(await where()), 'height', await run(() => +window.__city.H.base.toFixed(2)));
+    await shot('walk-tube', 500);
     await run(() => window.__city.story.skip());
     await p.waitForTimeout(1500);
     await run(() => window.__city.story.skip());

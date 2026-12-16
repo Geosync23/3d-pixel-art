@@ -312,21 +312,21 @@ const DRIVERS = {
     await step(1.4);
     await shot('field-click');
     const go = async (px, pz, x, z, seconds) => { await ev(([px, pz, x, z]) => { const r = window.__proto.state.men.reece; r.place(px, pz); r.goTo(x, z); }, [px, pz, x, z]); await step(seconds); };
-    await go(-13, -6, -15.2, -8.2, 3);
+    await go(17, -10, 20.4, -12.4, 4);
     await shot('field-lofty');
     await skip();
-    await go(-26, 8, -30.6, 9, 4);
+    await go(-28, 11, -31.6, 12, 4);
     await shot('field-joe-hung');
     await skip();
     await clickAction();
     await step(1);
     await skip();
-    await go(-8, 10, -3, 13.2, 5);
+    await go(-8, 8, -3.8, 10.8, 5);
     await shot('field-taff');
     await skip();
     await step(0.3);
     await skip();
-    await go(22, 1, 29, 0.6, 6);
+    await go(25, 0.5, 30.6, 0.6, 6);
     await shot('field-pryce');
     await step(1);
     await skip();
@@ -336,6 +336,32 @@ const DRIVERS = {
     await ev(() => { window.__proto.state.rig.azWant += Math.PI / 4; });
     await step(1.5);
     await shot('field-rotated');
+    // the sunrise, scrubbed: five stages from night to clear morning
+    for (const [i, clock] of [0, 0.25, 0.5, 0.75, 1].entries()) {
+      await ev((clock) => { const a = window.__proto; a.state.goto('field', { x: -6, z: 6, clock }); a.step(0.3); a.state.skipTalk(); a.state.actions.cutAway(); a.step(0.3); a.state.skipTalk(); for (const id of ['lofty', 'taff', 'joe', 'pryce']) a.state.men[id].revealed = true; a.step(0.4); }, clock);
+      await shot('sunrise-' + i);
+    }
+    log('landscape: ' + await ev(() => JSON.stringify(window.__proto.state.day && { key: window.__proto.state.day.now.key })));
+  },
+  // fields: the landscape reference scene. Corners and the middle from several rotations; edgeFree must be true everywhere.
+  async fields(p, shot, log) {
+    const ev = (fn, arg) => p.evaluate(fn, arg);
+    log('landscape stats: ' + await ev(() => JSON.stringify(window.__proto.state.L.stats)));
+    const views = [[-44, -6, 0], [-8, -10, 2], [0, 18, 0], [40, 20, 1], [57.5, 34.5, 0], [57.5, 34.5, 3], [-57.5, -34.5, 4], [-57.5, 34.5, 7], [57.5, -34.5, 1], [57.5, 34.5, 5]];
+    let n = 0;
+    for (const v of views) {
+      const free = await ev((v) => { const a = window.__proto; a.state.view(v[0], v[1], v[2]); a.step(0.2); return a.state.L.edgeFree(); }, v);
+      log(`view ${v.join(',')}: edgeFree ${free}`);
+      await shot('view-' + n++);
+    }
+    // a real tap walks him: into the wheat from the lane
+    await ev(() => { const a = window.__proto; a.state.view(-44, 4, 0); a.step(0.2); });
+    const before = await ev(() => window.__proto.state.soldier.z);
+    await p.mouse.click(p.viewportSize().width * 0.5, p.viewportSize().height * 0.3);
+    await p.waitForTimeout(200);
+    await ev(() => window.__proto.step(4));
+    log(`tap to walk: z ${before.toFixed(1)} -> ` + await ev(() => { const s = window.__proto.state; return s.soldier.z.toFixed(1) + ', crop height here ' + s.L.cropAt(s.soldier.x, s.soldier.z); }));
+    await shot('walked');
   },
 };
 

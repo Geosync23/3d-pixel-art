@@ -339,10 +339,12 @@ export function createAdventure(ctx) {
     }
     return best;
   }
+  // If something else starts talking as she arrives (walking into the diner sets Pilar off), the look waits its turn.
+  let pending = null;
   function examine(h) {
     walkTo(h.stand[0], h.stand[1], () => {
       H.yaw = Math.atan2(h.at[0] - H.x, h.at[2] - H.z);
-      story.trigger(h.id);
+      if (!story.trigger(h.id)) pending = h;
     });
   }
 
@@ -572,6 +574,11 @@ export function createAdventure(ctx) {
       ctx.lights.key.intensity = zone.room.light.keyK * level;
     }
     ctx.dinerCups.visible = story.flags.has('booth');
+    if (pending && !story.busy) {
+      const h = pending;
+      pending = null;
+      if (zone.name === h.zone && Math.hypot(H.x - h.stand[0], H.z - h.stand[1]) < 1) story.trigger(h.id);
+    }
     markTick(t);
     story.update(t, dt, { zone: zone.name, x: H.x, z: H.z });
   }
