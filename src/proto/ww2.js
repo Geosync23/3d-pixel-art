@@ -51,6 +51,71 @@ function groundDetail(rng) {
   return tex;
 }
 
+// The forest that closes the field in. Three layers, all merged:
+//   a dark forest floor far wider than the detailed ground, so there is never a visible end to the world;
+//   a belt of whole trees (trunk and crown) ten metres deep round the clearing;
+//   behind the belt, crowns only, packed until they are a roof, out to where the fog takes them.
+// The belt starts CLEAR metres beyond the walkable area on every side. A tree hides about twice its own height of ground
+// behind it from this camera, so that margin is what keeps the forest on the camera's side from covering the fight,
+// whichever way the view is turned.
+const CLEAR = 12.5;
+function ringForest({ scene, K, T, rng, groundY, LOOK, keepClear }) {
+  const snow = LOOK.label === 'winter';
+  const inner = { x0: BOUNDS.x0 - CLEAR, x1: BOUNDS.x1 + CLEAR, z0: BOUNDS.z0 - CLEAR, z1: BOUNDS.z1 + CLEAR };
+  const BELT = 10;
+  const OUT = { x: 135, z: 120 };
+  // how far outside the clearing a point is (0 inside it)
+  const outside = (x, z) => Math.max(inner.x0 - x, x - inner.x1, inner.z0 - z, z - inner.z1, 0);
+  const clearOf = (x, z) => keepClear.every((c) => Math.hypot(x - c.x, z - c.z) > c.r);
+  // the detailed ground is 116 by 84; beyond it the trees stand on the forest floor
+  const floorY = -0.35;
+  const footY = (x, z) => (Math.abs(x) < 57 && Math.abs(z) < 41 ? groundY(x, z) : floorY);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(OUT.x * 2 + 60, OUT.z * 2 + 60).rotateX(-Math.PI / 2), T(P.olive[0]));
+  floor.position.y = floorY;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const leafMats = [P.olive[1], P.olive[1], P.olive[2], P.olive[2], P.olive[3]];
+  const crown = (r, squash = 0.75) => new THREE.SphereGeometry(r, 7, 5).scale(1, squash, 1);
+  // the belt: whole trees on a jittered grid
+  for (let x = inner.x0 - BELT; x <= inner.x1 + BELT; x += 2.5) {
+    for (let z = inner.z0 - BELT; z <= inner.z1 + BELT; z += 2.5) {
+      const tx = x + rng.range(-0.9, 0.9);
+      const tz = z + rng.range(-0.9, 0.9);
+      const d = outside(tx, tz);
+      if (d <= 0 || d > BELT || !clearOf(tx, tz)) continue;
+      // the first row is thinner and lower, so the edge of the wood is ragged and not a wall
+      if (d < 2.5 && rng() < 0.45) continue;
+      const h = rng.range(4.2, 6.8) * (d < 2.5 ? 0.8 : 1);
+      const y = footY(tx, tz);
+      K.cyl(0.14, 0.3, h, 6, T(rng() > 0.5 ? P.mud[1] : P.mud[0]), tx, y + h / 2, tz, rng.range(-0.05, 0.05), 0, rng.range(-0.05, 0.05));
+      for (let k = 0; k < 4; k++) {
+        const r = rng.range(1.0, 1.8);
+        const top = k === 3;
+        K.geo(crown(r), T(snow && top ? P.sky[6] : top ? P.olive[3] : rng.pick(leafMats)), tx + rng.range(-1.0, 1.0) * (top ? 0.3 : 1), y + h + (top ? 1.0 : rng.range(-0.9, 0.5)), tz + rng.range(-1.0, 1.0) * (top ? 0.3 : 1), 0, rng() * 3, 0);
+      }
+      // undergrowth at the foot of the outermost trees
+      if (d < 4) K.geo(crown(rng.range(0.5, 0.9), 0.6), T(P.olive[rng() > 0.5 ? 1 : 2]), tx + rng.range(-1.2, 1.2), y + 0.35, tz + rng.range(-1.2, 1.2), 0, rng() * 3, 0);
+    }
+  }
+  // behind the belt: a roof of crowns, coarser the further out, since fog and distance hide the difference
+  const roof = (step, r, from, to) => {
+    let row = 0;
+    for (let z = -OUT.z; z <= OUT.z; z += step * 0.87) {
+      row++;
+      for (let x = -OUT.x + (row % 2) * step * 0.5; x <= OUT.x; x += step) {
+        const tx = x + rng.range(-0.25, 0.25) * step;
+        const tz = z + rng.range(-0.25, 0.25) * step;
+        const d = outside(tx, tz);
+        if (d <= from || d > to || !clearOf(tx, tz)) continue;
+        const top = rng() < 0.3;
+        K.geo(new THREE.SphereGeometry(r * rng.range(0.85, 1.15), 6, 4).scale(1, 0.6, 1), T(snow && top ? P.sky[6] : top ? P.olive[3] : rng.pick(leafMats)), tx, footY(tx, tz) + rng.range(5.2, 6.6), tz, 0, rng() * 3, 0);
+      }
+    }
+  };
+  roof(3.2, 2.5, BELT - 1, BELT + 22);
+  roof(5.6, 4.4, BELT + 22, 400);
+}
+
 // Everything small that makes the field look lived in and fought over. All of it goes through the batcher K, so it costs a
 // handful of draw calls. Nothing here is cover and nothing here moves the wall, the wreck, the foxholes or the craters.
 function dressField({ K, T, rng, groundY, terrain, pits, craters, WALL, FX, FZ, LOOK }) {
@@ -427,6 +492,8 @@ export function ww2(options = []) {
   });
 
   if (HI) dressField({ K, T, G, rng, groundY, terrain, pits, craters, WALL, FX, FZ, LOOK });
+  // the field is a clearing: forest on every side, so no turn of the camera ever finds the end of the ground
+  ringForest({ scene, K, T, rng, groundY, LOOK, keepClear: [{ x: FX, z: FZ, r: 8.5 }] });
 
   // the machine-gun nest, far right: sandbags and a flash. Usually off-screen; the tracers are what the player reads.
   for (let i = 0; i < 5; i++) K.box(0.4, 0.3, 0.8, T(P.mud[5]), GUN.x - 0.9, groundY(GUN.x, GUN.z) + 0.15 + (i % 2) * 0.3, GUN.z - 1.4 + i * 0.7, 0, 0.1, 0);
@@ -1802,7 +1869,7 @@ export function ww2(options = []) {
   });
   app.canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    CAM.zoom = THREE.MathUtils.clamp(CAM.zoom * (e.deltaY > 0 ? 0.9 : 1.1), 0.5, 1.8);
+    CAM.zoom = THREE.MathUtils.clamp(CAM.zoom * (e.deltaY > 0 ? 0.9 : 1.1), 0.6, 1.8);
   }, { passive: false });
   // two fingers: pinch to zoom
   const fingers = new Map();
@@ -1821,7 +1888,7 @@ export function ww2(options = []) {
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (fingers.size !== 2 || pinch0 < 10) return;
     const [a, b] = [...fingers.values()];
-    CAM.zoom = THREE.MathUtils.clamp((zoom0 * Math.hypot(a.x - b.x, a.y - b.y)) / pinch0, 0.5, 1.8);
+    CAM.zoom = THREE.MathUtils.clamp((zoom0 * Math.hypot(a.x - b.x, a.y - b.y)) / pinch0, 0.6, 1.8);
   });
   const lift = (e) => fingers.delete(e.pointerId);
   addEventListener('pointerup', lift);
@@ -1857,7 +1924,8 @@ export function ww2(options = []) {
       lx = ((near.ch.x - sol.x) / nearD) * lead;
       lz = ((near.ch.z - sol.z) / nearD) * lead;
     }
-    CAM.want.set(sol.x + lx, 1, sol.z + lz);
+    // the view never centres far outside the walkable area, so the forest always fills the frame's edges
+    CAM.want.set(THREE.MathUtils.clamp(sol.x + lx, BOUNDS.x0 - 2, BOUNDS.x1 + 4), 1, THREE.MathUtils.clamp(sol.z + lz, BOUNDS.z0 - 2, BOUNDS.z1 + 2));
     CAM.target.lerp(CAM.want, 1 - Math.exp(-dt * 3));
     offset.copy(baseOffset).applyAxisAngle(UP, CAM.yaw);
     camera.position.copy(CAM.target).add(offset);
