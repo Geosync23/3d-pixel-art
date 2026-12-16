@@ -88,7 +88,7 @@ export function createTalk(app, opts) {
     if (l.must) entry.must = true;
     if (l.carried) entry.carried = true;
     // talk.pace scales how long a line stays up: a scene that should move quickly (the aircraft) sets it below 1
-    const dur = readTime(l.text) * (talk.pace || 1);
+    const dur = Math.max(2.2, readTime(l.text) * (talk.pace || 1));
     // a line that starts while another is still up overlaps it: that must never happen, and the check counts them
     if (speaking()) entry.overlap = true;
     current = { entry, until: now + dur, kind: entry.kind };

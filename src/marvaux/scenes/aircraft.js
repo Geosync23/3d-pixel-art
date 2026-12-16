@@ -109,8 +109,9 @@ export default {
     rig.target.set(narrow() ? -1.5 : -1.2, 1.0, 0);
     events.emit('cabin:start');
     ui.objective('04:41 · nine minutes to the drop');
-    // the cabin moves quickly: lines go by faster here than on the ground (the owner found the opening slow)
-    talk.pace = 0.62;
+    // The cabin keeps its quick structure (no waiting to stand up, no talk after green) but its lines stay up nearly as
+    // long as on the ground: at 0.62 the owner could read only a sentence of each bubble before it went.
+    talk.pace = 0.95;
 
     // ---------- the tutorial prompt: a small label over whatever he should tap next ----------
     const tut = document.createElement('div');
@@ -217,13 +218,7 @@ export default {
       ui.objective('Green on. Out of the door');
       // Joe, Taff and Reece go out one behind the other: he is walked to the sill and offered the jump at once
       exitMan('joe');
-      setTimeout(() => {
-        exitMan('taff', () => {
-          A.step = 'sill';
-          A.t = 0;
-          reece.goTo(DOOR.x, DOOR.z);
-        });
-      }, 350);
+      A.taffSent = false;
       reece.goTo(DOOR.x + 0.45, -0.1);
     }
     function jump() {
@@ -284,6 +279,15 @@ export default {
         // Lofty stays one pace behind him all the way
         if (Math.abs(men.lofty.x - (reece.x + 0.9)) > 0.15) men.lofty.goTo(reece.x + 0.9, 0);
         if (reece.x < PLATE_X + 0.35) atPlate();
+      }
+      // Taff follows Joe out a moment later (on the simulation clock, so it holds when the game is paused or stepped)
+      if (A.step === 'green' && !A.taffSent && A.t > 0.35) {
+        A.taffSent = true;
+        exitMan('taff', () => {
+          A.step = 'sill';
+          A.t = 0;
+          reece.goTo(DOOR.x, DOOR.z);
+        });
       }
       if (A.step === 'sill' || A.step === 'atsill') {
         if (Math.abs(men.lofty.x - (reece.x + 0.9)) > 0.15 && reece.z > -0.5) men.lofty.goTo(Math.min(reece.x + 0.9, -1), 0);
