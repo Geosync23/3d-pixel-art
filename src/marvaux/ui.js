@@ -71,6 +71,14 @@ export function createTalkUI(app, opts) {
     toastUntil = app.time + seconds;
   };
 
+  // ---------- small words that hang in the scene for a moment: "click", "click-clack" ----------
+  let floats = [];
+  ui.float = (text, pos, seconds = 1.4) => {
+    const node = el('div', 'float', layer);
+    node.textContent = text;
+    floats.push({ node, pos, until: app.time + seconds });
+  };
+
   // ---------- reply tap targets ----------
   // A short stack beside Reece, on the side away from whoever asked. Each target is at least 44 px high and carries the
   // attitude as a small tag and the reply itself. A thin bar runs down the time left. Tapping one is never a move.
@@ -111,6 +119,15 @@ export function createTalkUI(app, opts) {
     const now = app.time;
     if (now > captionUntil) captionEl.classList.remove('on');
     if (now > toastUntil) toastEl.classList.remove('on');
+    for (const f of floats) {
+      if (now > f.until) {
+        f.node.remove();
+        continue;
+      }
+      const s = app.toScreen(f.pos[0], f.pos[1], f.pos[2]);
+      f.node.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
+    }
+    floats = floats.filter((f) => f.node.isConnected);
     opts.player(mine);
     const me = app.toScreen(mine.x, mine.y, mine.z);
     const top = 96;

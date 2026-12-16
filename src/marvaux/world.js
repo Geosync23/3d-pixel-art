@@ -13,6 +13,8 @@ import { RUN, holds } from './script/index.js';
 import { buildGround } from './ground.js';
 import { buildProps } from './props.js';
 import { SQUAD } from './squad.js';
+import { createRegroup } from './regroup.js';
+import { flatRamps, MORNING } from '../proto/daylight.js';
 
 /** Nearest point on a polyline: { d (distance), at (metres along it) }. */
 function alongLine(points, x, z) {
@@ -33,7 +35,7 @@ function alongLine(points, x, z) {
 }
 
 export function createWorld(app, deps) {
-  const { state, squad, talk, ui, P, fade, sun, hemi } = deps;
+  const { state, squad, talk, ui, P, fade, sun, hemi, events } = deps;
   const { T, G } = app;
   const reece = squad.men.reece;
   const world = { sandbox: null, ground: null, props: null, leg: null, progress: {}, odo: 0, loading: false, legLog: {} };
@@ -49,30 +51,59 @@ export function createWorld(app, deps) {
   const key = (kind, id) => `${world.sandbox.id}:${kind}:${id}`;
 
   // ---------- loading ----------
-  function build(id, entryName) {
+  const MECHANICS = { regroup: createRegroup };
+  function teardown() {
+    if (world.mech) world.mech.dispose();
+    if (world.custom) world.custom.dispose();
     if (world.ground) {
       world.props.dispose();
       world.ground.dispose();
-      for (const m of markers) app.scene.remove(m.mesh);
     }
+    for (const m of markers) app.scene.remove(m.mesh);
+    markers = [];
+    world.mech = null;
+    world.custom = null;
+    world.ground = null;
+    world.props = null;
+  }
+  function build(id, entryName) {
+    teardown();
     ui.clear();
-    const sb = SANDBOXES[id].prepare(state);
+    talk.leave();
+    deps.action(null);
+    queue.length = 0;
+    chain = null;
+    tail = null;
+    world.leg = null;
+    world.progress = {};
+    world.legs = [];
+    const def = SANDBOXES[id];
+    state.sandbox = id;
+    state.entry = entryName;
+    state.save();
+    world.legLog[id] ??= {};
+    if (def.scene) {
+      // a scene that runs itself (the aircraft, the descent): it brings its own picture, light and rules
+      world.sandbox = { id, name: def.name, hint: def.hint, scene: true, triggers: [], hotspots: [], legs: [] };
+      world.custom = def.enter(deps.ctx());
+      deps.onLoad(world.sandbox);
+      events.emit('sandbox:enter', { id });
+      return;
+    }
+    const sb = def.prepare(state);
     world.sandbox = sb;
+    // back to the day palette and the day's men, whatever the last scene left
+    app.look.setPalette(flatRamps(MORNING));
+    squad.tint('day');
+    squad.following = true;
     world.ground = buildGround(app, sb, P, { sun, hemi });
     // the hour of this sandbox: 0 night, 1 clear morning. A sandbox with a mechanic of its own may move it.
     world.clock = sb.clock ?? 1;
     world.ground.day.refresh();
     world.ground.day.set(world.clock);
-    squad.tint('day');
-    for (const mid of SQUAD) world.ground.track(squad.men[mid]);
     world.props = buildProps(app, sb, world.ground, P, squad, state);
     squad.ground = world.ground;
-    world.legs = sb.legs.map((leg) => ({ ...leg, length: lengthOf(leg.points) }));
-    world.leg = null;
-    world.progress = {};
-    queue.length = 0;
-    chain = null;
-    tail = null;
+    world.legs = sb.legs.map((leg) => ({ ...leg, length: leg.free ? leg.length : lengthOf(leg.points) }));
     // the squad
     const e = sb.entries[entryName] || Object.values(sb.entries)[0];
     for (const who of sb.startWith || []) if (!state.joined.includes(who)) state.joined.push(who);
@@ -83,10 +114,17 @@ export function createWorld(app, deps) {
       m.joined = mid === 'reece' || state.joined.includes(mid);
       m.stop();
       m.stance = 'stand';
+      m.pose = { tL: -0.08, kL: 0.12, tR: 0.1, kR: 0.14, spine: 0.06 };
+      m.gait = 'walk';
+      m.speed = 2.5;
+      m.armsLocked = false;
+      m.model.root.rotation.set(0, m.yaw, 0);
       m.root.visible = m.joined;
+      world.ground.track(m);
     }
     reece.place(e.x, e.z);
     reece.yaw = e.yaw;
+    reece.faceYaw = null;
     // men not yet found wait where the sandbox says, down on one knee
     for (const mid of Object.keys(sb.waiting || {})) {
       const m = squad.men[mid];
@@ -104,20 +142,19 @@ export function createWorld(app, deps) {
       const mesh = new THREE.Mesh(markerGeo, markerMat);
       mesh.castShadow = false;
       app.scene.add(mesh);
-      return { h, mesh, armedAgain: false };
+      return { h, mesh };
     });
     for (const t of sb.triggers || []) t._armed = false;
-    state.sandbox = id;
-    state.entry = entryName;
-    state.save();
-    world.legLog[id] ??= {};
+    if (sb.mechanic) world.mech = MECHANICS[sb.mechanic](deps.ctx());
     deps.onLoad(sb);
+    events.emit('sandbox:enter', { id });
   }
   /** Go to a sandbox. With a fade the squad and the state are carried across the dark. */
   world.load = (id, entryName, opts = {}) => {
     if (opts.fade === false) return build(id, entryName);
     world.loading = true;
     reece.stop();
+    events.emit('fade');
     fade.through(() => {
       build(id, entryName);
       world.loading = false;
@@ -127,7 +164,10 @@ export function createWorld(app, deps) {
   // ---------- actions ----------
   function runList(list, done) {
     let i = 0;
+    // the list belongs to the chain that started it: if the sandbox has changed under it, it stops where it is
+    const mine = chain;
     const next = () => {
+      if (chain !== mine) return undefined;
       if (i >= list.length) return done && done();
       const a = list[i++];
       if (a.say) return talk.beat(a.say, next);
@@ -137,12 +177,14 @@ export function createWorld(app, deps) {
         chain.resume = next;
         return undefined;
       }
+      if (a.call) a.call();
       if (a.set) state.flags[a.set] = true;
       if (a.join) join(a.join);
       if (a.toast) ui.toast(a.toast);
       if (a.objective) ui.objective(a.objective);
-      if (a.prop && world.props.items[a.prop]) world.props.items[a.prop].set(a.state);
-      if (a.figure && world.props.items[a.figure]) world.props.items[a.figure].set(a.state);
+      if (a.prop && world.props && world.props.items[a.prop]) world.props.items[a.prop].set(a.state);
+      if (a.prop === 'container' && a.state === 'down') events.emit('container:down');
+      if (a.figure && world.props && world.props.items[a.figure]) world.props.items[a.figure].set(a.state);
       if (a.unless !== undefined) {
         if (!holds(a.unless, state)) return runList(a.do, next);
         return next();
@@ -177,11 +219,13 @@ export function createWorld(app, deps) {
     const m = squad.men[id];
     if (m.joined) return;
     m.joined = true;
+    m.root.visible = true;
     m.stance = 'stand';
     m.faceYaw = null;
     if (!state.joined.includes(id)) state.joined.push(id);
     squad.setOrder([], state.tally);
   }
+  world.join = join;
   world.present = (speaker) => {
     if (squad.men[speaker]) return squad.men[speaker].joined;
     // other voices are present when their figure is in this sandbox
@@ -217,8 +261,9 @@ export function createWorld(app, deps) {
     wanted = m;
     hotPos(m.h, tmp);
     const d = Math.hypot(tmp.x - reece.x, tmp.z - reece.z);
-    if (d > 2.4) {
-      const k = (d - 1.7) / d;
+    const reach = m.h.reach ?? 2.5;
+    if (d > reach - 0.1) {
+      const k = (d - (reach - 0.8)) / d;
       reece.goTo(reece.x + (tmp.x - reece.x) * k, reece.z + (tmp.z - reece.z) * k);
     }
   };
@@ -237,9 +282,27 @@ export function createWorld(app, deps) {
   }
 
   // ---------- every frame ----------
+  let stride = 0;
   app.onTick((t, dt) => {
     if (!world.sandbox || world.loading) return;
     const sb = world.sandbox;
+    // footsteps, for whoever listens: one event each time a foot comes down
+    const beat = Math.floor(reece.phase / Math.PI);
+    if (reece.moving && beat !== stride) events.emit('footstep', { who: 'reece', surface: world.custom ? world.custom.surface() : world.ground.cropAt(reece.x, reece.z) ? 'crop' : world.ground.toneAt(reece.x, reece.z) });
+    stride = beat;
+    if (world.custom) {
+      // a scene that runs itself: the action lists still run, the talk is told nobody is on a leg
+      if (chain && chain.resume && t >= waitUntil) {
+        const r = chain.resume;
+        chain.resume = null;
+        r();
+      }
+      const waits = !chain && queue.length > 0 && talk.holding(queue[0].arrival);
+      if (!chain && queue.length && !waits) start(queue.shift().list);
+      world.custom.tick(t, dt);
+      talk.walk({ leg: null, run: null, progress: 0, length: 0, moving: false, sandbox: sb.id, wandering: false });
+      return;
+    }
     const step = Math.hypot(reece.x - last.x, reece.z - last.z);
     world.odo += step;
     last = { x: reece.x, z: reece.z };
@@ -269,8 +332,9 @@ export function createWorld(app, deps) {
       }
       if (!holds(tr.when, state)) continue;
       if (tr.repeat) {
-        // an exit: he must have stepped off it since he arrived on it, and nothing may be mid-way
-        if (!tr._armed || chain || queue.length || talk.busy()) continue;
+        // an exit: he must have stepped off it since he arrived on it, and no scripted exchange may be mid-way.
+        // Walking talk does not hold him at a gate: it is dropped as he goes through.
+        if (!tr._armed || chain || queue.length) continue;
         tr._armed = false;
         world.act(tr.do, true);
       } else if (!state.isDone(key('trigger', tr.id))) {
@@ -283,6 +347,12 @@ export function createWorld(app, deps) {
     let active = null;
     for (const leg of world.legs) {
       if (state.isDone('leg:' + leg.id) || !holds(leg.when, state)) continue;
+      if (leg.free) {
+        // a leg with no line on the ground: its talk is paced by the distance he walks, whichever way he walks it
+        world.progress[leg.id] = Math.min(leg.length, (world.progress[leg.id] ?? 0) + step);
+        active = leg;
+        break;
+      }
       const n = alongLine(leg.points, reece.x, reece.z);
       if (n.d > 8) continue;
       // a leg begins at its beginning: he has to pass near the start, or already be under way on it
@@ -298,7 +368,11 @@ export function createWorld(app, deps) {
       const log = (world.legLog[sb.id][active.id] ??= { length: active.length, table: active.table, t0: t, t1: null, walked: 0, movingTime: 0 });
       log.walked += step;
       if (reece.moving) log.movingTime += dt;
-      if (world.progress[active.id] >= active.length - 1.5) {
+      const rsNow = talk.runState();
+      const runOver = !runId || state.isDone('run:' + runId) || (rsNow && rsNow.run.id === runId && rsNow.finished);
+      // a free leg ends when its distance is walked, or when what it was leading to has happened and its talk is done
+      const over = active.free ? world.progress[active.id] >= active.length - 0.01 || (holds(active.until, state) && runOver) : world.progress[active.id] >= active.length - 1.5;
+      if (over) {
         log.t1 = t;
         state.markDone('leg:' + active.id);
         // he reached the end before the run could begin (somebody was still talking): it is still owed, at the stop
@@ -330,18 +404,19 @@ export function createWorld(app, deps) {
       m.mesh.position.copy(tmp);
       m.mesh.rotation.y = Math.floor(t * 4) * 0.4;
       if (open && d < 3.2 && (!near || d < near.d)) near = { m, d };
-      if (open && wanted === m && d <= 2.5 && !chain && !queue.length) useNow(m);
+      if (open && wanted === m && d <= (m.h.reach ?? 2.5) && !chain && !queue.length) useNow(m);
     }
     world.near = near ? near.m.h : null;
 
     // the light of the hour; the sun follows the view so the shadow map stays sharp where the camera is
+    if (world.mech) world.mech.tick(t, dt);
     world.ground.day.set(world.clock);
     world.ground.day.follow(deps.rig.target, t);
     world.ground.tick(t, dt);
   });
 
-  world.context = () => ({ sandbox: world.sandbox ? world.sandbox.id : null, leg: world.leg, progress: world.leg ? world.progress[world.leg] : null, odo: world.odo, moving: reece.moving });
-  world.busy = () => !!chain || queue.length > 0;
+  world.context = () => ({ sandbox: world.sandbox ? world.sandbox.id : null, leg: world.leg, progress: world.leg ? world.progress[world.leg] : null, odo: world.odo, moving: reece.moving && !world.custom });
+  world.busy = () => !!chain || queue.length > 0 || !!tail;
   world.markers = () => markers;
   return world;
 }

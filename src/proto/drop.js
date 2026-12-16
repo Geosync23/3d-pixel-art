@@ -8,7 +8,7 @@ import { createApp, character, pointerInput, hud, blink, stepped, css, STANCES, 
 import { DROP as P, flat } from './palettes.js';
 import { buildPlane, CABIN } from './drop-plane.js';
 import { buildMap, buildPasture, canopy, PASTURE } from './drop-field.js';
-import { createDaylight, layMist, MORNING } from './daylight.js';
+import { createDaylight, layMist, MORNING, SUNRISE_PEACH } from './daylight.js';
 
 const LINES = [230, 360, 480, 640];
 const ISO_AZ = Math.atan2(-1, 1.25);
@@ -105,6 +105,8 @@ export function drop(options = []) {
   pasture.group.visible = false;
   // the pasture has a clock: night when he lands, then a quick, colourful sunrise (see daylight.js)
   const day = createDaylight(app, {
+    // the softened sunrise: the rose hour turned toward peach (the owner found the pink too much)
+    keys: SUNRISE_PEACH,
     sun: moon,
     hemi: sky,
     water: pasture.L.water,

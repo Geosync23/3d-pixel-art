@@ -114,45 +114,122 @@ export function buildProps(app, sandbox, ground, P, squad, state) {
       for (const s of [-0.24, 0.24]) K.box(0.07, 4.2, 0.07, T(P.mud[2]), x + Math.cos(yaw) * s, y + 1.9, z - Math.sin(yaw) * s, 0.26, yaw, 0);
       for (let i = 0; i < 8; i++) K.box(0.5, 0.05, 0.05, T(P.mud[2]), x - Math.sin(yaw) * (0.5 - i * 0.13), y + 0.4 + i * 0.47, z - Math.cos(yaw) * (0.5 - i * 0.13), 0, yaw, 0);
     },
-    // one room, drawn cut away: the walls stand a metre high so the room is seen from any side
+    // One room, cut away like a shop bay: the far walls (north and west) stand to the eaves with their windows and a strip
+    // of roof; the near walls (south and east) stop at the sill, so the camera sees in.
     cottage(p) {
       const [x, z] = p.at;
       const y = gy(x, z) + 0.02;
       const w = p.w;
       const d = p.d;
-      const wall = T(P.sky[5]);
-      const cap = T(P.sky[3]);
-      K.box(w, 0.1, d, T(P.mud[3]), x, y + 0.05, z);
-      const run = (cx, cz, len, alongX) => {
-        K.box(alongX ? len : 0.34, 1.0, alongX ? 0.34 : len, wall, cx, y + 0.5, cz);
-        K.box(alongX ? len : 0.4, 0.08, alongX ? 0.4 : len, cap, cx, y + 1.04, cz);
+      const plaster = T(P.sky[5]);
+      const stone = T(P.sky[3]);
+      const dark = T(P.sky[0]);
+      const wood = T(P.mud[2]);
+      const woodD = T(P.mud[1]);
+      const H = 2.4;
+      // floor: flagstones in two tones
+      K.box(w, 0.1, d, T(P.sky[2]), x, y + 0.05, z);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) K.box(w / 6 - 0.08, 0.02, d / 4 - 0.08, stone, x - w / 2 + (i + 0.5) * (w / 6), y + 0.11, z - d / 2 + (j + 0.5) * (d / 4));
+      K.box(2.2, 0.03, 1.5, T(P.fire[0]), x + 1.2, y + 0.125, z + 0.6);
+      // far walls, full height, with a stone plinth
+      K.box(w + 0.4, H, 0.36, plaster, x, y + H / 2, z - d / 2);
+      K.box(w + 0.46, 0.5, 0.42, stone, x, y + 0.25, z - d / 2);
+      K.box(0.36, H, d, plaster, x - w / 2, y + H / 2, z);
+      K.box(0.42, 0.5, d, stone, x - w / 2, y + 0.25, z);
+      // windows in the far walls: a dark opening, a pale frame, a cross bar, shutters
+      const win = (wx, wz, alongX) => {
+        K.box(alongX ? 1.0 : 0.06, 0.9, alongX ? 0.06 : 1.0, dark, wx, y + 1.45, wz);
+        K.box(alongX ? 1.16 : 0.08, 0.08, alongX ? 0.08 : 1.16, T(P.sky[6]), wx, y + 1.94, wz);
+        K.box(alongX ? 1.16 : 0.1, 0.08, alongX ? 0.12 : 1.16, T(P.sky[6]), wx, y + 0.98, wz);
+        K.box(alongX ? 0.06 : 0.07, 0.9, alongX ? 0.07 : 0.06, T(P.sky[6]), wx, y + 1.45, wz);
+        for (const s of [-1, 1]) K.box(alongX ? 0.3 : 0.06, 0.9, alongX ? 0.06 : 0.3, T(P.olive[2]), wx + (alongX ? s * 0.68 : 0.0), y + 1.45, wz + (alongX ? 0.0 : s * 0.68));
       };
-      run(x, z - d / 2, w, true);
-      run(x - w / 2, z, d, false);
-      run(x + w / 2, z, d, false);
-      // the door is the gap in the wall facing the road
-      run(x - w / 4 - 0.45, z + d / 2, w / 2 - 0.9, true);
-      run(x + w / 4 + 0.45, z + d / 2, w / 2 - 0.9, true);
-      // chimney breast and stove, with smoke; table, two chairs, the clock, and the railway telephone on the wall
-      K.box(1.2, 2.6, 0.6, T(P.sky[4]), x + 2.4, y + 1.3, z - d / 2 + 0.3);
-      K.box(0.7, 0.7, 0.5, T(P.sky[0]), x + 2.4, y + 0.4, z - d / 2 + 0.8);
-      K.box(0.3, 0.2, 0.2, G(P.fire[2], 1.3), x + 2.4, y + 0.36, z - d / 2 + 1.06);
-      K.box(1.5, 0.08, 0.9, T(P.mud[2]), x - 1.75, y + 0.78, z - 1.15);
-      for (const [lx, lz] of [[-0.65, -0.35], [0.65, -0.35], [-0.65, 0.35], [0.65, 0.35]]) K.box(0.08, 0.76, 0.08, T(P.mud[1]), x - 1.75 + lx, y + 0.4, z - 1.15 + lz);
-      K.box(0.12, 0.04, 0.3, G(P.fire[3], 1.0), x - 1.5, y + 0.84, z - 1.15);
-      K.box(0.2, 0.16, 0.2, T(P.sky[6]), x - 2.1, y + 0.9, z - 1.0);
-      K.box(0.5, 0.5, 0.08, T(P.sky[6]), x - 0.2, y + 1.5, z - d / 2 + 0.24);
-      K.box(0.3, 0.44, 0.18, T(P.sky[0]), x + w / 2 - 0.3, y + 1.3, z + 0.6);
-      K.box(0.1, 0.1, 0.1, G(P.fire[1], 1.2), x + w / 2 - 0.44, y + 1.42, z + 0.6);
+      win(x - 2.2, z - d / 2 + 0.2, true);
+      win(x + 0.4, z - d / 2 + 0.2, true);
+      win(x - w / 2 + 0.2, z + 0.6, false);
+      // near walls: to the sill only, with the door posts standing
+      const low = (cx, cz, len, alongX) => {
+        K.box(alongX ? len : 0.36, 0.85, alongX ? 0.36 : len, plaster, cx, y + 0.42, cz);
+        K.box(alongX ? len : 0.42, 0.1, alongX ? 0.42 : len, stone, cx, y + 0.9, cz);
+      };
+      low(x + w / 2, z, d, false);
+      low(x - w / 4 - 0.45, z + d / 2, w / 2 - 0.9, true);
+      low(x + w / 4 + 0.45, z + d / 2, w / 2 - 0.9, true);
+      for (const s of [-1, 1]) K.box(0.16, 2.1, 0.4, woodD, x + s * 0.92, y + 1.05, z + d / 2);
+      K.box(2.0, 0.16, 0.4, woodD, x, y + 2.14, z + d / 2);
+      K.box(0.08, 1.9, 0.95, wood, x + 0.9, y + 0.98, z + d / 2 + 0.5, 0, 0.5, 0);
+      // a strip of roof over the far wall and the gable: thatch, with the ridge pole and three rafters showing
+      K.box(w + 1.0, 0.22, 1.7, T(P.mud[5]), x, y + H + 0.42, z - d / 2 + 0.5, -0.5, 0, 0);
+      K.box(w + 1.0, 0.1, 1.72, T(P.mud[3]), x, y + H + 0.3, z - d / 2 + 0.5, -0.5, 0, 0);
+      K.box(1.7, 0.22, d + 0.6, T(P.mud[5]), x - w / 2 + 0.5, y + H + 0.42, z, 0, 0, 0.5);
+      // chimney breast on the far wall, the stack above the thatch, a stove with a fire in it
+      K.box(1.3, H + 1.5, 0.7, stone, x + 2.5, y + (H + 1.5) / 2, z - d / 2 + 0.35);
+      K.box(1.5, 0.16, 0.9, T(P.sky[2]), x + 2.5, y + H + 1.55, z - d / 2 + 0.35);
+      K.box(0.9, 0.8, 0.6, dark, x + 2.5, y + 0.4, z - d / 2 + 0.95);
+      K.box(0.5, 0.24, 0.1, G(P.fire[2], 1.3), x + 2.5, y + 0.36, z - d / 2 + 1.27);
+      K.box(0.4, 0.2, 0.4, T(P.sky[1]), x + 2.5, y + 0.9, z - d / 2 + 0.95);
+      // the table with the gate key on it, her chair and one for a guest, bread and a jug that have not been touched
+      const tx = x - 1.75;
+      const tz = z - 0.85;
+      K.box(1.6, 0.08, 0.95, wood, tx, y + 0.8, tz);
+      for (const [lx, lz] of [[-0.7, -0.38], [0.7, -0.38], [-0.7, 0.38], [0.7, 0.38]]) K.box(0.09, 0.78, 0.09, woodD, tx + lx, y + 0.4, tz + lz);
+      K.box(0.3, 0.05, 0.1, G(P.fire[3], 1.0), tx + 0.3, y + 0.87, tz + 0.1, 0, 0.5, 0);
+      K.box(0.34, 0.14, 0.22, T(P.mud[6]), tx - 0.35, y + 0.91, tz - 0.1);
+      K.geo(new THREE.CylinderGeometry(0.09, 0.12, 0.26, 7), T(P.sky[6]), tx - 0.05, y + 0.97, tz + 0.22);
+      K.box(0.5, 0.06, 0.5, woodD, tx + 0.1, y + 0.47, tz + 1.0);
+      K.box(0.5, 0.6, 0.06, woodD, tx + 0.1, y + 0.8, tz + 1.24);
+      for (const [lx, lz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) K.box(0.06, 0.46, 0.06, woodD, tx + 0.1 + lx, y + 0.23, tz + 1.0 + lz);
+      // a dresser with plates, the clock that is right, the bed in the corner, the railway telephone by the chimney
+      K.box(1.5, 1.9, 0.44, wood, x - 0.9, y + 0.95, z - d / 2 + 0.42);
+      for (const sy of [1.2, 1.6]) for (const sx of [-0.45, 0, 0.45]) K.geo(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 8).rotateX(Math.PI / 2), T(P.sky[6]), x - 0.9 + sx, y + sy, z - d / 2 + 0.66);
+      K.geo(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 10).rotateX(Math.PI / 2), T(P.sky[6]), x + 1.3, y + 1.75, z - d / 2 + 0.24);
+      K.box(0.04, 0.2, 0.03, dark, x + 1.3, y + 1.8, z - d / 2 + 0.3);
+      K.box(1.0, 0.5, 2.0, woodD, x - w / 2 + 0.75, y + 0.3, z - d / 2 + 1.35);
+      K.box(0.96, 0.16, 1.5, T(P.sky[5]), x - w / 2 + 0.75, y + 0.62, z - d / 2 + 1.6);
+      K.box(0.8, 0.14, 0.4, T(P.sky[6]), x - w / 2 + 0.75, y + 0.7, z - d / 2 + 0.6);
+      K.box(0.34, 0.5, 0.18, dark, x + 3.45, y + 1.4, z - d / 2 + 0.3);
+      K.box(0.12, 0.12, 0.12, G(P.fire[1], 1.2), x + 3.45, y + 1.72, z - d / 2 + 0.42);
+      // outside: the chalk board by the door, a boot scraper, flowers under the front wall
+      K.box(0.7, 0.55, 0.05, dark, x - 1.9, y + 1.25, z + d / 2 + 0.22);
+      for (const hgt of [1.38, 1.24, 1.1]) K.box(0.46, 0.05, 0.02, G(P.sky[6], 0.9), x - 1.95, y + hgt, z + d / 2 + 0.26);
+      for (let i = 0; i < 7; i++) K.box(0.16, 0.16, 0.16, T([P.fire[2], P.sky[6], P.fire[3]][i % 3]), x + 1.5 + i * 0.36, y + 0.34, z + d / 2 + 0.34);
+      for (let i = 0; i < 7; i++) K.box(0.06, 0.3, 0.06, T(P.olive[2]), x + 1.5 + i * 0.36, y + 0.15, z + d / 2 + 0.34);
       const smoke = [];
       for (let i = 0; i < 4; i++) smoke.push(own(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), T(P.sky[5]))));
       ticks.push((t) => {
         smoke.forEach((m, i) => {
           const life = ((Math.floor(t * 3) + i * 5) % 20) / 20;
-          m.position.set(x + 2.4 + life * 1.4, y + 2.9 + life * 3.2, z - d / 2 + 0.3);
+          m.position.set(x + 2.5 + life * 1.6, y + H + 1.9 + life * 3.2, z - d / 2 + 0.35);
           m.scale.setScalar(0.5 + life * 0.7);
           m.castShadow = false;
         });
+      });
+    },
+    // a plank seat in the fork of the tree, at the head of the ladder
+    perch(p) {
+      const [x, z] = p.at;
+      const y = gy(x, z) + p.y;
+      K.box(1.1, 0.08, 0.6, T(P.mud[2]), x, y, z, 0, p.yaw || 0, 0);
+      K.box(0.1, 0.1, 0.9, T(P.mud[1]), x + 0.3, y - 0.1, z + 0.1, 0, (p.yaw || 0) + 0.6, 0.3);
+      // the lamp beside him and the green flag, rolled
+      K.box(0.22, 0.34, 0.22, T(P.sky[1]), x - 0.42, y + 0.22, z + 0.12);
+      K.box(0.12, 0.12, 0.04, G(P.fire[1], 1.2), x - 0.42, y + 0.24, z + 0.24);
+      K.box(0.07, 0.07, 0.8, T(P.mud[2]), x + 0.45, y + 0.1, z - 0.1, 0, 0.4, 0);
+      K.box(0.14, 0.14, 0.4, T(P.olive[4]), x + 0.52, y + 0.12, z + 0.02, 0, 0.4, 0);
+    },
+    // washing on a line between two posts
+    washing(p) {
+      const [ax, az] = p.from;
+      const [bx, bz] = p.to;
+      const len = Math.hypot(bx - ax, bz - az);
+      const yaw = Math.atan2(bx - ax, bz - az);
+      for (const [px, pz] of [p.from, p.to]) K.box(0.1, 2.0, 0.1, T(P.mud[1]), px, gy(px, pz) + 1.0, pz);
+      const y = (gy(ax, az) + gy(bx, bz)) / 2 + 1.9;
+      K.box(0.03, 0.03, len, T(P.sky[0]), (ax + bx) / 2, y, (az + bz) / 2, 0, yaw, 0);
+      const cloth = [[P.sky[6], 0.9, 1.0], [P.sky[5], 0.6, 0.7], [P.fire[1], 0.5, 0.5], [P.sky[6], 1.1, 0.9], [P.sky[4], 0.5, 0.8]];
+      cloth.forEach(([hex, w, h], i) => {
+        const k = (i + 0.8) / (cloth.length + 0.6);
+        K.box(0.04, h, w, T(hex), ax + (bx - ax) * k, y - h / 2 - 0.04, az + (bz - az) * k, 0, yaw, 0);
       });
     },
     // the telephone pole at the gable, and the wire that runs from it along the poles to the halt
@@ -182,7 +259,12 @@ export function buildProps(app, sandbox, ground, P, squad, state) {
       const ch = squad.figure(p.who, p.at[0], p.at[1], p.yaw || 0);
       ch.groundY = (x, z) => gy(x, z) + (p.y || 0);
       ch.place(p.at[0], p.at[1]);
-      if (p.seated) ch.stance = 'sit';
+      if (p.seated) {
+        ch.stance = 'sit';
+        ch.pose = { ...STANCES.sit };
+      }
+      // a stool under a figure that sits where there is no seat modelled
+      if (p.stool) K.box(0.42, 0.44, 0.42, T(P.mud[1]), p.at[0], gy(p.at[0], p.at[1]) + 0.24, p.at[1]);
       figures.push(ch);
       const down = () => {
         ch.model.root.rotation.x = -Math.PI / 2;
@@ -259,10 +341,7 @@ export function buildProps(app, sandbox, ground, P, squad, state) {
     figures,
     dispose() {
       app.ticks.splice(app.ticks.indexOf(tick), 1);
-      for (const f of figures) {
-        app.ticks.splice(app.ticks.indexOf(f.update), 1);
-        app.scene.remove(f.root);
-      }
+      for (const f of figures) f.dispose();
       for (const n of notes) n.node.remove();
       app.scene.remove(group);
       group.traverse((o) => {

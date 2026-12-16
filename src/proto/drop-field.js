@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { batcher, groundGlow, blink } from './kit.js';
 import { createLandscape, tonesFor } from './landscape.js';
+import { HOUSE_DRESS } from './landscape-dress.js';
 import { MORNING } from './daylight.js';
 
 // the pasture, and the places in it that the vignette needs to know about
@@ -214,7 +215,13 @@ export function buildPasture(app, P) {
   const { T, G } = app;
   const A = PASTURE;
   const D = MORNING;
-  const L = createLandscape(app, { bounds: { x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1 }, cell: 0.5, tones: tonesFor(D), seed: 44 });
+  // Plain greens with clear edges, no noise blotches and no thin same-coloured tufts: the texture of the ground is drawn
+  // on it by the dressing rules (strokes, clumps, flowers), and every other tone is a shape laid on purpose.
+  const tones = tonesFor(D);
+  tones.grass = [D.olive[3], D.olive[3]];
+  tones.lush = [D.olive[2], D.olive[2]];
+  tones.dry = [D.olive[4], D.olive[4]];
+  const L = createLandscape(app, { bounds: { x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1 }, cell: 0.5, tones, seed: 44, patch: { lush: 0, dry: 1 } });
   L.roll({ amp: 0.85, scale: 0.04, detail: 0.12 });
   // the low south-west corner is flooded; a drain cut across the north of the pasture runs down into it
   L.hollow(-9, 20.5, 1, 1.5, { rx: 25, rz: 10, wet: true });
@@ -223,7 +230,13 @@ export function buildPasture(app, P) {
   L.hollow(A.taff.x, A.taff.z, 2.1, 1.0);
   L.knoll(-24, -18, 9, 1.2);
   // two fields east of a hedgebank: standing wheat north of the farm track, stubble south of it
-  L.field('pasture', { x0: A.x0, x1: 11, z0: A.z0, z1: 11 });
+  L.field('pasture', { x0: A.x0, x1: 11, z0: A.z0, z1: 11 }, { plain: true });
+  // shapes on the grass: long dark grass round the flood and along the drain, a pale grazed rise, bare earth at the gate
+  L.area('lush', { x: -10, z: 13.5, rx: 24, rz: 5.5, wobble: 0.3, lobes: 6 });
+  L.area('lush', { x: -20, z: -12.5, rx: 12, rz: 3.2, wobble: 0.4, lobes: 4 });
+  L.area('dry', { x: -24, z: -18, rx: 8, rz: 4.5, wobble: 0.35 });
+  L.area('dry', { x: 0, z: -19, rx: 7, rz: 3.4, wobble: 0.4, lobes: 4 });
+  L.area('mud', { x: 12.2, z: 0.4, rx: 3.4, rz: 2.6, wobble: 0.3 });
   L.field('wheat', { x0: 14, x1: 34, z0: -24, z1: -2.4 });
   L.field('stubble', { x0: 14, x1: 34, z0: 3.4, z1: 24 });
   L.boundary('hedgebank', [[12.5, -26], [11.5, -8], [12.8, 8], [12, 26]], { gaps: [{ at: 0.51, width: 3.6, gate: true }] });
@@ -231,7 +244,23 @@ export function buildPasture(app, P) {
   // the track: in from the west, through the gate, and out through the trees to the lane. Where it leaves is "the gap".
   L.path('track', [[-34, 4], [-20, 1.5], [-4, 0], [12.3, 0.4], [24, 0.2], [36, 0.2], [66, 0.6]]);
   L.path('footpath', [[-4, 0], [-7, -6], [-14, -9.5], [-24, -10]]);
-  L.scatter({ density: 1.1 });
+  // things that give the eye somewhere to go: a thorn on the rise, bushes along the drain, a broken rail fence, a trough
+  L.bush(-25, -19.5, { kind: 'thorn', size: 1.5, lean: 0.36 });
+  L.bush(-17, -14.5, { kind: 'bramble', size: 1.2 });
+  L.bush(1.5, -14, { kind: 'elder', size: 1.1 });
+  L.bush(8.6, 9.5, { kind: 'gorse' });
+  L.bush(-29, 3, { kind: 'round', size: 1.1 });
+  L.bush(-1, 21, { kind: 'bramble' });
+  L.fence('rail', [[-33, -4], [-27, -2.6], [-21, -5.4], [-16.5, -4.6]], { broken: 0.5 });
+  L.fence('rail', [[14.5, 3.2], [20, 5], [26, 3.6], [33, 4.4]], { broken: 0.25, stile: [0.5] });
+  L.prop('trough', 9.2, -5.4, { yaw: 1.4 });
+  L.prop('stump', -13, 2.6);
+  L.prop('log', -6.4, -15.6, { yaw: 0.5, solid: false });
+  L.prop('haycock', 20, 9.4);
+  L.prop('haycock', 23.6, 12.6);
+  L.prop('haycock', 28, 8.8);
+  L.dress(HOUSE_DRESS);
+  L.scatter({ density: 0.7, tufts: false });
   // props of this pasture, merged with everything else
   const lit = (hex) => T(hex);
   // the pollard willow by the ditch: a fat short trunk, a knuckle, whips standing out of it

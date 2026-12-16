@@ -3,7 +3,7 @@
 // localStorage (in a try/catch: storage may be missing) so a reload resumes at the entry of the current sandbox.
 import { TALLIES } from './script/index.js';
 
-const KEY = 'marvaux.phase1.v1';
+const KEY = 'marvaux.phase2.v1';
 
 export function createState() {
   const fresh = () => ({
@@ -21,6 +21,10 @@ export function createState() {
     // squad members walking with Reece
     joined: [],
     idleNext: 0,
+    // what the aircraft and the descent hand on: { overflown }, { x, z, hard, spotted }; and the hour the regroup has reached
+    drop: null,
+    landing: null,
+    clock: null,
   });
   const state = fresh();
   const doneSet = new Set();

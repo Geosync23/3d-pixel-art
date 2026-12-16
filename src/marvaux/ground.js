@@ -33,6 +33,10 @@ export function buildGround(app, sandbox, P, lights) {
     tones.grass = [P.olive[3], P.olive[3]];
     tones.lush = [P.olive[2], P.olive[2]];
     tones.dry = [P.olive[4], P.olive[4]];
+    // the lane floor a step lighter than the stock mud: khaki men have to read against it
+    tones.mud = [P.mud[5], P.mud[5]];
+    tones.earth = [P.mud[4], P.mud[5]];
+    tones.rut = [P.mud[3], P.mud[4]];
     L = createLandscape(app, {
       bounds: sandbox.bounds, cell: spec.cell ?? 0.5, tones, seed: spec.seed ?? 1, margin: spec.margin ?? 32,
       // no noise blotches: the ground is plain grass until the sandbox draws a shape on it

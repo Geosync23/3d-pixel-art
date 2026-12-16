@@ -50,6 +50,7 @@ export function createTalk(app, opts) {
     talk.current = current;
     talk.transcript.push(entry);
     if (l.m) opts.onObjective(l.m);
+    if (opts.events) opts.events.emit('line', { speaker: l.speaker, kind });
     opts.onLine(entry, dur);
     return dur;
   }
@@ -81,7 +82,7 @@ export function createTalk(app, opts) {
     stopMinor();
     if (talk.replyOpen) closeReply('beat');
   };
-  talk.busy = () => beats.length > 0 || !!talk.replyOpen || replyTail.length > 0 || !!pendingReply || !!replyDone;
+  talk.busy = () => beats.length > 0 || !!talk.replyOpen || replyTail.length > 0 || !!pendingReply || !!replyDone || !!lateReply;
   function tickBeats() {
     const b = beats[0];
     if (!b) return false;
@@ -127,6 +128,7 @@ export function createTalk(app, opts) {
     if (r.prompt.text) promptDur = show({ id: `${id}.prompt`, speaker: r.prompt.speaker, text: r.prompt.text }, 'prompt');
     talk.replyOpen = { r, opened: now, closes: now + timeout + promptDur * 0.35, timeout };
     opts.replyUI.open(r, (key) => choose(key));
+    if (opts.events) opts.events.emit('reply:open', { id });
   };
   function choose(key) {
     const ro = talk.replyOpen;
@@ -134,6 +136,7 @@ export function createTalk(app, opts) {
     const o = ro.r.options.find((x) => x.key === key);
     if (!o) return;
     state.replies[ro.r.id] = key;
+    if (opts.events) opts.events.emit('reply:choose', { id: ro.r.id, key });
     for (const k of Object.keys(o.moves)) state.tally[k] += o.moves[k];
     replyTail.push({ l: { id: `${ro.r.id}${key}`, speaker: 'reece', text: o.text }, kind: 'reply', extra: { tag: o.tag } });
     replyTail.push({ l: { id: `${ro.r.id}${key}.answer`, speaker: o.answer.speaker, text: o.answer.text }, kind: 'answer' });
@@ -215,8 +218,31 @@ export function createTalk(app, opts) {
     if (!rs) return;
     rs.finished = true;
     state.markDone('run:' + rs.run.id);
-    if (!dropped && rs.run.reply && !state.replies[rs.run.reply]) talk.reply(rs.run.reply, null);
+    // a reply that hangs off a run never opens within three seconds of a scripted beat: it waits its moment
+    if (!dropped && rs.run.reply && !state.replies[rs.run.reply]) lateReply = rs.run.reply;
   }
+  let lateReply = null;
+  /** Leaving a sandbox: whatever walking talk was going is dropped, an open reply closes unanswered, the screen clears. */
+  talk.leave = () => {
+    if (talk.replyOpen) {
+      state.replies[talk.replyOpen.r.id] = 'skipped';
+      talk.replyOpen = null;
+      opts.replyUI.close();
+    }
+    beats.length = 0;
+    replyTail.length = 0;
+    replyDone = null;
+    pendingReply = null;
+    lateReply = null;
+    if (rs && !rs.finished) finishRun(true);
+    rs = null;
+    for (const k of Object.keys(suspended)) delete suspended[k];
+    minor = null;
+    still = 0;
+    silentWalk = 0;
+    if (current) current.until = Math.min(current.until, now);
+    walkInfo = { leg: null, run: null, progress: 0, length: 0, moving: false, sandbox: null };
+  };
   /**
    * Called every frame with where the player is on the map:
    * { leg: id | null, run: id | null, progress, length, moving, sandbox }. progress is metres along the leg (it only grows).
@@ -236,6 +262,7 @@ export function createTalk(app, opts) {
    */
   talk.holding = (arrival) => !!talk.replyOpen || !!pendingReply || replyTail.length > 0 || !!replyDone
     || (!!rs && !rs.finished && rs.i > 0 && !rs.cut && rs.lines.length - rs.i <= 2)
+    || !!lateReply
     || (!!arrival && !!rs && !rs.finished && rs.i > 0 && nearEnd())
     || (speaking() && current.kind === 'run' && !!rs && rs.finished);
   /** Lines still owed by a run whose leg is already walked (they come by the clock). */
@@ -360,6 +387,11 @@ export function createTalk(app, opts) {
     now = t;
     if (current && now >= current.until && lastEnd < current.until) lastEnd = current.until;
     if (tickBeats()) return;
+    if (lateReply && now >= lastBeatEnd + 3 && !talk.replyOpen) {
+      const id = lateReply;
+      lateReply = null;
+      talk.reply(id, null);
+    }
     if (tickReply()) return;
     // nothing lower starts within a moment of a beat ending, so a beat's last line can breathe
     if (now < lastBeatEnd + 0.3) return;

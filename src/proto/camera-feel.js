@@ -85,7 +85,7 @@ export function createCameraFeel(opts = {}) {
   /**
    * One cinematic orbit about the target: round to `angle` (radians, signed), hold a beat, and back to exactly where it
    * began. o: { angle, duration (seconds, whole move, default 12), tilt (radians at the far point, default -4 degrees),
-   * zoom (fraction closer at the far point, default 0.07), stepped (true: the angle advances in 1.5 degree steps instead
+   * zoom (fraction closer at the far point, default 0.07), stepped (true: the angle advances in 3 degree steps instead
    * of smoothly, which keeps the pixels still between steps) }.
    * Calling it again while it runs cancels: the view eases back from wherever it is. Not scaled by `strength`: it is
    * something the player asked for. Returns true if an orbit was started, false if one was cancelled.
@@ -131,8 +131,9 @@ export function createCameraFeel(opts = {}) {
         if (sh.t >= 1) sh.active = false;
       }
       if (!sh.active) sh.k = 0;
-      // stepped: the whole move is quantised so the angle changes 1.5 degrees at a time and the picture holds between
-      const steps = Math.max(1, Math.round(Math.abs(sh.angle) / THREE.MathUtils.degToRad(1.5)));
+      // stepped: the whole move is quantised so the angle changes 3 degrees at a time and the picture holds between.
+      // At the fastest part of a 12 second quarter turn that is about ten steps a second.
+      const steps = Math.max(1, Math.round(Math.abs(sh.angle) / THREE.MathUtils.degToRad(3)));
       sh.kDrawn = sh.stepped ? Math.round(sh.k * steps) / steps : sh.k;
     }
     // springs, in small fixed sub-steps so a long frame cannot blow them up

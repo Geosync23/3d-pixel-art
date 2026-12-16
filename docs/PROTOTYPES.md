@@ -149,6 +149,26 @@ shake cannot do. A push-in is a zoom pulse, because moving an orthographic camer
 Springs settle in 0.6 to 1.0 s. `__proto.state.feelTest('near' | 'hit' | 'recoil' | 'burst' | 'thump' | 'dip')` triggers
 one; `__proto.state.feel` is the object; `__proto.state.cam.still` says whether anything is moving the camera.
 
+**Orbit** (`feel.orbitShow({ angle, duration, tilt, zoom, stepped })` in `camera-feel.js`; the `Orbit` button, and
+`__proto.state.orbit()`). One slow move about the soldier: round to side-on to his advance (a quarter turn from the default
+view, which passes through side-on; 78 degrees on a phone, which starts turned), a beat, and back to exactly where it began,
+12 s in all, with 4 degrees of tilt and 7% closer at the far point. The fight keeps running at full speed and taps stay
+correct throughout. A second click cancels and eases home in 2.5 s. It is not scaled by the camera strength setting.
+`Orbit: smooth / stepped` chooses a continuous turn or one quantised to 3 degree steps. Rotation makes pixel art crawl
+whichever is used: at the fastest part of the move about a third of all pixels change every frame when smooth, and about
+40% on step frames with almost none between when stepped. Neither is clearly better in stills, hence the switch.
+
+**Line of fire and reticle** (`src/proto/ww2-reticle.js`). While the fire is held, and for a moment round a tap-shot:
+a trace of chalk dashes on the ground from his feet through the finger and on past it; an aperture sight (ring, front-sight
+post, two ears, chalk with a dark edge) at the SOLVED point of aim, which is the visible part of the hostile the automatic
+elevation picked, or where the round would land; a thin stake from the trace up to it. States, all stepped: clear (full
+ring), blocked (every other arc and a bar: no clear shot from this cover, or pinned), far (thin dim ring: beyond
+`S.weapon.range` when the weapon code provides one), reload (the eight arcs fill clockwise). The ring grows with
+`S.weapon.spread` when that exists. When the finger is on the hostile or short of him, three chevrons light in turn on the
+trace beyond him and he says, once, "Aim past him. Let the sights come back onto him." On a touch screen, when the thumb is
+within 70 px of the point of aim, the sight is lifted 86 px up the screen with a tether and a pip on the true point.
+`__proto.state.reticle` is what is being shown; `__proto.state.reticleForce = { status, fill }` forces a state for a check.
+
 **Captions** are the kit's compact strip under the speaker (above him when he is aiming down the screen, so never across
 his line of fire): bold with a dark edge, a bar in the speaker's colour, a stepped pop when a line starts.
 `say.say(text, { who, color, anchor })` tags a squadmate's line with his name and hangs it under him.
@@ -164,7 +184,8 @@ widest zoom: no end of ground shows. This is a stopgap until the field adopts th
 - `src/proto/ww2.js`: scene, looks, forest ring, cover, soldier, squad, machine gun, input, camera, win and fail.
 - `src/proto/firefight.js`: slots, `bestSlot`, `findFirePos` (with an `accept` test), `visiblePart`, riflemen and director.
 - `src/proto/ballistics.js`: the collision world (ground height grid, blocks, hit spheres, `raycast` with `nearFree`, paths).
-- `src/proto/camera-feel.js`: the camera feel layer described above.
+- `src/proto/camera-feel.js`: the camera feel layer and the show orbit described above.
+- `src/proto/ww2-reticle.js`: the line of fire and the reticle.
 
 ### Debug handle
 

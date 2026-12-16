@@ -12,6 +12,7 @@ import { createSquad, WHO } from './squad.js';
 import { createTalk } from './talk.js';
 import { createTalkUI, createFade } from './ui.js';
 import { createWorld } from './world.js';
+import { createEvents } from './events.js';
 import { SANDBOXES, FIRST } from './level/index.js';
 import { validate, allTexts, TALLIES } from './script/index.js';
 
@@ -25,7 +26,8 @@ const P = MORNING;
 const options = location.hash.replace('#', '').split('-').filter(Boolean);
 const lines = LINES.find((n) => options.includes(String(n))) || 480;
 
-hud.title('Marvaux Halt · phase 1', 'tap or hold to walk · tap a blinking marker to look or act · answer back when asked, or say nothing');
+hud.title('Marvaux Halt', '');
+const DEFAULT_HINT = 'tap or hold to walk · tap a blinking marker to look or act · answer back when asked, or say nothing';
 hud.theme({ a1: css(P.fire[2]), a2: css(P.sky[4]), ui: css(P.sky[6]), uiline: css(P.sky[3]), paper: '#e9e2cf' });
 
 const app = createApp({
@@ -67,7 +69,9 @@ if (firstOpt && !resumed) state.firstFound = firstOpt;
 
 const squad = createSquad(app, P, DROP);
 const reece = squad.men.reece;
-const rig = { target: new THREE.Vector3(), az: ISO_AZ, azWant: ISO_AZ };
+// the camera rig: follows a point, turns in 45-degree steps, and has a view height. A scene that runs itself steers it.
+const rig = { target: new THREE.Vector3(), want: new THREE.Vector3(), az: ISO_AZ, azWant: ISO_AZ, view: 17, viewWant: 17 };
+const events = createEvents();
 const fade = createFade(app, css(P.olive[0]));
 
 let world = null;
@@ -90,16 +94,34 @@ const talk = createTalk(app, {
   onCut: (entry) => ui.cut(entry),
   onObjective: (text) => ui.objective(text),
   replyUI: ui.replyUI,
+  events,
   context: () => (world ? world.context() : { sandbox: null, leg: null, progress: null, odo: 0, moving: false }),
   // nothing idle is said while a sandbox is loading or the end card is up
-  quiet: () => !world || world.loading || ended,
+  quiet: () => !world || world.loading || ended || !!world.custom,
 });
 let ended = false;
+// one button that means whatever the moment needs: Stand up, Jump, Cut away, Click
+let actionButton = null;
+const action = (label, onClick) => {
+  if (actionButton) actionButton.remove();
+  actionButton = null;
+  if (!label) return;
+  actionButton = hud.button(label, onClick);
+  actionButton.classList.add('act');
+  actionButton.dataset.action = label;
+};
+const hint = (text) => hud.hint(text);
 world = createWorld(app, {
-  state, squad, talk, ui, P, fade, sun, hemi: sky, rig,
+  state, squad, talk, ui, P, fade, sun, hemi: sky, rig, events, action,
+  // what a scene or a mechanic is handed
+  ctx: () => ({ app, state, squad, talk, ui, world, rig, P, N: DROP, lights: { sun, hemi: sky }, events, action, hint }),
   onLoad(sb) {
-    rig.target.set(reece.x, 1 + reece.y, reece.z);
+    if (!sb.scene) {
+      rig.target.set(reece.x, 1 + reece.y, reece.z);
+      rig.az = rig.azWant = ISO_AZ;
+    }
     document.getElementById('where').textContent = sb.name;
+    hint(sb.hint || DEFAULT_HINT);
   },
   onEnd() {
     ended = true;
@@ -123,16 +145,26 @@ const walkTo = (e) => {
 pointerInput(app, {
   onTap(e) {
     if (ended || world.loading) return;
+    if (world.custom) return world.custom.tap(e);
+    if (world.mech && world.mech.tap(e)) return undefined;
     const m = world.hotspotAt(e.x, e.y);
     if (m) world.use(m);
     else walkTo(e);
+    return undefined;
   },
-  onHold: (e) => e.seconds > 0.2 && walkTo(e),
+  onHold(e) {
+    if (ended || world.loading) return;
+    if (world.custom) world.custom.hold(e);
+    else if (e.seconds > 0.2) walkTo(e);
+  },
+  onRelease() {
+    if (world.custom && world.custom.release) world.custom.release();
+  },
 });
 
 // ---------- buttons ----------
-hud.button('Turn left', () => { rig.azWant -= Math.PI / 4; });
-hud.button('Turn right', () => { rig.azWant += Math.PI / 4; });
+hud.button('Turn ◀', () => { rig.azWant -= Math.PI / 4; });
+hud.button('Turn ▶', () => { rig.azWant += Math.PI / 4; });
 hud.button(`Resolution: ${lines}`, () => {
   location.hash = String(LINES[(LINES.indexOf(lines) + 1) % LINES.length]);
   location.reload();
@@ -144,24 +176,27 @@ hud.button('Start again', () => {
 });
 
 // ---------- camera: follows him, turns in 45-degree steps, never wider than the forest margin allows ----------
-const want = new THREE.Vector3();
 app.onTick((t, dt) => {
-  if (!world.ground) return;
-  world.ground.clampTarget(want.set(reece.x, 1 + reece.y, reece.z));
-  rig.target.lerp(want, 1 - Math.exp(-dt * 4));
+  if (world.loading) return;
+  if (world.custom) world.custom.camera(rig, dt);
+  else if (world.ground) {
+    world.ground.clampTarget(rig.want.set(reece.x, 1 + reece.y, reece.z));
+    rig.viewWant = Math.min(innerWidth < innerHeight ? 21 : 17, world.ground.maxView(innerWidth / innerHeight));
+  } else return;
+  rig.target.lerp(rig.want, 1 - Math.exp(-dt * 4));
+  rig.view += (rig.viewWant - rig.view) * Math.min(1, dt * 4);
   rig.az += (rig.azWant - rig.az) * Math.min(1, dt * 8);
-  const view = Math.min(innerWidth < innerHeight ? 21 : 17, world.ground.maxView(innerWidth / innerHeight));
   app.camera.position.set(rig.target.x + Math.sin(rig.az) * 1.6 * 52, rig.target.y + 0.85 * 52, rig.target.z + Math.cos(rig.az) * 1.6 * 52);
   app.camera.lookAt(rig.target);
-  app.camera.zoom = 20 / view;
+  app.camera.zoom = 20 / rig.view;
   app.camera.updateProjectionMatrix();
   // what is in reach, said in the hint line
   const near = world.near;
-  document.getElementById('near').textContent = near ? `tap: ${near.label}` : '';
+  document.getElementById('near').textContent = near && !world.custom ? `tap: ${near.label}` : '';
 });
 
 // ---------- go ----------
-const check = validate(Object.values(SANDBOXES).map((s) => s.prepare(state)));
+const check = validate(Object.values(SANDBOXES).filter((s) => s.prepare).map((s) => s.prepare(state)));
 if (check.errors.length) console.error('script errors:\n' + check.errors.join('\n'));
 world.load(resumed ? state.sandbox : FIRST.sandbox, resumed ? state.entry : FIRST.entry, { fade: false });
 if (resumed) ui.toast('Resumed at the start of this stretch', 3);
@@ -179,7 +214,23 @@ app.onTick(() => {
   }
 });
 window.__marvaux = {
-  app, state, talk, world, squad, ui, rig, check, autoReply,
+  app, state, talk, world, squad, ui, rig, check, autoReply, events,
+  /** Press the action button, if it shows this label (or any, with no label). */
+  press(label) {
+    if (!actionButton || (label && actionButton.dataset.action !== label)) return false;
+    actionButton.click();
+    return true;
+  },
+  actionLabel: () => (actionButton ? actionButton.dataset.action : null),
+  /** What the renderer is holding and what the last frame cost: for checking that a sandbox is freed when it is left. */
+  perf() {
+    const i = app.renderer.info;
+    // geometries in the scene now, against geometries the renderer is holding: the second must not exceed the first by
+    // more than the few the passes own, or something from an earlier sandbox was never freed
+    const live = new Set();
+    scene.traverse((o) => { if (o.geometry) live.add(o.geometry); });
+    return { geometries: i.memory.geometries, sceneGeometries: live.size, textures: i.memory.textures, calls: i.render.calls, triangles: i.render.triangles, programs: i.programs ? i.programs.length : 0 };
+  },
   /** Has this hotspot of the current sandbox been used? (again: its second use) */
   used: (id, again = false) => state.isDone(`${state.sandbox}:${again ? 'hot2' : 'hot'}:${id}`),
   /** Advance the simulation by this many seconds (the page must be paused: app.paused = true). */
@@ -203,7 +254,8 @@ window.__marvaux = {
       if (done && done()) return true;
       this.run(0.1);
       // a reply waiting for his answer is not silence: the question is on the screen
-      const walkingInSilence = reece.moving && !talk.speaking() && !world.loading && !talk.replyOpen;
+      // (and a man alone has nobody to talk to: the count starts once somebody has joined him)
+      const walkingInSilence = reece.moving && !talk.speaking() && !world.loading && !talk.replyOpen && !world.custom && state.joined.length > 0;
       this._quiet = walkingInSilence ? this._quiet + 0.1 : 0;
       const key = `${state.sandbox}:${world.leg || 'off-leg'}`;
       this.silence[key] = Math.max(this.silence[key] || 0, this._quiet);
@@ -213,6 +265,7 @@ window.__marvaux = {
   /** Load a sandbox at one of its entries, at once. */
   jump(sandbox, entry) {
     walkQueue.length = 0;
+    ended = false;
     world.load(sandbox, entry, { fade: false });
   },
   /** Walk through these [x, z] points in turn. */
@@ -258,7 +311,7 @@ window.__marvaux = {
   scriptTexts: () => [...allTexts()],
   legLog: () => world.legLog,
   snapshot: () => ({
-    sandbox: state.sandbox, leg: world.leg, x: +reece.x.toFixed(1), z: +reece.z.toFixed(1), flags: { ...state.flags }, tally: { ...state.tally },
+    sandbox: state.sandbox, loading: world.loading, action: actionButton ? actionButton.dataset.action : null, scene: world.custom && world.custom.debug ? world.custom.debug() : null, mech: world.mech && world.mech.debug ? world.mech.debug() : null, clock: world.clock, leg: world.leg, x: +reece.x.toFixed(1), z: +reece.z.toFixed(1), flags: { ...state.flags }, tally: { ...state.tally },
     replies: { ...state.replies }, joined: [...state.joined], order: [...squad.order], replyOpen: talk.replyOpen ? talk.replyOpen.r.id : null,
     busy: talk.busy() || world.busy() || talk.owed(), ended, objective: document.getElementById('objective').textContent, bubbles: ui.bubbles(),
   }),

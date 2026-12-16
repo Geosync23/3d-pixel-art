@@ -28,10 +28,11 @@ const DASHES = 56;
 export function createReticle({ scene, P, groundY }) {
   // chalk, a dimmer chalk, and the dark edge. Unlit, and the sight itself ignores depth so cover never hides it.
   const flat = (hex, k, over) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), depthTest: !over, depthWrite: !over });
-  const CHALK = flat(P.mud[7], 1.32, true);
+  // (the chalk is the ramp colour itself, not brightened, so the palette snap leaves it alone in every look)
+  const CHALK = flat(P.mud[7], 1.0, true);
   const DIM = flat(P.mud[5], 1.0, true);
   const EDGE = flat(P.mud[0], 1.0, true);
-  const CHALK_G = flat(P.mud[7], 1.32, false);
+  const CHALK_G = flat(P.mud[7], 1.0, false);
   const EDGE_G = flat(P.mud[0], 1.0, false);
 
   // ---- the sight ----

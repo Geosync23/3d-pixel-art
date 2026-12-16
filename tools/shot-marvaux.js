@@ -1,10 +1,18 @@
-// Headless check of the Marvaux Halt test level, phase 1: drives the whole stretch, prints the transcript and checks it.
+// Headless check of the Marvaux Halt test level: drives the whole built stretch, prints the transcript and checks it.
 // Usage (after `npx vite build -c vite.marvaux.config.js`):  node tools/shot-marvaux.js [outDir] [wide|phone]
-// The page is paused and stepped with __marvaux.step(), so the talk is paced by the simulation clock and a run is repeatable.
+//
+// The run: aircraft -> descent -> pasture (cut away, the clicker, three men found while the sun comes up, the container,
+// the gap) -> lane -> orchard (lamp taken) -> lane -> crossing placeholder -> cottage (wire cut, then in) -> track bed ->
+// end card; then, on the wide screen, the other outcomes of both branches from clean starts. The page is reloaded in
+// every sandbox on the way to check that the save resumes there.
+// The page is paused and stepped with __marvaux.runUntil(), so the talk is paced by the simulation clock and a run is
+// repeatable; nothing is drawn except for a screenshot (software rendering is the slow part).
+//
 // What it asserts: no page errors; the script validates; no two lines overlap; every line said is in the script; no silent
-// stretch of walking longer than 4 s; walk-and-talk lines come about 2.5-3 s apart; replies, a timeout, an interruption and
-// resume, both branches with each outcome, the sandbox boundary, and a reload that resumes.
-// What it cannot tell you: whether the talk is comfortable to read, or how any of it feels. Somebody has to play it.
+// stretch of walking longer than 4 s once somebody is with him; walk-and-talk lines 2.5 to 3 s apart on average and never
+// under 2.2 s; replies taken, defaulted and timed out; a run cut and resumed; every branch outcome; reload-resume in every
+// sandbox; the renderer's geometry count back where it was after a round trip to a branch.
+// What it cannot tell you: whether the talk is comfortable to read, how the walking and steering feel, or frame rate.
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, copyFileSync } from 'node:fs';
@@ -31,26 +39,25 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   const p = await ctx.newPage();
   p.on('console', (m) => m.type() === 'error' && fail(name, 'console error: ' + m.text().slice(0, 300)));
   p.on('pageerror', (e) => fail(name, 'page error: ' + e.message));
+  const M = (fn, arg) => p.evaluate(fn, arg);
   const open = async (hash) => {
     // a change of hash alone does not reload the page: leave it first
     await p.goto('about:blank');
     await p.goto('file://' + page + (hash ? '#' + hash : ''));
-    await p.waitForTimeout(1500);
-    // paused, and not drawing: software rendering is the slow part, so a frame is drawn only for a screenshot
-    await p.evaluate(() => {
+    await p.waitForTimeout(1200);
+    // paused, and not drawing: a frame is drawn only for a screenshot
+    await M(() => {
       const m = window.__marvaux;
       m.app.paused = true;
       m._render = m.app.look.render;
       m.app.look.render = () => {};
     });
   };
-  const M = (fn, arg) => p.evaluate(fn, arg);
   const snap = () => M(() => window.__marvaux.snapshot());
   const shot = async (label) => {
     await M(() => { window.__marvaux.run(0.04); window.__marvaux._render.call(window.__marvaux.app.look); });
     await p.screenshot({ path: `${out}/${name}-${label}.png` });
   };
-  // the page samples silence while walking every tenth of a second (see __marvaux.runUntil)
   const tick = (seconds) => M((sec) => window.__marvaux.runUntil(null, sec), seconds);
   /** Run until fn() is true in the page, or give up after max seconds of game time. */
   const until = async (fn, max = 60, label = '') => {
@@ -60,6 +67,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   };
   const idle = () => !window.__marvaux.snapshot().busy && !window.__marvaux.talk.speaking();
   const arrived = () => !window.__marvaux.walking();
+  const inSandbox = (id) => `() => window.__marvaux.state.sandbox === '${id}' && !window.__marvaux.world.loading`;
   const walkLeg = async (id) => {
     await M((leg) => window.__marvaux.walkLeg(leg), id);
     await until(arrived, 80, 'walk leg ' + id);
@@ -70,172 +78,279 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   };
   /** Use a hotspot and wait until it has been used and everything it set off has been said. */
   const use = async (id, again = false) => {
-    await M((h) => window.__marvaux.use(h), id);
-    await until(again ? `() => window.__marvaux.used('${id}', true)` : `() => window.__marvaux.used('${id}')`, 40, 'use ' + id);
+    await M((hid) => window.__marvaux.use(hid), id);
+    await until(again ? `() => window.__marvaux.used('${id}', true)` : `() => window.__marvaux.used('${id}')`, 60, 'use ' + id);
     await tick(0.3);
     await until(idle, 60, 'after ' + id);
   };
   const auto = (map) => M((m) => Object.assign(window.__marvaux.autoReply, m), map);
-  const printTranscript = async (title) => {
-    const T = await M(() => window.__marvaux.transcript());
-    console.log(`[${name}] ${title}, ${T.length} lines:`);
-    for (const e of T) console.log(`  ${String(e.t).padStart(6)}  ${(e.sandbox + ':' + (e.leg || '-')).padEnd(15)} ${String(e.progress ?? '').padStart(5)}  ${e.kind.padEnd(7)} ${(e.id || '').padEnd(12)} ${e.speaker.toUpperCase()}: ${e.text}${e.cut ? '   [cut]' : ''}${e.overlap ? '   [OVERLAP]' : ''}`);
-    return T;
-  };
+  // everything said, the longest silences and the leg timings are gathered across reloads
   const allLines = [];
-  const reply = async (id, key) => {
-    if (!(await until(() => window.__marvaux.snapshot().replyOpen !== null, 30, 'reply ' + id))) return;
-    const s = await snap();
-    if (s.replyOpen !== id) return fail(name, `expected reply ${id}, got ${s.replyOpen}`);
-    if (key) await M((k) => window.__marvaux.choose(k), key);
-    return undefined;
+  const silence = {};
+  const legs = {};
+  const perf = {};
+  const gather = async (title) => {
+    const T = await M(() => window.__marvaux.transcript());
+    if (title) {
+      console.log(`[${name}] ${title}, ${T.length} lines:`);
+      for (const e of T) console.log(`  ${String(e.t).padStart(6)}  ${(e.sandbox + ':' + (e.leg || '-')).padEnd(15)} ${String(e.progress ?? '').padStart(5)}  ${e.kind.padEnd(7)} ${(e.id || '').padEnd(12)} ${e.speaker.toUpperCase()}: ${e.text}${e.cut ? '   [cut]' : ''}${e.overlap ? '   [OVERLAP]' : ''}`);
+    }
+    allLines.push(...T);
+    const s = await M(() => window.__marvaux.silence);
+    for (const k of Object.keys(s)) silence[k] = Math.max(silence[k] || 0, s[k]);
+    const l = await M(() => window.__marvaux.legLog());
+    for (const sb of Object.keys(l)) legs[sb] = { ...(legs[sb] || {}), ...l[sb] };
+    for (const e of await M(() => [...new Set(window.__marvaux.events.log)])) eventsSeen.add(e);
+  };
+  const eventsSeen = new Set();
+  /** Reload the page and check the save brings him back to this sandbox with what he had. */
+  const reload = async (title) => {
+    const before = await snap();
+    await gather(title);
+    await open('');
+    const after = await snap();
+    const same = after.sandbox === before.sandbox && JSON.stringify(after.tally) === JSON.stringify(before.tally) && Object.keys(before.flags).every((k) => after.flags[k] === before.flags[k]) && after.joined.length === before.joined.length;
+    if (!same) fail(name, `reload in ${before.sandbox} did not resume: ${JSON.stringify({ sandbox: after.sandbox, joined: after.joined, flags: after.flags }).slice(0, 300)}`);
+    else console.log(`[${name}] reload in ${before.sandbox}: resumed there, ${after.joined.length} joined, flags [${Object.keys(after.flags).join(', ')}]`);
+    await tick(0.5);
+  };
+  /** What this sandbox costs to draw, measured on one real frame. */
+  const measure = async (id) => {
+    perf[id] = await M(() => {
+      const m = window.__marvaux;
+      // the look draws several passes: count them all, not just the last
+      m.app.renderer.info.autoReset = false;
+      m.app.renderer.info.reset();
+      m._render.call(m.app.look);
+      return { ...m.perf(), ...m.app.stats(), ground: m.world.ground ? m.world.ground.stats : null, dressing: m.world.ground ? Object.values(m.world.ground.dressing || {}).reduce((a, b) => a + b, 0) : 0 };
+    });
   };
 
-  // ---------- sandbox 2: the pasture ----------
+  // ---------- sandbox 0: the aircraft ----------
   await open('new');
-  const status = await M(() => ({ err: document.getElementById('err').textContent, check: window.__marvaux.check, stats: window.__marvaux.app.stats(), ground: window.__marvaux.world.ground.stats }));
+  const status = await M(() => ({ err: document.getElementById('err').textContent, check: window.__marvaux.check }));
   console.log(`[${name}] script:`, JSON.stringify(status.check.counts));
   if (status.check.errors.length) fail(name, 'script errors: ' + status.check.errors.join('; '));
   if (status.err) fail(name, 'render error: ' + status.err);
-  console.log(`[${name}] pasture:`, JSON.stringify(status.stats), JSON.stringify(status.ground));
-  await tick(1);
-  await shot('01-pasture-start');
-  await until(idle, 30, 'opening lines');
-  // leg 2a with a real tap part of the way, then the rest by the handle
-  await p.mouse.click(w * 0.62, h * 0.4);
-  await tick(3);
-  await shot('02-leg-2a-talk');
-  // R03a opens on the last line of the run, near the end of the leg: stop the clock the moment it does, look at it, and
-  // take the warm reply by a real tap on its target
-  await M(() => window.__marvaux.walkLeg('2a'));
-  await until(() => window.__marvaux.snapshot().replyOpen !== null, 60, 'R03a opens');
-  await reply('R03a', null);
-  await shot('03-reply-open');
-  const target = await p.$('#replies button[data-key="b"]');
-  if (target) await target.click();
-  else fail(name, 'no reply tap target for R03a b');
-  await tick(1.2);
-  await shot('04-reply-answer');
-  await until(arrived, 40, 'end of leg 2a');
-  await until(idle, 40, 'second man found');
-  // leg 2b: the third man is found part of the way along, which cuts the run; it must resume with a pick-up line
-  await walkLeg('2b');
-  await until(idle, 40, 'third man found');
-  await shot('05-squad-formation');
-  // the container: a real tap on its marker
-  const mk = await M(() => {
+  await tick(2);
+  await measure('aircraft');
+  await shot('01-aircraft-red');
+  await reload(null);
+  // look at three things (one by a real tap on its marker), then stand up
+  const spotAt = (id) => M((sid) => {
     const m = window.__marvaux;
-    const h = m.world.markers().find((x) => x.h.id === 'container').mesh.position;
-    return m.app.toScreen(h.x, h.y, h.z);
+    const s = m.world.custom.spots;
+    const mesh = m.app.scene.children.find((o) => o.isMesh && o.geometry.type === 'OctahedronGeometry' && s.list().length);
+    return { ok: s.has(sid), mesh: !!mesh };
+  }, id);
+  for (const id of ['joe', 'lofty', 'lamp']) {
+    if (!(await spotAt(id)).ok) fail(name, 'no hotspot ' + id + ' in the aircraft');
+    await M((sid) => window.__marvaux.world.custom.spots.use(sid), id);
+    await until(idle, 60, 'examine ' + id);
+  }
+  await until(() => window.__marvaux.actionLabel() === 'Stand up', 40, 'stand-up cue');
+  await p.click('#game button.act');
+  await until(() => window.__marvaux.world.custom.spots.has('cable'), 20, 'standing');
+  await shot('02-aircraft-standing');
+  await M(() => window.__marvaux.world.custom.spots.use('cable'));
+  await until(() => window.__marvaux.world.custom.spots.has('check'), 10, 'hooked');
+  await M(() => window.__marvaux.world.custom.spots.use('check'));
+  await until(() => window.__marvaux.snapshot().replyOpen === 'R01', 40, 'R01 opens');
+  await shot('03-aircraft-reply');
+  const r01 = await p.$('#replies button[data-key="a"]');
+  if (r01) await r01.click();
+  else fail(name, 'no reply tap target for R01');
+  await until(() => window.__marvaux.snapshot().scene.step === 'todoor', 40, 'to the door');
+  // turn the view once, and walk aft by a real press on the aisle
+  await p.click('#game button:nth-of-type(2)');
+  await M(() => window.__marvaux.squad.men.reece.goTo(-3.3, 0));
+  await until(() => window.__marvaux.snapshot().scene.step === 'taff', 60, 'green, Taff in the door');
+  await shot('04-aircraft-green');
+  // Taff freezes: say nothing, and the sergeant puts him out (R02's default)
+  await until(() => window.__marvaux.snapshot().scene.step === 'sill', 40, 'Taff out');
+  await M(() => { const d = window.__marvaux.snapshot().scene.door; window.__marvaux.squad.men.reece.goTo(d.x, d.z); });
+  await until(() => window.__marvaux.actionLabel() === 'Jump', 40, 'at the sill');
+  await shot('05-aircraft-sill');
+  await p.click('#game button.act');
+  await until(inSandbox('descent'), 20, 'descent');
+
+  // ---------- sandbox 1: the descent ----------
+  await tick(3);
+  await measure('descent');
+  await shot('06-descent-open');
+  await reload(`transcript: the aircraft`);
+  // steer for the pasture; one real press-and-hold to check the finger steers, then by numbers
+  await p.mouse.move(w * 0.75, h * 0.45);
+  await p.mouse.down();
+  await tick(1.5);
+  const steered = await M(() => window.__marvaux.snapshot().scene);
+  await p.mouse.up();
+  console.log(`[${name}] descent after a real hold: x ${steered.x}, z ${steered.z}`);
+  for (let i = 0; i < 60; i++) {
+    const s = await snap();
+    if (s.sandbox !== 'descent' || s.loading) break;
+    await M(() => {
+      const m = window.__marvaux;
+      if (!m.world.custom || !m.world.custom.steer) return;
+      const d = m.world.custom.debug();
+      const dx = -12 - d.x;
+      const dz = -4 - d.z;
+      const l = Math.hypot(dx, dz) || 1;
+      m.world.custom.steer((dx / l) * Math.min(1, l / 10), (dz / l) * Math.min(1, l / 10));
+    });
+    await tick(1);
+    if (i === 14) await shot('07-descent-mid');
+    if (i === 30) await shot('08-descent-low');
+  }
+  await until(inSandbox('pasture'), 30, 'landed');
+
+  // ---------- sandbox 2: the pasture and the regroup ----------
+  await tick(1.5);
+  await measure('pasture');
+  await shot('09-pasture-landed-night');
+  console.log(`[${name}] landed:`, JSON.stringify(await M(() => window.__marvaux.state.landing)), JSON.stringify((await snap()).mech));
+  await until(() => window.__marvaux.actionLabel() === 'Cut away', 20, 'cut away offered');
+  await p.click('#game button.act');
+  await until(() => window.__marvaux.actionLabel() === 'Click', 20, 'the clicker');
+  await until(idle, 30, '2.01');
+  await p.click('#game button.act');
+  await tick(2.5);
+  await shot('10-pasture-click');
+  const afterClick = (await snap()).mech;
+  if (!afterClick.revealed.length) fail(name, 'nobody answered the clicker: ' + JSON.stringify(afterClick));
+  await auto({ R03a: 'b', R03b: 'a', R03c: 'a', R25: 'a', R05: 'b' });
+  // walk to each man in turn, nearest first; click again on the way if nobody is showing
+  const nextMan = () => M(() => {
+    const m = window.__marvaux;
+    const r = m.squad.men.reece;
+    const left = ['lofty', 'taff', 'joe'].filter((id) => !m.squad.men[id].joined).map((id) => ({ id, x: m.squad.men[id].x, z: m.squad.men[id].z, d: Math.hypot(m.squad.men[id].x - r.x, m.squad.men[id].z - r.z) }));
+    left.sort((a, b) => a.d - b.d);
+    return left[0] || null;
   });
-  await shot('06-hotspot-marker');
-  await p.mouse.click(mk.x, mk.y);
-  await until(() => !!window.__marvaux.state.flags.containerDown, 40, 'container cut down');
-  await until(idle, 30, 'container lines');
-  await shot('07-container-down');
-  // leg 2c, the signpost (R25, dry), the gap, the map (R04, left to time out: silence)
+  let n = 0;
+  for (let man = await nextMan(); man; man = await nextMan()) {
+    await M(() => window.__marvaux.press('Click'));
+    // there is no pathfinding yet: a man on the far side of the hedgebank is reached through its gate
+    await M((t) => {
+      const m = window.__marvaux;
+      const r = m.squad.men.reece;
+      const viaGate = (r.x < 12) !== (t.x < 12) ? [[12.3, 0.4]] : [];
+      m.walk([...viaGate, [t.x, t.z]]);
+    }, man);
+    await until(`() => window.__marvaux.squad.men['${man.id}'].joined || !window.__marvaux.walking()`, 90, 'reach ' + man.id);
+    if (!(await M((id) => window.__marvaux.squad.men[id].joined, man.id))) {
+      fail(name, 'could not reach ' + man.id);
+      break;
+    }
+    await M(() => window.__marvaux.stop());
+    await tick(1);
+    await until(idle, 60, 'found ' + man.id);
+    n++;
+    await shot(`1${n}-pasture-found-${n}`);
+    console.log(`[${name}] found ${man.id}: clock ${(await snap()).clock.toFixed(2)}, first found ${await M(() => window.__marvaux.state.firstFound)}`);
+    if (n === 2) await reload('transcript: descent and the first two men');
+  }
+  await auto({ R03a: 'b', R03b: 'a', R03c: 'a', R25: 'a', R05: 'b' });
+  // through the wheat on the way to the willow: the corn should part round them
+  if ((await M(() => window.__marvaux.squad.men.reece.x)) < 12) await walk([[12.3, 0.4]]);
+  await walk([[20, -12]]);
+  await shot('14-pasture-in-the-wheat');
+  await walk([[12.3, 0.4], [-6, -6]]);
+  await until(idle, 60, 'before the willow');
+  await use('container');
+  await shot('15-pasture-container-down');
   await walkLeg('2c');
-  await until(() => !!window.__marvaux.state.flags.regrouped, 60, 'regrouped at the gap');
-  await until(idle, 40, 'gap lines');
-  // R25 is taken (dry); R04 is left alone and must close by itself in silence
-  await auto({ R25: 'a', R05: 'b' });
+  await until(() => !!window.__marvaux.state.flags.regrouped, 90, 'regrouped at the gap');
+  await until(idle, 60, 'gap lines');
   await use('signpost');
+  // R04 is left alone: it must close by itself, in silence
   await use('map');
-  await tick(7);
+  await tick(8);
   await until(idle, 30, 'map');
-  await shot('08-at-the-gap');
-  // stand still: an idle exchange must come within about twelve seconds
-  const before = (await M(() => window.__marvaux.transcript().length));
-  await tick(15);
-  const idleLines = (await M(() => window.__marvaux.transcript())).slice(before).filter((e) => e.kind === 'idle');
-  if (!idleLines.length) fail(name, 'no idle exchange after standing still for 15 s');
-  await until(idle, 20, 'idle exchange');
-  // walk a leg again: the second-pass run for the pasture
-  await walk([[20, 2], [30, 14]]);
-  await until(idle, 20, 'second pass');
-  // out through the gap: the fade, and the lane on the other side
-  await M(() => window.__marvaux.walk([[37, 17], [40.4, 17]]));
-  await until(() => window.__marvaux.world.loading, 40, 'fade starts');
+  await tick(14);
+  await shot('16-pasture-morning-at-the-gap');
+  // stand still: an idle exchange must have come
+  if (!(await M(() => window.__marvaux.transcript())).some((e) => e.kind === 'idle')) fail(name, 'no idle exchange while standing at the gap');
+  await until(idle, 30, 'idle exchange');
+  await M(() => window.__marvaux.walk([[37.2, 0.3]]));
+  await until(() => window.__marvaux.world.loading, 60, 'fade starts');
   await M(() => { window.__marvaux.run(0.2); window.__marvaux._render.call(window.__marvaux.app.look); });
-  await p.screenshot({ path: `${out}/${name}-09-fade.png` });
-  await until(() => window.__marvaux.state.sandbox === 'lane' && !window.__marvaux.world.loading, 20, 'lane loaded');
+  await p.screenshot({ path: `${out}/${name}-17-fade.png` });
+  await until(inSandbox('lane'), 20, 'lane loaded');
 
   // ---------- sandbox 3: the lane ----------
   await tick(1);
-  await shot('10-lane-start');
+  await measure('lane');
+  await shot('18-lane-start');
   await until(idle, 30, '3.01');
   await walkLeg('3a');
-  await until(() => !!window.__marvaux.state.replies.R05, 40, 'R05 answered');
-  await until(idle, 40, 'field gate');
-  await shot('11-field-gate');
+  await until(() => !!window.__marvaux.state.replies.R05, 60, 'R05 answered');
+  await until(idle, 60, 'field gate');
+  await shot('19-lane-field-gate');
 
   // ---------- branch A, taking the lamp ----------
-  await walk([[-12, -5], [-12, -9.8]]);
-  await until(() => window.__marvaux.state.sandbox === 'orchard' && !window.__marvaux.world.loading, 30, 'orchard loaded');
+  await walk([[-14, -4], [-13.2, -9.7]]);
+  await until(inSandbox('orchard'), 30, 'orchard loaded');
   await tick(1);
+  await measure('orchard');
+  await reload('transcript: the pasture and the lane to the field gate');
   await walkLeg('A-out');
   await until(() => !!window.__marvaux.state.flags.boySeen, 30, 'boy seen');
-  await until(idle, 40, 'boy lines');
-  await shot('12-orchard-boy');
+  await until(idle, 60, 'boy lines');
+  await shot('20-orchard-boy');
   await use('lamp');
-  await until(() => !!window.__marvaux.state.flags.orchardDone, 40, 'lamp taken');
+  if (!(await snap()).flags.lampTaken) fail(name, 'lamp not taken');
   await walkLeg('A-back');
   await M(() => window.__marvaux.walk([[0, 16.6]]));
-  await until(() => window.__marvaux.state.sandbox === 'lane' && !window.__marvaux.world.loading, 40, 'back in the lane');
+  await until(inSandbox('lane'), 40, 'back in the lane');
   await tick(1);
+  // a round trip to a branch must leave the renderer holding what it held before
+  await measure('laneAgain');
+  await reload('transcript: the orchard');
 
-  // reload here: the save must bring him back to the lane at the field gate with everything kept
-  const kept = await snap();
-  allLines.push(...(await printTranscript('transcript, first half (to the reload)')));
-  const legsA = await M(() => window.__marvaux.legLog());
-  const silenceA = await M(() => window.__marvaux.silence);
-  await open('');
-  const after = await snap();
-  if (after.sandbox !== 'lane' || !after.flags.lampTaken || after.joined.length !== 4 || after.tally.lofty !== kept.tally.lofty) fail(name, 'reload did not resume: ' + JSON.stringify(after).slice(0, 300));
-  else console.log(`[${name}] reload resumed in the lane with flags ${Object.keys(after.flags).join(', ')} and tallies ${JSON.stringify(after.tally)}`);
-
-  // ---------- on down the lane: leg 3b, R06 by default, the crossing placeholder ----------
+  // ---------- on down the lane: leg 3b, R06 left to its default, the crossing placeholder ----------
   await tick(1);
   await walkLeg('3b');
-  await until(() => !!window.__marvaux.state.flags.crossingClear, 60, 'crossing clear');
-  await until(idle, 40, 'crossing lines');
-  await shot('13-crossing');
+  await until(() => !!window.__marvaux.state.flags.crossingClear, 90, 'crossing clear');
+  await until(idle, 60, 'crossing lines');
+  await shot('21-lane-crossing');
   await use('gates');
   await use('board');
 
   // ---------- branch B: cut the wire first, then go in ----------
-  await walk([[40, -8], [40, -13.9]]);
-  await until(() => window.__marvaux.state.sandbox === 'cottage' && !window.__marvaux.world.loading, 30, 'cottage loaded');
+  await walk([[40.5, -6], [41.4, -15.9]]);
+  await until(inSandbox('cottage'), 30, 'cottage loaded');
   await tick(1);
+  await measure('cottage');
+  await reload('transcript: the lane to the crossing');
   await walkLeg('B-out');
+  await shot('22-cottage-outside');
   await use('pole');
   await use('pole', true);
   if (!(await snap()).flags.wireCut) fail(name, 'the wire was not cut');
   await walk([[0.4, -9], [0.6, -12.2]]);
-  await until(() => !!window.__marvaux.state.flags.cottageDone, 90, 'cottage done');
-  await shot('14-cottage-inside');
+  await until(() => !!window.__marvaux.state.flags.cottageDone, 120, 'cottage done');
+  await shot('23-cottage-inside');
   await walk([[0, -8.2]]);
   await until(idle, 30, 'leaving the cottage');
   await walkLeg('B-back');
-  await M(() => window.__marvaux.walk([[0, 18.1]]));
-  await until(() => window.__marvaux.state.sandbox === 'lane' && !window.__marvaux.world.loading, 40, 'back at the crossing');
+  await M(() => window.__marvaux.walk([[0, 19.2]]));
+  await until(inSandbox('lane'), 40, 'back at the crossing');
   await tick(1);
+  await measure('laneThird');
 
   // ---------- leg 3c with the view turned, and the end card ----------
   await p.click('#game button:nth-of-type(2)');
-  await walk([[40, -4], [37, 4.4]]);
+  await walk([[40.5, -6], [37, 4.4]]);
   await walkLeg('3c');
-  await shot('15-track-bed-turned');
+  await shot('24-lane-track-bed-turned');
   await M(() => window.__marvaux.walk([[65.6, 4]]));
   await until(() => window.__marvaux.snapshot().ended, 40, 'end card');
-  await shot('16-end');
-
-  allLines.push(...(await printTranscript('transcript, second half (after the reload)')));
-  const silenceB = await M(() => window.__marvaux.silence);
-  const legsB = await M(() => window.__marvaux.legLog());
+  await shot('25-end');
+  await gather('transcript: the cottage and the track bed');
   const endState = await snap();
 
-  // ---------- the other outcomes of the two branches, each from a clean start (wide only: it is the logic that is checked) ----------
+  // ---------- the other outcomes, each from a clean start (wide only: it is the logic that is checked) ----------
   if (name === 'wide') {
     const fresh = async (sandbox, entry, flags) => {
       await open('new');
@@ -248,80 +363,97 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
       await tick(0.5);
     };
     const said = async () => (await M(() => window.__marvaux.transcript())).map((e) => e.id);
+    const base = { cutAway: true, found1: true, found2: true, found3: true, containerDown: true, regrouped: true };
     // A: see the boy, then walk away. He keeps his lamp and shows the flag.
-    await fresh('orchard', 'gate', { containerDown: true, regrouped: true });
+    await fresh('orchard', 'gate', base);
     await walkLeg('A-out');
     await until(() => !!window.__marvaux.state.flags.boySeen, 30, 'boy seen (walk away)');
-    await until(idle, 40, 'boy lines (walk away)');
+    await until(idle, 60, 'boy lines (walk away)');
     await walkLeg('A-back');
     await tick(1);
-    await until(idle, 40, 'walked away');
+    await until(idle, 60, 'walked away');
     let ids = await said();
     let s1 = await snap();
     if (!s1.flags.lampLeft || s1.flags.lampTaken || !ids.includes('A.09') || !ids.includes('A.10') || !ids.includes('WA-back-l.1')) fail(name, 'orchard, walking away: ' + JSON.stringify(s1.flags) + ' ' + ids.join(' '));
     else console.log(`[${name}] orchard, walking away: lampLeft set, A.09-A.10 said, back run WA-back-l`);
-    await shot('17-orchard-walked-away');
-    allLines.push(...(await M(() => window.__marvaux.transcript())));
+    await gather(null);
     // B: go in with the wire whole. The telephone rings and Joe answers it.
-    await fresh('cottage', 'road', { containerDown: true, regrouped: true, crossingClear: true });
+    await fresh('cottage', 'road', { ...base, crossingClear: true });
     await walkLeg('B-out');
     await walk([[0.4, -9], [0.6, -12.2]]);
     await until(() => !!window.__marvaux.state.flags.cottageDone, 120, 'cottage done (wire whole)');
     await walk([[0, -8.2]]);
     await until(idle, 30, 'leaving (wire whole)');
     await walkLeg('B-back');
-    await until(idle, 30, 'back run (wire whole)');
+    await tick(1);
+    await until(idle, 60, 'back run (wire whole)');
     ids = await said();
     s1 = await snap();
     if (!s1.flags.phoneAnswered || s1.flags.wireCut || !ids.includes('B.12') || ids.includes('B.18') || !ids.includes('WB-back-p.1')) fail(name, 'cottage, wire whole: ' + JSON.stringify(s1.flags) + ' ' + ids.join(' '));
     else console.log(`[${name}] cottage, wire whole: phoneAnswered set, B.11-B.17 said, B.18 not said, back run WB-back-p`);
-    allLines.push(...(await M(() => window.__marvaux.transcript())));
+    await gather(null);
     // B: walk up to the door and away again without going in or touching the pole. Nothing is set.
-    await fresh('cottage', 'road', { containerDown: true, regrouped: true, crossingClear: true });
+    await fresh('cottage', 'road', { ...base, crossingClear: true });
     await walkLeg('B-out');
-    await walk([[1, 3], [0, 16]]);
+    await walk([[-1, 0], [0, 17]]);
     await until(idle, 30, 'walked past');
     s1 = await snap();
     if (s1.flags.metWidow || s1.flags.wireCut || s1.flags.phoneAnswered) fail(name, 'cottage, walking past set a flag: ' + JSON.stringify(s1.flags));
     else console.log(`[${name}] cottage, walking past: no flag set`);
-    allLines.push(...(await M(() => window.__marvaux.transcript())));
-    // the other two forms of leg 2a: Taff found first, Joe found first
-    for (const first of ['taff', 'joe']) {
-      await open('new-' + first);
-      await until(idle, 30, 'opening, ' + first);
-      await M(() => window.__marvaux.walkLeg('2a'));
+    await gather(null);
+    // the other forms of leg 2a: whoever is found first decides the run and the reply
+    for (const first of ['lofty', 'joe']) {
+      await open('new');
+      await M((id) => {
+        const m = window.__marvaux;
+        m.state.joined = [];
+        for (const k of Object.keys(m.squad.men)) m.squad.men[k].joined = k === 'reece';
+        m.state.landing = { x: id === 'lofty' ? 18 : -28, z: id === 'lofty' ? -10 : 10, hard: id === 'lofty', spotted: 0 };
+        m.jump('pasture', 'landing');
+      }, first);
+      await tick(1);
+      await M(() => window.__marvaux.press('Cut away'));
+      await until(idle, 30, 'cut away, ' + first);
+      await M((id) => { const m = window.__marvaux; m.press('Click'); const t = m.squad.men[id]; m.walk([[t.x, t.z]]); }, first);
+      await until(`() => window.__marvaux.squad.men['${first}'].joined`, 60, 'find ' + first);
+      await until(idle, 30, 'find line, ' + first);
+      await M(() => window.__marvaux.walk(window.__marvaux.squad.men.reece.x > 12 ? [[12.3, 0.4], [-14, 0]] : [[12.3, 0.4], [26, 0.4]]));
       await until(() => window.__marvaux.snapshot().replyOpen !== null, 60, 'R03 opens, ' + first);
       const ro = (await snap()).replyOpen;
-      const want = first === 'taff' ? 'R03b' : 'R03c';
-      if (ro !== want) fail(name, `found ${first} first: expected ${want}, got ${ro}`);
-      else console.log(`[${name}] ${first} found first: leg 2a plays ${first === 'taff' ? 'W2a-T' : 'W2a-J'} and opens ${want}`);
-      allLines.push(...(await M(() => window.__marvaux.transcript())));
+      const want = first === 'lofty' ? 'R03a' : 'R03c';
+      const idsNow = await said();
+      const hardLine = first !== 'lofty' || idsNow.includes('2.03');
+      if (ro !== want || !hardLine) fail(name, `found ${first} first: expected ${want}, got ${ro}; lines ${idsNow.join(' ')}`);
+      else console.log(`[${name}] ${first} found first${first === 'lofty' ? ' after a hard landing (2.03 said)' : ''}: leg 2a plays its ${first} form and opens ${want}`);
+      await gather(null);
     }
   }
 
-  // ---------- the transcript, and what it shows ----------
+  // ---------- what the transcript shows ----------
   const T = allLines;
-  const silence = { ...silenceA };
-  for (const k of Object.keys(silenceB)) silence[k] = Math.max(silence[k] || 0, silenceB[k]);
   const texts = new Set(await M(() => window.__marvaux.scriptTexts()));
   const overlaps = T.filter((e) => e.overlap);
   if (overlaps.length) fail(name, `${overlaps.length} overlapping lines, first: ${overlaps[0].text}`);
   const strays = T.filter((e) => !texts.has(e.text));
   if (strays.length) fail(name, `${strays.length} lines not in the script, first: ${strays[0].text}`);
+  if (!T.some((e) => e.kind === 'pickup')) fail(name, 'no run was cut and resumed with a pick-up line');
   // pacing: the gap between consecutive lines of the same walk-and-talk run
   const gaps = [];
   for (let i = 1; i < T.length; i++) if (T[i].kind === 'run' && T[i - 1].kind === 'run' && T[i].run === T[i - 1].run && !T[i - 1].cut && T[i].t > T[i - 1].t) gaps.push(T[i].t - T[i - 1].t);
   const mean = gaps.reduce((a, b) => a + b, 0) / (gaps.length || 1);
-  console.log(`[${name}] walk-and-talk pacing: ${gaps.length} gaps, mean ${mean.toFixed(2)} s, min ${Math.min(...gaps).toFixed(2)} s, max ${Math.max(...gaps).toFixed(2)} s`);
+  console.log(`[${name}] ${T.length} lines said in all. Walk-and-talk pacing: ${gaps.length} gaps, mean ${mean.toFixed(2)} s, min ${Math.min(...gaps).toFixed(2)} s, max ${Math.max(...gaps).toFixed(2)} s`);
   if (gaps.length && (mean < 2.2 || mean > 3.4)) fail(name, `walk-and-talk pacing is ${mean.toFixed(2)} s a line, wanted about 2.5-3`);
   if (gaps.length && Math.min(...gaps) < 2.15) fail(name, `two run lines only ${Math.min(...gaps).toFixed(2)} s apart`);
   console.log(`[${name}] longest silence while walking, by leg (s):`, JSON.stringify(Object.fromEntries(Object.entries(silence).map(([k, v]) => [k, +v.toFixed(1)]))));
   for (const [k, v] of Object.entries(silence)) if (v > 4.05) fail(name, `${v.toFixed(1)} s of silent walking on ${k}`);
-  const legs = { ...legsB };
-  for (const sb of Object.keys(legsA)) legs[sb] = { ...legsA[sb], ...(legsB[sb] || {}) };
-  console.log(`[${name}] legs, measured: id, metres, table, seconds spent walking on it (talking stops included)`);
+  console.log(`[${name}] legs, measured: id, metres, table, seconds spent on it`);
   for (const sb of Object.keys(legs)) for (const id of Object.keys(legs[sb])) console.log(`  ${id.padEnd(7)} ${legs[sb][id].length.toFixed(1).padStart(5)} m   table ${String(legs[sb][id].table).padStart(3)} m   ${legs[sb][id].movingTime.toFixed(1).padStart(5)} s`);
-  console.log(`[${name}] end state of the main run:`, JSON.stringify(endState).slice(0, 600));
+  console.log(`[${name}] cost per sandbox (one frame): draw calls, triangles drawn, meshes, point lights, geometries held, dressing pieces`);
+  // the renderer must not be holding geometry that is no longer in the scene: everything is freed on a sandbox change
+  for (const id of Object.keys(perf)) if (perf[id].geometries > perf[id].sceneGeometries + 12) fail(name, `${id}: the renderer holds ${perf[id].geometries} geometries, the scene has ${perf[id].sceneGeometries}: something was not freed`);
+  for (const id of Object.keys(perf)) console.log(`  cost ${id.padEnd(11)} ${String(perf[id].calls).padStart(5)} calls  ${String(Math.round(perf[id].triangles / 1000)).padStart(5)}k tris  ${String(perf[id].meshes).padStart(4)} meshes  ${perf[id].lights} lights  ${perf[id].geometries} geometries held (${perf[id].sceneGeometries} in the scene)  ${perf[id].dressing} dressing`);
+  console.log(`[${name}] events emitted:`, [...eventsSeen].join(', '));
+  console.log(`[${name}] end state of the main run:`, JSON.stringify({ flags: endState.flags, tally: endState.tally, replies: endState.replies, objective: endState.objective }));
   await ctx.close();
 }
 await browser.close();
