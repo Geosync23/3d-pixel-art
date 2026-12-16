@@ -13,6 +13,8 @@
 //               { silence: true, notice: 'N.1' }         Reece says nothing and the asker notices (N lines)
 //               { silence: true, line: { speaker, text } }  silence, then a line of its own
 //               { silence: true }                        silence and nothing said
+import { REPLIES_MORE, VARIANTS_MORE } from './more.js';
+
 const R = (id, where, asks, prompt, options, def, o = {}) => ({ id, where, asks, prompt, options, def, ...o });
 const opt = (key, tag, text, speaker, answer, moves = {}) => ({ key, tag, text, answer: { speaker, text: answer }, moves });
 
@@ -54,6 +56,7 @@ export const REPLIES = [
     opt('a', 'dry', "I'm reading the sign.", 'joe', 'Then we both read. Good.', { joe: 1 }),
     opt('b', 'straight', 'You read fast. Useful.', 'joe', 'Useful. I will take useful.', { joe: 1, open: 1 }),
   ], { silence: true, notice: 'N.3' }),
+  ...REPLIES_MORE,
 ];
 
 /** When Reece says nothing, somebody notices. */
@@ -70,7 +73,7 @@ export const NOTICES = [
  * before every line, so transcribing the rest of the table is all the later sandboxes need.
  *   { id, if: 'doubt >= 2', where: 'before' | 'after' | 'replaces', line: '5.15', speaker, text }
  */
-export const VARIANTS = [];
+export const VARIANTS = [...VARIANTS_MORE];
 
 /** The numbers the replies move. */
 export const TALLIES = ['pryce', 'lofty', 'joe', 'taff', 'doubt', 'open'];

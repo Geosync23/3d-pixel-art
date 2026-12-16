@@ -3,6 +3,7 @@
 // walk-and-talk paced by distance; reply moments; a squad that follows; objectives, hotspots, flags, and a save.
 // What is not: fights, the real landscape dressing per sandbox, the sunrise, the aircraft and the descent. See
 // docs/MARVAUX_BUILD.md for how each of those plugs in.
+import { createFightRunner } from './fight-runner.js';
 import * as THREE from 'three';
 import { createApp, pointerInput, hud, css } from '../proto/kit.js';
 import { WW2_LOOKS, DROP, flat } from '../proto/palettes.js';
@@ -111,8 +112,10 @@ const action = (label, onClick) => {
   actionButton.dataset.action = label;
 };
 const hint = (text) => hud.hint(text);
+const fights = createFightRunner({ app, state, squad, talk, ui, events, combat: null });
 world = createWorld(app, {
   state, squad, talk, ui, P, fade, sun, hemi: sky, rig, events, action,
+  fight: (id, w, done) => fights.run(id, w, done),
   // what a scene or a mechanic is handed
   ctx: () => ({ app, state, squad, talk, ui, world, rig, P, N: DROP, lights: { sun, hemi: sky }, events, action, hint }),
   onLoad(sb) {
@@ -128,7 +131,7 @@ world = createWorld(app, {
     reece.stop();
     const t = state.tally;
     const flags = Object.keys(state.flags).filter((k) => state.flags[k]).join(', ') || 'none';
-    hud.panel(`<b>End of phase 2a</b><br>Aircraft to the crossing. The fight and the line come next.<br><br>Replies: ${Object.keys(state.replies).length}<br>` +
+    hud.panel(`<b>End of this build</b><br>Aircraft to the outer points. The halt and the train come next.<br><br>Replies: ${Object.keys(state.replies).length}<br>` +
       `Pryce ${t.pryce} · Lofty ${t.lofty} · Joe ${t.joe} · Taff ${t.taff}<br>doubt ${t.doubt} · open ${t.open}<br>Flags: ${flags}`);
     state.save();
   },

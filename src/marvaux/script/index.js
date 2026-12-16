@@ -2,7 +2,9 @@
 import { LINES, BLOCKS } from './lines.js';
 import { RUNS, SECOND_PASS, PICKUPS, IDLES } from './runs.js';
 import { REPLIES, NOTICES, VARIANTS, TALLIES } from './replies.js';
+import { LULLS, BARKS, BARK_VARIANTS } from './more.js';
 
+export { LULLS, BARKS, BARK_VARIANTS };
 export { LINES, BLOCKS, RUNS, SECOND_PASS, PICKUPS, IDLES, REPLIES, NOTICES, VARIANTS, TALLIES };
 
 /** Every speaker the script knows, with the name shown on his bubble. */
@@ -11,15 +13,19 @@ export const SPEAKERS = {
 };
 
 const byId = (list) => Object.fromEntries(list.map((r) => [r.id, r]));
-export const RUN = byId([...RUNS, ...SECOND_PASS, ...IDLES]);
+export const RUN = byId([...RUNS, ...SECOND_PASS, ...IDLES, ...LULLS]);
 export const REPLY = byId(REPLIES);
 export const NOTICE = Object.fromEntries(NOTICES.map(([id, speaker, text]) => [id, { id, speaker, text, kind: 'notice' }]));
 
 /** Any spoken line by id: a beat line, a run line, a pick-up or a noticing line. Returns { id, speaker, text, kind } or null. */
 const RUN_LINE = {};
-for (const r of [...RUNS, ...SECOND_PASS, ...IDLES]) for (const [id, speaker, text] of r.lines) RUN_LINE[id] = { id, speaker, text, kind: r.leg === 'idle' ? 'idle' : 'run', run: r.id };
+for (const r of [...RUNS, ...SECOND_PASS, ...IDLES, ...LULLS]) for (const [id, speaker, text] of r.lines) RUN_LINE[id] = { id, speaker, text, kind: r.leg === 'idle' ? 'idle' : r.leg === 'lull' ? 'lull' : 'run', run: r.id };
+/** Barks by id (K lines), for the fights. */
+export const BARK_LINE = {};
+for (const g of Object.keys(BARKS)) for (const [id, speaker, text] of BARKS[g]) BARK_LINE[id] = { id, speaker, text, kind: 'bark', group: g };
+for (const v of BARK_VARIANTS) BARK_LINE[v.id] = { id: v.id, speaker: v.speaker, text: v.text, kind: 'bark' };
 const PICKUP_LINE = Object.fromEntries(PICKUPS.map(([id, speaker, text]) => [id, { id, speaker, text, kind: 'pickup' }]));
-export const line = (id) => LINES[id] || RUN_LINE[id] || PICKUP_LINE[id] || NOTICE[id] || null;
+export const line = (id) => LINES[id] || RUN_LINE[id] || PICKUP_LINE[id] || NOTICE[id] || BARK_LINE[id] || null;
 
 /**
  * A condition on the state: flags and the six numbers. 'lampTaken', '!wireCut', 'metWidow && !phoneAnswered', 'doubt >= 2'.
@@ -58,6 +64,7 @@ export function allTexts() {
     }
   }
   for (const v of VARIANTS) set.add(v.text);
+  for (const id of Object.keys(BARK_LINE)) set.add(BARK_LINE[id].text);
   return set;
 }
 

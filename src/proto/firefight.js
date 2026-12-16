@@ -298,11 +298,19 @@ export function fighterTick(ch, dt) {
  *   onNearMiss (origin)      an enemy round passed close to the player; origin is where it was fired from
  *   onEnemyHit (enemy, head) / onEnemyDown(enemy)
  *   front      +1 if enemies hold a line on the +x side of the player (they never take a slot beside or behind him)
+ *   axis       { x, z } unit vector from the player's side toward the enemy's, for fights that do not run along x
+ *              (overrides front)
+ *   allies     () -> [{ ch, down }] the player's squadmates. Riflemen can see them and shoot at them: always when they
+ *              can see a squadmate and not the player, and `allyChance` (default 0.3) of the time when they can see both.
+ *   enemyDamage  damage of a rifleman's round (default 12);  boltEvery: seconds between his rounds (default 1.7)
  * Returns { enemies, intel, director, addEnemy(ch, slot, role), fireBullet(o), update(t, dt), alert }.
  */
 export function createFirefight(opts) {
   const { world, rng, player, fx } = opts;
   const front = opts.front ?? 1;
+  const axis = opts.axis || { x: front, z: 0 };
+  const allyChance = opts.allyChance ?? 0.3;
+  const sawAlly = (e, within = 2.2) => !!e.allySeen && !e.allySeen.down && F.time - e.allySeenT < within;
   // extras: other things the player's near misses suppress (a gun crew): { ch, dead, suppress }
   const F = { enemies: [], extras: [], alert: false, time: 0 };
   // What the squad knows: the player's last SEEN or HEARD position. Ground and cover block sight like they block bullets.
@@ -310,6 +318,7 @@ export function createFirefight(opts) {
   F.intel = intel;
   const va = new THREE.Vector3();
   const vb = new THREE.Vector3();
+  const vd = new THREE.Vector3();
   const vc = new THREE.Vector3();
   const end = { x: 0, y: 0, z: 0 };
 
@@ -353,8 +362,8 @@ export function createFirefight(opts) {
   const director = { tokens: new Set(), advT: rng.range(16, 22), moveT: rng.range(5, 7), max: 2, seeT: 0.7 };
   F.director = director;
   director.take = (e) => {
-    // nobody opens fire on a man he cannot see
-    if (!F.alert || !sawMe(e)) return false;
+    // nobody opens fire on a man he cannot see: the player, or one of the player's squad
+    if (!F.alert || !(sawMe(e) || sawAlly(e))) return false;
     if (director.tokens.has(e)) return true;
     if (director.tokens.size >= director.max) return false;
     director.tokens.add(e);
@@ -370,12 +379,39 @@ export function createFirefight(opts) {
       let seen = false;
       player.chest(va);
       player.head(vb);
+      const squad = opts.allies ? opts.allies().filter((A) => !A.down) : [];
+      let squadSeen = false;
       for (const e of all) {
         vc.set(e.ch.x, e.ch.y + 1.5, e.ch.z);
         if (vc.distanceTo(va) < 45 && (world.losClear(vc, va) || world.losClear(vc, vb))) {
           e.seeT = F.time;
           seen = true;
         }
+        // and the squad: the nearest squadmate this man has a line to
+        let nearest = null;
+        let nearD = 45;
+        for (const A of squad) {
+          const d = Math.hypot(A.ch.x - e.ch.x, A.ch.z - e.ch.z);
+          if (d >= nearD) continue;
+          A.ch.chest(vd);
+          if (!world.losClear(vc, vd)) {
+            A.ch.head(vd);
+            if (!world.losClear(vc, vd)) continue;
+          }
+          nearest = A;
+          nearD = d;
+        }
+        if (nearest) {
+          e.allySeen = nearest;
+          e.allySeenT = F.time;
+          squadSeen = true;
+        }
+      }
+      // a squadmate in plain view starts the fight as surely as the player does
+      if (squadSeen && !intel.known) {
+        intel.known = true;
+        F.alert = true;
+        opts.onAlert?.(true);
       }
       const heard = !seen && F.time - player.shotT < 0.6 && all.some((e) => Math.hypot(e.ch.x - player.x, e.ch.z - player.z) < 40);
       if (seen) {
@@ -442,6 +478,10 @@ export function createFirefight(opts) {
       this.order = null;
       this.blocked = 0;
       this.seeT = -99;
+      // the squadmate he last had a line to, and when; the one he has chosen to shoot at this time up (or null: the player)
+      this.allySeen = null;
+      this.allySeenT = -99;
+      this.victim = null;
       this.reevalT = 4;
       this.stuckT = 0;
       // true while he is up and about to fire: the host draws the warning
@@ -456,6 +496,7 @@ export function createFirefight(opts) {
       this.timer = t ?? rng.range(2.2, 4.2);
       this.peek = false;
       this.telegraph = false;
+      this.victim = null;
       director.release(this);
     }
     // Dropship's pickSlot: cover must actually block the player's view, sit near this man's preferred range, face the
@@ -471,7 +512,7 @@ export function createFirefight(opts) {
         if (force && s === this.slot) continue;
         const d = Math.hypot(s.pos.x - P.x, s.pos.z - P.z);
         if (d < 8) continue;
-        if ((s.pos.x - P.x) * front < 6) continue;
+        if ((s.pos.x - P.x) * axis.x + (s.pos.z - P.z) * axis.z < 6) continue;
         const toMe = Math.hypot(s.pos.x - me.x, s.pos.z - me.z);
         if (shuffle && (s.cover === this.slot?.cover || toMe > 11)) continue;
         const facing = s.normal ? ((P.x - s.pos.x) * s.normal.x + (P.z - s.pos.z) * s.normal.z) / d : 1;
@@ -495,9 +536,16 @@ export function createFirefight(opts) {
         dx /= dl;
         dz /= dl;
         const A = opts.area;
-        const wantX = front > 0 ? Math.max(P.x + 8, P.x + dx * 12) : Math.min(P.x - 8, P.x + dx * 12);
-        const x = THREE.MathUtils.clamp(wantX, A.x0 + 1, A.x1 - 1);
-        const z = THREE.MathUtils.clamp(P.z + dz * 11, A.z0 + 1, A.z1 - 1);
+        // twelve metres off toward where he already is, and never less than eight metres up the axis from the player
+        let wx = P.x + dx * 12;
+        let wz = P.z + dz * 11;
+        const along = (wx - P.x) * axis.x + (wz - P.z) * axis.z;
+        if (along < 8) {
+          wx += axis.x * (8 - along);
+          wz += axis.z * (8 - along);
+        }
+        const x = THREE.MathUtils.clamp(wx, A.x0 + 1, A.x1 - 1);
+        const z = THREE.MathUtils.clamp(wz, A.z0 + 1, A.z1 - 1);
         best = { pos: { x, z }, normal: { x: -dx, z: -dz }, cover: null, pseudo: true, occupant: null };
       }
       this.releaseSlot();
@@ -546,10 +594,16 @@ export function createFirefight(opts) {
         this.toCover(rng.range(0.8, 1.6));
       }
     }
+    // lay the rifle: on the squadmate he has picked, or on the player (or where the player was last seen)
+    aimNow() {
+      if (this.victim) this.victim.ch.chest(this.aimP);
+      else aimPoint(this.aimP);
+    }
     solve() {
       // while he can be seen, look for a position the player can really be hit from; failing that, any clear one
-      const seeing = F.time - intel.sawT < 0.45;
-      const sees = (x, h, z) => visiblePart(world, x, h, z, player, vc) !== null;
+      const who = this.victim ? this.victim.ch : player;
+      const seeing = this.victim ? true : F.time - intel.sawT < 0.45;
+      const sees = (x, h, z) => visiblePart(world, x, h, z, who, vc) !== null;
       let ok = seeing && findFirePos(world, this.slot, this.aimP, opts.walkable, fire, sees);
       if (!ok) ok = findFirePos(world, this.slot, this.aimP, opts.walkable, fire);
       this.peekOff.x = fire.ox;
@@ -560,10 +614,11 @@ export function createFirefight(opts) {
     }
     shoot(at) {
       const ch = this.ch;
-      aimPoint(this.aimP);
+      this.aimNow();
       va.set(ch.x, this.peekH, ch.z);
       // automatic elevation: the part of him that shows, not the centre of a body that is behind something
-      if (F.time - intel.sawT < 0.45) visiblePart(world, va.x, va.y, va.z, player, this.aimP);
+      if (this.victim) visiblePart(world, va.x, va.y, va.z, this.victim.ch, this.aimP);
+      else if (F.time - intel.sawT < 0.45) visiblePart(world, va.x, va.y, va.z, player, this.aimP);
       vb.subVectors(this.aimP, va).normalize();
       const sp = 0.055;
       vb.x += rng.range(-sp, sp);
@@ -571,7 +626,7 @@ export function createFirefight(opts) {
       vb.z += rng.range(-sp, sp);
       vb.normalize();
       vc.copy(va).addScaledVector(vb, 0.9);
-      const hit = F.fireBullet({ origin: va, dir: vb, team: 'enemy', dmg: 12, muzzle: vc, nearFree: 2.5, at });
+      const hit = F.fireBullet({ origin: va, dir: vb, team: 'enemy', dmg: opts.enemyDamage ?? 12, muzzle: vc, nearFree: 2.5, at });
       if (hit && hit.t < 2.2 && hit.kind !== 'char') this.blocked++;
       fx.muzzle(vc, 'enemy');
     }
@@ -621,7 +676,9 @@ export function createFirefight(opts) {
               break;
             }
             if (director.take(this)) {
-              aimPoint(this.aimP);
+              // who to shoot at: the player, unless only a squadmate is in view, or now and then when both are
+              this.victim = sawAlly(this) && (!sawMe(this) || rng() < allyChance) ? this.allySeen : null;
+              this.aimNow();
               if (this.solve()) {
                 this.state = 'aim';
                 this.t = rng.range(0.7, 1.05);
@@ -639,10 +696,10 @@ export function createFirefight(opts) {
           break;
         }
         case 'aim':
-          aimPoint(this.aimP);
+          this.aimNow();
           this.t -= dt;
           this.telegraph = true;
-          if (player.dead || !sawMe(this, 2.6)) {
+          if (player.dead || !(this.victim ? !this.victim.down : sawMe(this, 2.6))) {
             this.toCover();
             break;
           }
@@ -652,9 +709,9 @@ export function createFirefight(opts) {
           }
           break;
         case 'fire':
-          aimPoint(this.aimP);
+          this.aimNow();
           this.fireCd -= dt;
-          if (player.dead || !sawMe(this, 3)) {
+          if (player.dead || !(this.victim ? !this.victim.down : sawMe(this, 3))) {
             this.toCover();
             break;
           }

@@ -18,6 +18,40 @@ const DRIVERS = {
   // The WW2 combat module. The page's own clock is paused and every advance is a fixed-step __proto.step(), so a run repeats.
   async ww2(p, shot, log, { w, h }) {
     const ev = (fn, arg) => p.evaluate(fn, arg);
+    // First, on the fresh page and before any fight: the rate of fire. Then the page is loaded again, so the fight below
+    // starts from an untouched field. (Measured after a win, nobody can fire and every weapon reads zero rounds.)
+    // rate of fire: hold each weapon for 3 s at 60 and at 20 frames a second; every interval must be within 2% of 60 / rpm
+    const rates = await ev(() => {
+      const a = window.__proto;
+      const s = a.state;
+      // nothing else happens during the measurement: the clock is the script's, and the enemy does not answer
+      a.paused = true;
+      s.ff.over = true;
+      const out = [];
+      for (const fps of [60, 20]) {
+        for (let i = 0; i < s.weapons.length; i++) {
+          const w = s.weapons[i];
+          s.setWeapon(i);
+          s.fireAt(null);
+          a.step(3.2, 1 / fps);
+          if (s.player.ammo < w.mag) { s.reload(); a.step(w.reload + 0.3, 1 / fps); }
+          s.shotLog.length = 0;
+          s.fireAt({ x: s.soldier.x + 14, y: 1.3, z: s.soldier.z + 2 });
+          a.step(3, 1 / fps);
+          s.fireAt(null);
+          const t = s.shotLog.slice();
+          const d = t.slice(1).map((x, k) => x - t[k]);
+          const want = 60 / w.rpm;
+          const worst = d.length ? Math.max(...d.map((x) => Math.abs(x - want) / want)) : 1;
+          out.push({ weapon: w.name, fps, rounds: t.length, want: +want.toFixed(4), worstPct: +(100 * worst).toFixed(3), ok: d.length > 1 && worst <= 0.02 });
+        }
+      }
+      return out;
+    });
+    for (const r of rates) log(`rate of fire ${r.ok ? 'OK  ' : 'FAIL'} ` + JSON.stringify(r));
+    if (rates.some((r) => !r.ok)) log('RATE OF FIRE ASSERTION FAILED');
+    await p.reload();
+    await p.waitForTimeout(3500);
     // sound: nothing before a gesture; a corner button must not start it; any other gesture must; the label must be truthful
     const sound = () => ev(() => {
       const a = window.__proto.state.snd.audio;
@@ -25,9 +59,12 @@ const DRIVERS = {
       return JSON.stringify({ context: a.ctx ? a.ctx.state : 'none', running: a.running, ready: a.ready, failed: a.failed.length, label });
     });
     log('sound before any gesture: ' + await sound());
+    // the settings live behind Options: open it, press one of them three times, close it. None of that may start sound.
+    await p.click('#game button:text-is("Options")');
     await p.click('text=/^Camera:/');
     await p.click('text=/^Camera:/');
     await p.click('text=/^Camera:/');
+    await p.click('#game button:text-is("Options")');
     await p.waitForTimeout(400);
     log('sound after corner-button taps (must still be off): ' + await sound());
     // a key press is a gesture too, and unlike a tap it gives the soldier no order, so the scripted fight is undisturbed
@@ -50,7 +87,7 @@ const DRIVERS = {
     });
     const onScreen = (q) => q && q.x > 8 && q.x < w - 8 && q.y > 60 && q.y < h - 150;
     const screenOf = (x, y, z) => ev(([x, y, z]) => window.__proto.toScreen(x, y, z), [x, y, z]);
-    const coverAt = (i) => ev((i) => { const a = window.__proto; const c = a.state.covers[i]; return a.toScreen(c.x, Math.max(c.y, 0) + 0.6, c.z); }, i);
+    const coverAt = (i) => ev((i) => { const a = window.__proto; const c = a.state.covers[i]; return a.toScreen(c.x, c.rimY + 0.6, c.z); }, i);
     const top = () => ev(() => { const s = window.__proto.state; s.player.hp = 100; s.pinned = 0; });
     await shot('start');
     log('start: ' + await state());
@@ -179,34 +216,6 @@ const DRIVERS = {
       for (const t of a.trace) n[`${t.cat}:${t.name}`] = (n[`${t.cat}:${t.name}`] || 0) + 1;
       return JSON.stringify({ played: a.trace.length, by: n, peakVoices: a.peakVoices, dropped: a.dropped });
     }));
-    // rate of fire: hold each weapon for 3 s at 60 and at 20 frames a second; every interval must be within 2% of 60 / rpm
-    const rates = await ev(() => {
-      const a = window.__proto;
-      const s = a.state;
-      const out = [];
-      for (const fps of [60, 20]) {
-        for (let i = 0; i < s.weapons.length; i++) {
-          const w = s.weapons[i];
-          s.setWeapon(i);
-          s.fireAt(null);
-          a.step(3.2, 1 / fps);
-          if (s.player.ammo < w.mag) { s.reload(); a.step(w.reload + 0.3, 1 / fps); }
-          s.shotLog.length = 0;
-          s.fireAt({ x: s.soldier.x + 14, y: 1.3, z: s.soldier.z + 2 });
-          a.step(3, 1 / fps);
-          s.fireAt(null);
-          const t = s.shotLog.slice();
-          const d = t.slice(1).map((x, k) => x - t[k]);
-          const want = 60 / w.rpm;
-          const worst = d.length ? Math.max(...d.map((x) => Math.abs(x - want) / want)) : 1;
-          out.push({ weapon: w.name, fps, rounds: t.length, want: +want.toFixed(4), worstPct: +(100 * worst).toFixed(3), ok: d.length > 1 && worst <= 0.02 });
-        }
-      }
-      s.setWeapon(0);
-      return out;
-    });
-    for (const r of rates) log(`rate of fire ${r.ok ? 'OK  ' : 'FAIL'} ` + JSON.stringify(r));
-    if (rates.some((r) => !r.ok)) log('RATE OF FIRE ASSERTION FAILED');
     log('end: ' + await state() + ' | panel: ' + JSON.stringify((await p.textContent('#panel')).slice(0, 160)) + ' ' + JSON.stringify(await ev(() => window.__proto.stats())));
   },
   async breach(p, shot, log, { w, h }) {

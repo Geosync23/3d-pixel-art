@@ -2,6 +2,7 @@
 // The builders are copied from the drop vignette (src/proto/drop.js: one silhouette cue each, as the campaign document
 // lists them) and re-coloured from the WWII ramps, so this file does not depend on a vignette that is still changing.
 import * as THREE from 'three';
+import { rifle, makeCtx } from '../model-kit.js';
 import { character } from '../proto/kit.js';
 
 /** Who is who. color is the man's bubble colour: the eye learns the speaker from it before it reads the name. */
@@ -82,10 +83,9 @@ export function createSquad(app, P, N) {
       part(model.spine, box(0.2, 0.16, 0.06), M.pouch, -0.2, 0.08, 0.12);
     }
     if (id === 'lofty') {
-      // the long gun across the shoulders, bipod legs standing up at one end
-      part(model.spine, box(1.5, 0.08, 0.08), M.gun, 0.05, 0.62, -0.13);
-      part(model.spine, box(0.28, 0.12, 0.1), M.wood, -0.5, 0.6, -0.13);
-      for (const s of [-0.05, 0.05]) part(model.spine, box(0.03, 0.3, 0.03), M.steel, 0.62, 0.78, -0.13 + s);
+      // the big man carries the automatic rifle (longer than the others' and with its bipod), and its magazines in a
+      // second pouch on the belt
+      part(model.spine, box(0.24, 0.18, 0.1), M.pouch, 0.2, 0.06, 0.1);
     }
     if (id === 'joe') {
       // round spectacles that catch the light as two pale pixels, and the lamp box on his chest
@@ -100,9 +100,27 @@ export function createSquad(app, P, N) {
       part(model.spine, box(0.2, 0.22, 0.1), M.satchel, 0.21, 0.02, 0.06);
     }
   }
+  // Every man carries a weapon in his hands: the combat module fires from the kit's rifle mount, and a section walking a
+  // lane with its rifles at the port looks like one. The arms are solved onto the weapon when the man is built; a scene
+  // that moves his arms itself (hooking up, hanging under a canopy) calls squad.shoulder(ch) to put them back.
+  const newGun = (mats = { gun: M.wood, gun2: M.gun }) => rifle(makeCtx(new THREE.Group()), mats, { suppressor: false, light: false });
+  const armPose = (ch) => ['armL', 'armR'].map((k) => ['up', 'fo', 'hand'].map((j) => (ch.model[k][j] ? ch.model[k][j].rotation.clone() : null)));
+  const shoulder = (ch) => {
+    if (!ch.gunPose) return;
+    ['armL', 'armR'].forEach((k, a) => ['up', 'fo', 'hand'].forEach((j, b) => {
+      if (ch.model[k][j] && ch.gunPose[a][b]) ch.model[k][j].rotation.copy(ch.gunPose[a][b]);
+    }));
+    ch.model.gunMount.visible = true;
+  };
   const men = {};
   for (const id of SQUAD) {
-    const ch = character(app, { x: 0, z: 0, scale: WHO[id].scale, build: BUILD, mats: uniform, stance: 'stand', gait: 'walk', speed: 2.5 });
+    const gun = newGun();
+    if (id === 'lofty') {
+      gun.group.scale.set(1.15, 1.15, 1.22);
+      for (const sx of [-0.05, 0.05]) part(gun.group, box(0.02, 0.2, 0.02), M.steel, sx, -0.08, 0.78).rotation.z = sx * 6;
+    }
+    const ch = character(app, { x: 0, z: 0, scale: WHO[id].scale, build: BUILD, mats: uniform, gun, stance: 'stand', gait: 'walk', speed: 2.5 });
+    ch.gunPose = armPose(ch);
     dress(id, ch.model);
     ch.id = id;
     ch.who = WHO[id];

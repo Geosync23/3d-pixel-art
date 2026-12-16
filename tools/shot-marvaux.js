@@ -339,15 +339,172 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   await tick(1);
   await measure('laneThird');
 
-  // ---------- leg 3c with the view turned, and the end card ----------
+  // ---------- leg 3c with the view turned, and on to the line ----------
   await p.click('#game button:nth-of-type(2)');
   await walk([[40.5, -6], [37, 4.4]]);
   await walkLeg('3c');
   await shot('24-lane-track-bed-turned');
   await M(() => window.__marvaux.walk([[65.6, 4]]));
-  await until(() => window.__marvaux.snapshot().ended, 40, 'end card');
-  await shot('25-end');
-  await gather('transcript: the cottage and the track bed');
+  await until(inSandbox('line'), 40, 'the line loaded');
+
+  // ---------- sandbox 4: the line ----------
+  const REPLIES2 = { R07: 'a', R08: 'a', R09: 'a', R11: 'a', R12: 'a', R13: 'a', R14: 'a', R15: 'a', R26: 'b' };
+  const saidId = (id) => `() => window.__marvaux.transcript().some((e) => e.id === '${id}')`;
+  const flag = (f) => `() => !!window.__marvaux.state.flags['${f}']`;
+  await tick(1);
+  await measure('line');
+  await shot('26-line-start');
+  await reload('transcript: the cottage and the track bed');
+  await auto(REPLIES2);
+  await until(idle, 30, '4.01');
+  await use('railhead');
+  await until(() => !!window.__marvaux.state.replies.R07, 30, 'R07 answered');
+  await until(idle, 30, 'R07 answer');
+  await walkLeg('4a');
+  await until(idle, 60, 'W4a and R08');
+  await use('wagon');
+  await shot('27-line-wagon');
+  await walkLeg('4b');
+  await until(saidId('4.09'), 120, 'the engine passing');
+  await tick(1.6);
+  await shot('28-line-engine-passing');
+  await until(flag('enginePassed'), 120, 'engine passed');
+  await until(idle, 30, 'after the engine');
+  await M(() => window.__marvaux.walkLeg('4c'));
+  await until(saidId('4.16'), 90, 'the picket opens');
+  await shot('29-picket-start');
+  await until(() => window.__marvaux.events.log.includes('fight:firstShot'), 30, 'picket first shot');
+  await tick(1.5);
+  await shot('30-picket-mid');
+  await until(flag('picketClear'), 120, 'picket clear');
+  await until(idle, 60, 'picket lines');
+  await shot('31-picket-won');
+  await walk([[50, 3.6], [56, 1.2]]);
+  await use('gunpit');
+
+  // ---------- branch C: the flak pit ----------
+  await walk([[76, 4], [76, -5.6]]);
+  await until(idle, 30, 'C.01');
+  await M(() => window.__marvaux.walk([[76, -15.2]]));
+  await until(inSandbox('flak'), 40, 'flak pit loaded');
+  await tick(1);
+  await measure('flak');
+  await reload('transcript: the line');
+  await auto(REPLIES2);
+  await until(idle, 30, 'C.02');
+  await shot('32-flak-start');
+  await M(() => window.__marvaux.walkLeg('C-out'));
+  await until(saidId('C.03'), 90, 'flak first burst');
+  await shot('33-flak-mid');
+  await until(flag('flakSilent'), 180, 'flak silent');
+  await until(idle, 60, 'flak clear lines');
+  await shot('34-flak-won');
+  await walk([[6, 4], [-4, -8], [-6.6, -10.4]]);
+  await use('tent');
+  await walk([[-4, -4], [2, -2.4]]);
+  await until(flag('flakSat'), 40, 'Lofty and the letter');
+  await until(idle, 60, 'the letter');
+  await shot('35-flak-letter');
+  await walkLeg('C-back');
+  await until(idle, 60, 'C.13-C.15 and the back run');
+  await M(() => window.__marvaux.walk([[-21.7, 13.4]]));
+  await until(inSandbox('line'), 40, 'back on the line');
+  await tick(1);
+  await measure('lineAgain');
+  await walk([[76, -6], [76, 4]]);
+  await M(() => window.__marvaux.walkLeg('4d'));
+  await until(inSandbox('points'), 90, 'the outer points loaded');
+
+  // ---------- sandbox 5: the outer points ----------
+  await tick(1);
+  await measure('points');
+  await shot('36-points-start');
+  await reload('transcript: the flak pit and the rest of the line');
+  await auto(REPLIES2);
+  await walk([[-30, -3.9]]);
+  await use('signal');
+  await walkLeg('5a');
+  await until(flag('atPoints'), 60, 'at the points');
+  await until(idle, 60, '5.03 and R26');
+  // out of turn: the igniter before the charges is refused and nothing is set
+  await M(() => window.__marvaux.use('igniter'));
+  await tick(5);
+  const early = await snap();
+  if (early.flags.laid3 || early.flags.laid1) fail(name, 'the charge could be laid out of order');
+  else console.log(`[${name}] the charge: a thing handed over out of turn is refused`);
+  await until(idle, 20, 'refusal');
+  await use('charges');
+  await shot('37-points-laying');
+  await use('switch');
+  await use('igniter');
+  await use('ballast');
+  if (!(await snap()).flags.chargeLaid) fail(name, 'the charge was not laid');
+  await walk([[2.4, -7.4]]);
+  await until(flag('planGiven'), 180, 'the plan');
+  await until(idle, 30, 'plan lines');
+  await shot('38-points-under-the-tower');
+
+  // ---------- branch D: the hut, the rope ----------
+  await walk([[20, -5.2], [30, -4.6], [30, 9.6], [38, 16.9]]);
+  await until(inSandbox('hut'), 40, 'the hut loaded');
+  await tick(1);
+  await measure('hut');
+  await shot('39-hut-start');
+  await reload('transcript: the outer points');
+  await auto(REPLIES2);
+  await M(() => window.__marvaux.walkLeg('D-out'));
+  await until(saidId('D.01'), 60, 'the relief come round the wagon');
+  await shot('40-hut-fight');
+  await until(flag('hutClear'), 90, 'hut clear');
+  await until(idle, 30, 'D.02-D.03');
+  await shot('41-hut-won');
+  await walk([[1.4, -6.4], [5.5, -10.2], [5.5, -12.2]]);
+  await until(flag('inHut'), 30, 'in the hut');
+  await until(idle, 60, 'D.04, D.07-D.09');
+  await shot('42-hut-inside');
+  await use('timetable');
+  await use('rope');
+  if (!(await snap()).flags.boyHeld) fail(name, 'the rope did not hold the boy');
+  await walk([[5.5, -10.2], [3.4, -7.4]]);
+  await until(idle, 30, 'D.15-D.16');
+  await walkLeg('D-back');
+  await until(idle, 60, 'WD-back');
+  await M(() => window.__marvaux.walk([[0, 14.6]]));
+  await until(inSandbox('points'), 40, 'back at the points from the hut');
+  await tick(1);
+  await measure('pointsAgain');
+
+  // ---------- branch E: the farm ----------
+  await walk([[30, 9.6], [30, -4.6], [26, -10], [33.4, -17.1]]);
+  await until(inSandbox('farm'), 40, 'the farm loaded');
+  await tick(1);
+  await measure('farm');
+  await reload('transcript: the hut');
+  await auto(REPLIES2);
+  await until(idle, 30, 'E.01-E.02');
+  await shot('43-farm-start');
+  await M(() => window.__marvaux.walkLeg('E-out'));
+  await until(saidId('E.03'), 90, 'farm first shot');
+  await shot('44-farm-mid');
+  await until(flag('farmTaken'), 180, 'farm taken');
+  await until(idle, 60, 'E.08-E.11');
+  await walk([[8, 7], [1.6, 6.4], [1.4, 0.4]]);
+  await shot('45-farm-won');
+  await use('lorryBed');
+  await walk([[1.6, 6.4], [8, 7], [8, 12.4]]);
+  await walkLeg('E-back');
+  await until(idle, 60, 'WE-back');
+  await M(() => window.__marvaux.walk([[-33.6, 15.4]]));
+  await until(inSandbox('points'), 40, 'back at the points from the farm');
+  await tick(1);
+  await measure('pointsThird');
+
+  // ---------- leg 5b and the end card ----------
+  await walk([[26, -10], [20, -5.2], [2, -7.2]]);
+  await walkLeg('5b');
+  await until(() => window.__marvaux.snapshot().ended, 60, 'end card');
+  await shot('46-end');
+  await gather('transcript: the farm and the bank');
   const endState = await snap();
 
   // ---------- the other outcomes, each from a clean start (wide only: it is the logic that is checked) ----------
@@ -400,6 +557,32 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     s1 = await snap();
     if (s1.flags.metWidow || s1.flags.wireCut || s1.flags.phoneAnswered) fail(name, 'cottage, walking past set a flag: ' + JSON.stringify(s1.flags));
     else console.log(`[${name}] cottage, walking past: no flag set`);
+    await gather(null);
+    // D: the other two things in the hut. The door sends him home; the rifle leaves him a boy with a stick.
+    for (const [thing, want, lineId, back] of [['door', 'boyFreed', 'D.13', 'WD-back-f.1'], ['rifle', 'boyLeft', 'D.14', 'WD-back-b.1']]) {
+      await fresh('hut', 'points', { ...base, crossingClear: true, enginePassed: true, picketClear: true, hutContact: true, hutClear: true });
+      await walk([[-3, 4], [1, -2], [1.4, -6.4], [5.5, -10.2], [5.5, -12.2]]);
+      await until(flag('inHut'), 30, 'in the hut, ' + thing);
+      await until(idle, 60, 'hut lines, ' + thing);
+      await use(thing);
+      await walk([[5.5, -10.2], [3.4, -7.4]]);
+      await until(idle, 30, 'outside, ' + thing);
+      await walkLeg('D-back');
+      await tick(1);
+      await until(idle, 60, 'back run, ' + thing);
+      ids = await said();
+      s1 = await snap();
+      if (!s1.flags[want] || s1.flags.boyHeld || !ids.includes(lineId) || !ids.includes(back)) fail(name, `hut, the ${thing}: ` + JSON.stringify(s1.flags) + ' ' + ids.join(' '));
+      else console.log(`[${name}] hut, the ${thing}: ${want} set, ${lineId} said, back run ${back.split('.')[0]}`);
+      await gather(null);
+    }
+    // the plan at the points reads what was learned: with the widow met and the boy held it is 5.18 and 5.20
+    await fresh('points', 'fromLine', { ...base, crossingClear: true, enginePassed: true, picketClear: true, atPoints: true, chargeLaid: true, metWidow: true, boyHeld: true });
+    await walk([[-30, -3.9], [-4, -3.3], [2.4, -7.4]]);
+    await until(flag('planGiven'), 180, 'the plan (informed)');
+    ids = await said();
+    if (!ids.includes('5.18') || ids.includes('5.19') || !ids.includes('5.20') || ids.includes('5.21')) fail(name, 'the plan did not read the flags: ' + ids.join(' '));
+    else console.log(`[${name}] the plan, with the widow met and the boy held: 5.18 and 5.20 said, 5.19 and 5.21 not`);
     await gather(null);
     // the other forms of leg 2a: whoever is found first decides the run and the reply
     for (const first of ['lofty', 'joe']) {

@@ -122,7 +122,9 @@ const SB = [
 ];
 
 /** Every transcribed block, by the document's section. */
-export const BLOCKS = { 0: S0, 1: S1, 2: S2, 3: S3, A: SA, B: SB };
+import { S4, SC, S5, SD, SE } from './more.js';
+
+export const BLOCKS = { 0: S0, 1: S1, 2: S2, 3: S3, A: SA, B: SB, 4: S4, C: SC, 5: S5, D: SD, E: SE };
 
 /** id -> { id, speaker, text, m, opt, if, trigger, kind: 'beat' } */
 export const LINES = {};

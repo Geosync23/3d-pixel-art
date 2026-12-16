@@ -6,8 +6,13 @@ import pasture from './pasture.js';
 import lane from './lane.js';
 import orchard from './orchard.js';
 import cottage from './cottage.js';
+import line from './line.js';
+import points from './points.js';
+import flak from './flak.js';
+import hut from './hut.js';
+import farm from './farm.js';
 
-export const SANDBOXES = { aircraft, descent, pasture, lane, orchard, cottage };
+export const SANDBOXES = { aircraft, descent, pasture, lane, orchard, cottage, line, points, flak, hut, farm };
 export const FIRST = { sandbox: 'aircraft', entry: 'start' };
 
 /** Length of a polyline of [x, z] points. */

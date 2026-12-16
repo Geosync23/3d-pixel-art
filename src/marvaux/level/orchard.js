@@ -27,6 +27,10 @@ export default {
           ['area', 'dry', { x: 7.5, z: 2.5, rx: 4.6, rz: 3.4, wobble: 0.3 }],
           ['area', 'lush', { x: -8.6, z: 3, rx: 4.4, rz: 5.5, wobble: 0.35, lobes: 4 }],
           ['area', 'mud', { x: 0, z: 13.4, rx: 2.6, rz: 2, wobble: 0.3 }],
+          // the paddock before the trees: mown in strips on one side, a trodden line to the hives, a pale verge by the path
+          ['strips', { x0: -6.5, x1: 3.6, z0: -7.6, z1: 8.6 }, { along: 'z', width: 2.0, tones: ['dry', 'grass'], skew: 0.2 }],
+          ['band', 'dry', [[0.6, 9], [4, 6], [7.4, 4]], { width: 0.9, wobble: 0.3 }],
+          ['band', 'dry', PATH, { width: 2.6, wobble: 0.25 }],
           ['path', 'footpath', PATH],
           ['boundary', 'hedgebank', [[-15, 12.6], [-6, 13.2], [6, 12.4], [15, 13]], { gaps: [{ at: 0.5, width: 3.6, gate: true }] }],
           ['boundary', 'wall', [[-13, 9.5], [-12, 0], [-13.4, -7]], { gaps: [{ at: 0.6, width: 2 }] }],
@@ -46,6 +50,11 @@ export default {
           ['bush', 10.6, 8.6, { kind: 'bramble' }],
           ['bush', -8, -1.6, { kind: 'gorse', size: 0.9 }],
           ['bush', 11, -12, { kind: 'bramble', size: 1.2 }],
+        ],
+        dressMore: [
+          { what: 'buttercup', where: 'meadow', density: 55, cluster: 0.7, in: { x0: -13, x1: -5, z0: -3, z1: 9 } },
+          { what: 'clover', where: 'meadow', density: 40, cluster: 0.8, in: { x0: 4, x1: 12.5, z0: -7, z1: 1 } },
+          { what: 'daisy', where: 'grass', density: 20, cluster: 0.9, in: { x0: -12, x1: 12, z0: -32, z1: -9 } },
         ],
       },
       props: [

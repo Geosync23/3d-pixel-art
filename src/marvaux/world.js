@@ -6,7 +6,9 @@
 //   { reply: 'R25' }                a reply moment (waits until it closes)
 //   { set: 'flag' }   { join: 'taff' }   { wait: 4 }   { toast: '...' }   { objective: '...' }
 //   { prop: 'container', state: 'down' }   { figure: 'sentryA', state: 'down' }
-//   { unless: 'wireCut', do: [...] }   { exit: { to, entry } }   { end: true }
+//   { unless: 'wireCut', do: [...] }   { if: 'cond', do: [...], else: [...] }   { exit: { to, entry } }   { end: true }
+//   { fight: 'crossing' }           a fight from fights.js (waits until it is won)
+//   { play: 'engine' }              a prop's own staged moment (waits)   { event: 'name', data }   { stance: 'prone' }
 import * as THREE from 'three';
 import { SANDBOXES, lengthOf } from './level/index.js';
 import { RUN, holds } from './script/index.js';
@@ -101,7 +103,7 @@ export function createWorld(app, deps) {
     world.clock = sb.clock ?? 1;
     world.ground.day.refresh();
     world.ground.day.set(world.clock);
-    world.props = buildProps(app, sb, world.ground, P, squad, state);
+    world.props = buildProps(app, sb, world.ground, P, squad, state, events);
     squad.ground = world.ground;
     world.legs = sb.legs.map((leg) => ({ ...leg, length: leg.free ? leg.length : lengthOf(leg.points) }));
     // the squad
@@ -177,6 +179,14 @@ export function createWorld(app, deps) {
         chain.resume = next;
         return undefined;
       }
+      // a fight: the talk stands aside, the fight runs (or its placeholder plays), and the list goes on when it is won
+      if (a.fight) return deps.fight(a.fight, world, next);
+      // a staged moment a prop plays out by itself (the engine going by): the list waits for it
+      if (a.play && world.props && world.props.items[a.play] && world.props.items[a.play].play) return world.props.items[a.play].play(next, a);
+      if (a.if !== undefined) return runList(holds(a.if, state) ? a.do || [] : a.else || [], next);
+      if (a.event) events.emit(a.event, a.data || {});
+      if (a.clear) state.flags[a.clear] = false;
+      if (a.stance) for (const mid of SQUAD) squad.men[mid].stance = a.stance;
       if (a.call) a.call();
       if (a.set) state.flags[a.set] = true;
       if (a.join) join(a.join);
@@ -204,6 +214,8 @@ export function createWorld(app, deps) {
     };
     next();
   }
+  /** Run a list inside the list that is already running (a fight's own steps), then call done. */
+  world.run = (list, done) => runList(list, done);
   function start(list) {
     chain = { resume: null };
     runList(list, () => {
@@ -272,6 +284,11 @@ export function createWorld(app, deps) {
     wanted = null;
     reece.stop();
     reece.faceYaw = Math.atan2(hotPos(h, tmp).x - reece.x, tmp.z - reece.z);
+    // a thing that must be used in its turn: out of turn it answers with `wrong` and stays where it is
+    if (h.only && !holds(h.only, state)) {
+      world.act(h.wrong || []);
+      return;
+    }
     if (!state.isDone(key('hot', h.id))) {
       state.markDone(key('hot', h.id));
       world.act(h.do);

@@ -242,6 +242,10 @@ export function buildPasture(app, P) {
   L.boundary('hedgebank', [[12.5, -26], [11.5, -8], [12.8, 8], [12, 26]], { gaps: [{ at: 0.51, width: 3.6, gate: true }] });
   L.boundary('wire', [[14, 2.6], [34, 2.4]]);
   // the track: in from the west, through the gate, and out through the trees to the lane. Where it leaves is "the gap".
+  // ground you can read at a glance: cattle tracks worn to the trough and the gate, a pale verge along the cart track
+  L.band('dry', [[-30, -16], [-22, -8], [-12, -3], [-4, -0.6]], { width: 0.9, wobble: 0.3 });
+  L.band('dry', [[-6, 12], [0, 6], [8, 2], [12, 0.6]], { width: 0.9, wobble: 0.3 });
+  L.band('dry', [[-34, 4], [-20, 1.5], [-4, 0], [12.3, 0.4]], { width: 5.6, wobble: 0.25 });
   L.path('track', [[-34, 4], [-20, 1.5], [-4, 0], [12.3, 0.4], [24, 0.2], [36, 0.2], [66, 0.6]]);
   L.path('footpath', [[-4, 0], [-7, -6], [-14, -9.5], [-24, -10]]);
   // things that give the eye somewhere to go: a thorn on the rise, bushes along the drain, a broken rail fence, a trough
@@ -259,7 +263,12 @@ export function buildPasture(app, P) {
   L.prop('haycock', 20, 9.4);
   L.prop('haycock', 23.6, 12.6);
   L.prop('haycock', 28, 8.8);
-  L.dress(HOUSE_DRESS);
+  L.dress([
+    ...HOUSE_DRESS,
+    { what: 'buttercup', where: 'meadow', density: 45, cluster: 0.7, in: { x0: -30, x1: 4, z0: 9, z1: 19 } },
+    { what: 'clover', where: 'meadow', density: 40, cluster: 0.8, in: { x0: -32, x1: -8, z0: -22, z1: -12 } },
+    { what: 'molehill', where: 'grass', density: 2, cluster: 0.8, in: { x0: -14, x1: 10, z0: -12, z1: -2 } },
+  ]);
   L.scatter({ density: 0.7, tufts: false });
   // props of this pasture, merged with everything else
   const lit = (hex) => T(hex);

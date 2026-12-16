@@ -72,6 +72,18 @@ randomness is seeded, flicker is stepped.
 
 ## 1. `ww2` — a small combat module: free movement, cover, fire
 
+> **The fight is now a reusable module.** `src/proto/ww2.js` is a thin host: the field, its looks, the men, the HUD,
+> captions and buttons. Everything that happens in the fight is `src/proto/combat/` (`createFight`), described exactly in
+> [`docs/COMBAT_MODULE.md`](COMBAT_MODULE.md). The rules below are that module's; the field is handed to it as data
+> (cover by index, blockers, six riflemen, one gun with its lane, two waves, objectives `silence` then `reach`).
+>
+> Since the module: riflemen also shoot at squadmates (always when only a squadmate is in view, 30% of the time when the
+> player is too); the fight was retuned for the Thompson and BAR (riflemen 120 hit points instead of 100, six to start
+> instead of five, a second wave of three when the gun is silenced as well as the three that come when three are left,
+> squad rounds 9 damage instead of 12); the reticle and line of fire are off (`ww2-reticle.js` is kept but not used); and
+> every setting (Look, Resolution, Detail, Camera, Orbit style, Sound, Guns) is behind one **Options** button, leaving
+> Weapon, Reload, Dig in, Turn and Orbit on the bar.
+
 A three-man section crosses a field under a machine gun and takes its position. About three to five minutes for a person.
 Opens in the `bocage` look at 480 lines, high detail (`#ww2`); `#ww2-<look>-<lines>-<hi|base>` picks another
 (looks: `dawn`, `bocage`, `winter`, `map`, `newsreel`, `night`; lines: 230, 360, 480, 640).

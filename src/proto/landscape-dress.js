@@ -325,7 +325,7 @@ export function attachDressing(L, I) {
   // A rule is { what, where, density, ... }. `density` is pieces per 100 square metres of ground that qualifies (or per
   // 10 m of line for the rules that follow a line). Rules run in the order given, at build time.
   //
-  //   what:   'tick' (a flat stroke of grass texture) | 'clump' | 'dryclump' | 'nettle' | 'parsley' | 'reed' | 'poppy' | 'daisy' | 'stone' | 'branch' | 'puddle'
+  //   what:   'tick' (a flat stroke of grass texture) | 'clump' | 'dryclump' | 'nettle' | 'parsley' | 'reed' | 'poppy' | 'daisy' | 'buttercup' | 'clover' | 'stone' | 'branch' | 'puddle'
   //           | 'bush' (with kinds: [...]) | 'sapling' | 'molehill'
   //   where:  'grass' | 'lush' | 'dry' | 'meadow' (any of the three)          on ground of that tone
   //           'boundary' (the foot of every hedge, wall and fence: o.within metres, default 1.6)
@@ -401,6 +401,15 @@ export function attachDressing(L, I) {
     } else if (w === 'daisy') {
       for (let i = 0; i < 4; i++) ks.box(0.13, 0.1, 0.13, lit(Tn.flower[i % 3 === 0 ? 1 : 0]), x + rng.range(-0.4, 0.4), y + 0.12, z + rng.range(-0.4, 0.4));
       note('daisy');
+    } else if (w === 'buttercup') {
+      // a drift of buttercups: small yellow heads close to the grass, many to a patch
+      for (let i = 0; i < 5; i++) ks.box(0.11, 0.09, 0.11, lit(Tn.flower[1]), x + rng.range(-0.5, 0.5), y + 0.16, z + rng.range(-0.5, 0.5));
+      note('buttercup');
+    } else if (w === 'clover') {
+      // clover: flat pale leaves with a few white heads, lying in the grass rather than standing on it
+      for (let i = 0; i < 3; i++) ks.box(rng.range(0.3, 0.5), 0.05, rng.range(0.25, 0.4), lit(BRIGHT), x + rng.range(-0.45, 0.45), y + 0.04, z + rng.range(-0.45, 0.45), 0, rng() * 3, 0);
+      ks.box(0.1, 0.1, 0.1, lit(Tn.flower[0]), x + rng.range(-0.3, 0.3), y + 0.11, z + rng.range(-0.3, 0.3));
+      note('clover');
     } else if (w === 'stone') {
       const st = rng.range(0.2, rule.max ?? 0.5);
       K(x).box(st * 1.4, st * 0.7, st, lit(pick(Tn.stone)), x, y + st * 0.22, z, rng.range(-0.3, 0.3), rng() * 3, 0);

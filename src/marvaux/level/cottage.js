@@ -29,6 +29,11 @@ export default {
           ['area', 'dry', { x: 8.6, z: 4, rx: 5.6, rz: 7, wobble: 0.35, lobes: 4 }],
           ['area', 'lush', { x: -9, z: 9, rx: 5, rz: 5, wobble: 0.4 }],
           ['area', 'earth', { x: 0.4, z: -8, rx: 3.6, rz: 2.2, wobble: 0.25 }],
+          // the green in front of the cottage: scythed in strips, worn bare at the gate, a path trodden to the hives
+          ['strips', { x0: 3.4, x1: 12, z0: -3, z1: 12 }, { along: 'z', width: 2.0, tones: ['dry', 'grass'], skew: 0.2 }],
+          ['band', 'dry', ROAD, { width: 6.0, wobble: 0.2 }],
+          ['band', 'dry', [[6, -5.4], [9, -7.4], [10.6, -9]], { width: 0.9, wobble: 0.3 }],
+          ['area', 'mud', { x: 4.6, z: -5.2, rx: 1.8, rz: 1.4, wobble: 0.3 }],
           ['path', 'lane', ROAD],
           ['path', 'footpath', [[1, -8], [4.4, -6.4], [6, -5.4]]],
           ['boundary', 'wall', [[-15.4, -5.6], [-9, -6.4], [-3.2, -5.6]], {}],
@@ -51,6 +56,11 @@ export default {
           ['bush', 12.4, -3.6, { kind: 'bramble' }],
           ['bush', -11, 12.4, { kind: 'gorse' }],
           ['bush', 9.6, 14.6, { kind: 'round' }],
+        ],
+        dressMore: [
+          { what: 'buttercup', where: 'meadow', density: 55, cluster: 0.7, in: { x0: -14, x1: -4, z0: 4, z1: 15 } },
+          { what: 'clover', where: 'meadow', density: 40, cluster: 0.8, in: { x0: 3, x1: 13, z0: 12, z1: 19 } },
+          { what: 'daisy', where: 'grass', density: 14, cluster: 0.9, in: { x0: -4, x1: 3, z0: -1, z1: 12 } },
         ],
       },
       props: [

@@ -5,11 +5,12 @@
 import * as THREE from 'three';
 import { batcher, STANCES } from '../proto/kit.js';
 import { holds } from './script/index.js';
+import { moreKinds } from './props-rail.js';
 
 // sitting at a table: thighs level, shins down (added under a new name; nothing else in the kit uses it)
 STANCES.sit ??= { tL: -1.5, kL: 1.5, tR: -1.5, kR: 1.5, spine: 0.08 };
 
-export function buildProps(app, sandbox, ground, P, squad, state) {
+export function buildProps(app, sandbox, ground, P, squad, state, events = { emit() {} }) {
   const { T, G } = app;
   const group = new THREE.Group();
   app.scene.add(group);
@@ -259,6 +260,10 @@ export function buildProps(app, sandbox, ground, P, squad, state) {
       const ch = squad.figure(p.who, p.at[0], p.at[1], p.yaw || 0);
       ch.groundY = (x, z) => gy(x, z) + (p.y || 0);
       ch.place(p.at[0], p.at[1]);
+      if (p.stance) {
+        ch.stance = p.stance;
+        ch.pose = { ...STANCES[p.stance] };
+      }
       if (p.seated) {
         ch.stance = 'sit';
         ch.pose = { ...STANCES.sit };
@@ -270,9 +275,22 @@ export function buildProps(app, sandbox, ground, P, squad, state) {
         ch.model.root.rotation.x = -Math.PI / 2;
         ch.groundY = (x, z) => gy(x, z) + 0.25;
       };
-      if (p.who === 'sentry' && state.flags.crossingClear) down();
-      const fig = { ch, hidden: p.hidden || null, set: (s) => { if (s === 'down') down(); } };
-      ticks.push(() => { ch.root.visible = !fig.hidden || !holds(fig.hidden, state); });
+      // an enemy already dealt with stays down when the sandbox is loaded again (p.down: the flag that says so)
+      if (p.down ? holds(p.down, state) : p.who === 'sentry' && state.flags.crossingClear) down();
+      // asleep on a bench: on his back, at the height the sandbox gives
+      if (p.lying) {
+        ch.model.root.rotation.x = -Math.PI / 2;
+        ch.groundY = (x, z) => gy(x, z) + (p.y || 0.25);
+      }
+      const fig = { ch, hidden: p.hidden || null, set: (s) => {
+        if (s === 'down') down();
+        if (s === 'gone') fig.hidden = '';
+        if (s === 'up') {
+          ch.model.root.rotation.x = 0;
+          ch.groundY = (x, z) => gy(x, z);
+        }
+      } };
+      ticks.push(() => { ch.root.visible = fig.hidden === '' ? false : !fig.hidden || !holds(fig.hidden, state); });
       return fig;
     },
     // telegraph poles along a line (the railway), a wire sagging from each to the next: a leading line
@@ -310,12 +328,13 @@ export function buildProps(app, sandbox, ground, P, squad, state) {
       node.className = 'note';
       node.textContent = p.text;
       document.getElementById('talk').appendChild(node);
-      const n = { node, at: p.at, on: !state.flags.crossingClear };
+      const n = { node, at: p.at, on: p.gone ? !holds(p.gone, state) : !state.flags.crossingClear };
       notes.push(n);
       return { set: (s) => { n.on = s !== 'hide'; } };
     },
   };
 
+  Object.assign(kinds, moreKinds({ app, K, P, gy, own, items, ticks, state, holds, events, notes }));
   for (const p of sandbox.props || []) {
     if (!kinds[p.kind]) {
       console.warn('props: unknown kind', p.kind);

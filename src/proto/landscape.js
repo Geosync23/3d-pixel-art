@@ -532,6 +532,45 @@ export function createLandscape(app, opts) {
     return L;
   };
 
+  /**
+   * A band of tone along a line: the pale verge beside a path, a cattle track across a pasture, a plough headland.
+   * It only recolours grass (grass, lush, dry), so it can be laid after the path it follows and will not paint over it.
+   * o: { width (2.4), wobble (0.25: how much the edge wanders, as a share of the width), only: [tones it may replace] }
+   */
+  L.band = (tone, points, o = {}) => {
+    const id = toneId(tone);
+    const width = o.width ?? 2.4;
+    const wob = o.wobble ?? 0.25;
+    const only = (o.only || ['grass', 'lush', 'dry']).map(toneId);
+    const line = curve(points, 1.5);
+    stamps.push({ box: boundsOf(line, width), fn: (x, z, s) => {
+      if (!only.includes(s.tone)) return;
+      const n = nearest(line, x, z);
+      const edge = (width / 2) * (1 + wob * (Math.sin(x * 0.9 + z * 0.37) * 0.6 + Math.sin(x * 0.31 - z * 1.3) * 0.4));
+      if (n.d < edge) s.tone = id;
+    } });
+    return L;
+  };
+  /**
+   * Mown strips: alternating bands of two tones across a rect of grass, the way a hay meadow looks after the scythe.
+   * o: { along: 'x' | 'z' (the way the strips run), width (2.2), tones: ['dry', 'grass'], skew (0: lean of the strips) }
+   */
+  L.strips = (rect, o = {}) => {
+    const width = o.width ?? 2.2;
+    const ids = (o.tones || ['dry', 'grass']).map(toneId);
+    const grassy = [0, 1, 2];
+    const skew = o.skew ?? 0;
+    stamps.push({ box: rect, fn: (x, z, s) => {
+      if (!grassy.includes(s.tone)) return;
+      // the rect's own edge wanders a little so the meadow is not a ruled rectangle
+      const inset = 0.6 + Math.sin(x * 0.5 + z * 0.8) * 0.5;
+      if (x < rect.x0 + inset || x > rect.x1 - inset || z < rect.z0 + inset || z > rect.z1 - inset) return;
+      const across = (o.along === 'z' ? x + z * skew : z + x * skew) + Math.sin((o.along === 'z' ? z : x) * 0.25) * 0.25;
+      s.tone = ids[((Math.floor(across / width) % ids.length) + ids.length) % ids.length];
+    } });
+    return L;
+  };
+
   // ---------- gameplay queries ----------
   /** True where a man cannot stand: outside the sandbox, on a hedge or wall away from its gaps, or in a tree. */
   /** Mark a rect { x0, x1, z0, z1 } a man cannot stand in (a wall, a cart). May be called before or after build(). */

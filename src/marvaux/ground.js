@@ -37,6 +37,8 @@ export function buildGround(app, sandbox, P, lights) {
     tones.mud = [P.mud[5], P.mud[5]];
     tones.earth = [P.mud[4], P.mud[5]];
     tones.rut = [P.mud[3], P.mud[4]];
+    // a sandbox may repaint a tone: { road: [['sky', 4], ['sky', 4]] } makes the 'road' tone plain cobble grey
+    for (const name of Object.keys(spec.tones || {})) tones[name] = spec.tones[name].map(([ramp, i]) => P[ramp][i]);
     L = createLandscape(app, {
       bounds: sandbox.bounds, cell: spec.cell ?? 0.5, tones, seed: spec.seed ?? 1, margin: spec.margin ?? 32,
       // no noise blotches: the ground is plain grass until the sandbox draws a shape on it
@@ -52,7 +54,8 @@ export function buildGround(app, sandbox, P, lights) {
     }
     for (const [kind, args] of late) L[kind](...args);
     for (const rect of sandbox.solids || []) L.solid(rect);
-    L.dress(spec.dress || HOUSE_DRESS);
+    // the house rules for what grows where, plus this sandbox's own drifts (buttercups in one meadow, clover in another)
+    L.dress([...(spec.dress || HOUSE_DRESS), ...(spec.dressMore || [])]);
     L.scatter({ density: 0.6, tufts: false, ...(spec.scatter || {}) });
     L.build();
   }

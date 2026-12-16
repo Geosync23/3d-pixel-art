@@ -7,6 +7,8 @@
 //   after    the line after which the reply opens, when that is not the last line of the run
 //   if       the flags that select this variant (branch back-runs)
 
+import { RUNS_LINE, RUNS_BRANCH, SECOND_MORE } from './more.js';
+
 const run = (id, leg, pair, purpose, lines, o = {}) => ({ id, leg, pair, purpose, lines: lines.map(([speaker, text], i) => [`${id}.${i + 1}`, speaker, text]), ...o });
 
 export const RUNS = [
@@ -114,6 +116,8 @@ export const RUNS = [
     ['taff', 'She liked you.'],
     ['lofty', "Everybody's nan likes me. It's a curse."],
   ], { if: 'metWidow && !phoneAnswered' }),
+  ...RUNS_LINE,
+  ...RUNS_BRANCH,
 ];
 
 /** Second-pass runs: a leg walked again, or walked backwards. Keyed by sandbox. */
@@ -129,6 +133,7 @@ export const SECOND_PASS = [
     ['joe', 'I only read the signs.'],
     ['reece', "And I worry. I'm worrying."],
   ], { sandbox: 'lane' }),
+  ...SECOND_MORE,
 ];
 
 /** Pick-up lines: the speaker who was cut off says one when walking resumes. */

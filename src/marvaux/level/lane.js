@@ -42,6 +42,11 @@ export default {
           ['area', 'earth', { x: 33, z: 1.5, rx: 5.5, rz: 4.2, wobble: 0.3 }],
           ['sunkenLane', LANE.slice(0, 8), { depth: 1.5, width: 3.8 }],
           ['embankment', RAIL, { height: 0.8, top: 4.4 }],
+          // ground you can read: the meadow mown in strips, a pale verge where the lane leaves its cutting, cattle tracks
+          ['strips', { x0: -10, x1: 19, z0: 8.6, z1: 16.6 }, { along: 'z', width: 2.3, tones: ['dry', 'grass'], skew: 0.25 }],
+          ['band', 'dry', LANE.slice(6, 10), { width: 6.4, wobble: 0.2 }],
+          ['band', 'dry', [[27, 7], [40, 12.4], [56, 10.4], [66, 12]], { width: 0.9, wobble: 0.3 }],
+          ['band', 'dry', [[46, -4.6], [54, -8], [64, -6.4]], { width: 0.9, wobble: 0.3 }],
           ['path', 'lane', LANE],
           ['path', 'rail', RAIL],
           ['path', 'footpath', [[-14, -3], [-13.4, -9], [-12, -20], [-12, -34]]],
@@ -80,6 +85,12 @@ export default {
           ['prop', 'scarecrow', -50, -12.5, { yaw: 0.6 }],
           ['prop', 'cartwheel', -3.4, 6.2, { yaw: 1.1 }],
         ],
+        dressMore: [
+          { what: 'buttercup', where: 'meadow', density: 55, cluster: 0.7, in: { x0: -36, x1: -12, z0: 7, z1: 16.6 } },
+          { what: 'clover', where: 'meadow', density: 40, cluster: 0.8, in: { x0: 44, x1: 66, z0: -16, z1: -4 } },
+          { what: 'clover', where: 'meadow', density: 30, cluster: 0.8, in: { x0: 22, x1: 40, z0: 8, z1: 16 } },
+          { what: 'molehill', where: 'grass', density: 2.5, cluster: 0.8, in: { x0: 44, x1: 66, z0: 9, z1: 16 } },
+        ],
       },
       props: [
         { kind: 'gates', at: [37, 3.8], yaw: 0.55 },
@@ -88,12 +99,13 @@ export default {
         { kind: 'poles', line: RAIL, every: 26 },
         { kind: 'figure', id: 'sentryA', who: 'sentry', at: [35.5, 1.5], yaw: -1.6 },
         { kind: 'figure', id: 'sentryB', who: 'sentry', at: [39.5, 6.2], yaw: -1.9 },
-        { kind: 'note', id: 'fightNote', at: [33, 2.6, 2.5], text: 'FIGHT GOES HERE' },
+        { kind: 'note', id: 'crossingNote', at: [33, 2.6, 2.5], text: 'FIGHT GOES HERE' },
       ],
       entries: {
         fromPasture: { x: -81.5, z: 0.6, yaw: 1.57 },
         fromOrchard: { x: -13.8, z: -4.6, yaw: 0 },
         fromCottage: { x: 41, z: -13.4, yaw: 0 },
+        atCrossing: { x: 20, z: 1, yaw: 1.57 },
       },
       legs: [
         { id: '3a', from: 'The gap', to: 'the field gate', table: 55, points: [[-81.5, 0.6], [-70, -1], [-52, 3], [-34, -2], [-14, 0.5]], runs: ['W3a'] },
@@ -104,11 +116,12 @@ export default {
         { id: 'enter', at: [-81.5, 0.6], r: 6, do: [{ say: ['3.01'] }] },
         { id: 'fieldGate', at: [-14, 0.5], r: 3.5, do: [{ say: ['3.05'] }] },
         // the tutorial contact, as a marked placeholder: its lines, and the sentries go down
-        { id: 'crossing', at: [29, 1], r: 4, do: [{ say: ['3.06'] }, { toast: 'Fight goes here: the tutorial contact is a later phase' }, { say: ['3.07'] }, { figure: 'sentryA', state: 'down' }, { figure: 'sentryB', state: 'down' }, { prop: 'fightNote', state: 'hide' }, { set: 'crossingClear' }, { say: ['3.09', '3.10', '3.11'] }] },
+        // the tutorial contact (fight 'crossing' in fights.js): a marked placeholder until the combat module is wired
+        { id: 'crossing', at: [29, 1], r: 4, do: [{ fight: 'crossing' }] },
         { id: 'trackBed', at: [51, 4], r: 4, when: 'crossingClear', do: [{ say: ['3.15'] }] },
         { id: 'toOrchard', at: [-13.2, -9.4], r: 1.8, repeat: true, do: [{ exit: { to: 'orchard', entry: 'gate' } }] },
         { id: 'toCottage', at: [41.4, -15.6], r: 1.6, repeat: true, when: 'crossingClear', do: [{ exit: { to: 'cottage', entry: 'road' } }] },
-        { id: 'end', at: [65.5, 4], r: 2.4, when: 'crossingClear', do: [{ end: true }] },
+        { id: 'toLine', at: [65.5, 4], r: 2.4, repeat: true, when: 'crossingClear', do: [{ exit: { to: 'line', entry: 'fromLane' } }] },
       ],
       hotspots: [
         { id: 'gates', at: [37, 1.7, 3.8], label: 'The gates', when: 'crossingClear', do: [{ say: ['3.12', '3.13'] }] },
