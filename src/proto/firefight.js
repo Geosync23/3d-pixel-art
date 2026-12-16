@@ -129,7 +129,8 @@ export function findFirePos(world, slot, aim, walkable, out, accept = null) {
   const pass = (x, h, z) => clearFrom(world, x, h, z, aim) && (!accept || accept(x, h, z));
   const px = slot.pos.x;
   const pz = slot.pos.z;
-  const floor = world.heightAt(px, pz);
+  // slot.floor: the height a man in this slot stands at when it is not the ground (a balcony, a loft, a tower)
+  const floor = slot.floor ?? world.heightAt(px, pz);
   out.ok = false;
   out.ox = 0;
   out.oz = 0;
@@ -303,6 +304,9 @@ export function fighterTick(ch, dt) {
  *   allies     () -> [{ ch, down }] the player's squadmates. Riflemen can see them and shoot at them: always when they
  *              can see a squadmate and not the player, and `allyChance` (default 0.3) of the time when they can see both.
  *   enemyDamage  damage of a rifleman's round (default 12);  boltEvery: seconds between his rounds (default 1.7)
+ *   maxFiring  (alive) -> how many riflemen may be up and firing at once (default: 1, 2 from three men, +1 per five past eight)
+ * A rifleman may be given `fixed = true` (he never leaves his slot: a loft, a balcony) and `blindUntil` (a time before
+ * which he neither sees nor hears). A slot may carry `floor`, the height he stands at when that is not the ground.
  * Returns { enemies, intel, director, addEnemy(ch, slot, role), fireBullet(o), update(t, dt), alert }.
  */
 export function createFirefight(opts) {
@@ -372,6 +376,8 @@ export function createFirefight(opts) {
   director.release = (e) => director.tokens.delete(e);
   director.update = (dt) => {
     const all = F.enemies.filter((e) => !e.dead);
+    // a man who is blind for now (F.blind) neither sees nor hears: he is looking the other way, or deafened by his own gun
+    const awake = all.filter((e) => !(F.time < (e.blindUntil || 0)));
     // sight and sound: someone has to actually see the player (chest or head, past ground and cover) or hear his rifle
     director.seeT -= dt;
     if (director.seeT <= 0 && all.length && !player.dead) {
@@ -381,7 +387,7 @@ export function createFirefight(opts) {
       player.head(vb);
       const squad = opts.allies ? opts.allies().filter((A) => !A.down) : [];
       let squadSeen = false;
-      for (const e of all) {
+      for (const e of awake) {
         vc.set(e.ch.x, e.ch.y + 1.5, e.ch.z);
         if (vc.distanceTo(va) < 45 && (world.losClear(vc, va) || world.losClear(vc, vb))) {
           e.seeT = F.time;
@@ -413,7 +419,7 @@ export function createFirefight(opts) {
         F.alert = true;
         opts.onAlert?.(true);
       }
-      const heard = !seen && F.time - player.shotT < 0.6 && all.some((e) => Math.hypot(e.ch.x - player.x, e.ch.z - player.z) < 40);
+      const heard = !seen && F.time - player.shotT < 0.6 && awake.some((e) => Math.hypot(e.ch.x - player.x, e.ch.z - player.z) < 40);
       if (seen) {
         intel.pos.x = player.x;
         intel.pos.z = player.z;
@@ -431,7 +437,8 @@ export function createFirefight(opts) {
       }
     }
     if (!all.length || player.dead || !F.alert) return;
-    director.max = all.length >= 3 ? 2 : 1;
+    // how many may be up and firing at once: one, two from three men, and one more for every five beyond eight
+    director.max = opts.maxFiring ? opts.maxFiring(all.length) : all.length >= 3 ? 2 + Math.max(0, Math.floor((all.length - 4) / 5)) : 1;
     const ready = all.filter((e) => e.state === 'cover' && e.suppress < 0.5 && !e.order);
     const moving = all.some((e) => e.state === 'move');
     // one at a time, someone breaks cover and runs to a neighbouring position
@@ -657,13 +664,15 @@ export function createFirefight(opts) {
           this.evalT -= dt;
           if (this.evalT <= 0) {
             this.evalT = rng.range(0.9, 1.5);
-            if (!this.slotGood() || this.blocked >= 4) {
+            if (!this.fixed && (!this.slotGood() || this.blocked >= 4)) {
               this.blocked = 0;
               this.pickSlot(true);
               break;
             }
           }
           if (this.timer <= 0) {
+            // a man with a fixed post (a loft, a balcony) never leaves it
+            if (this.fixed) this.order = null;
             if (this.order === 'advance') {
               this.order = null;
               this.idealRange = Math.max(10, this.idealRange - 2.5);
@@ -736,7 +745,7 @@ export function createFirefight(opts) {
         ch.x += (tx - ch.x) * k;
         ch.z += (tz - ch.z) * k;
         ch.lift = up ? this.peekLift || 0 : 0;
-        ch.stance = up ? 'combat' : this.suppress > 0.6 ? 'duck' : this.slot.pseudo ? 'combat' : 'kneel';
+        ch.stance = up ? 'combat' : this.suppress > 0.6 ? 'duck' : this.slot.pseudo && !this.fixed ? 'combat' : 'kneel';
         const fx0 = (up ? this.aimP.x : intel.pos.x) - ch.x;
         const fz0 = (up ? this.aimP.z : intel.pos.z) - ch.z;
         ch.faceYaw = Math.atan2(fx0, fz0);
