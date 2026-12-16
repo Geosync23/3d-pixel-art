@@ -50,7 +50,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     for (let t = 0; t < seconds - 1e-6; t += 0.1) {
       const s = await M(() => {
         const m = window.__marvaux;
-        m.step(0.1);
+        m.run(0.1);
         return { moving: m.squad.men.reece.moving, speaking: m.talk.speaking(), leg: m.world.leg, sandbox: m.state.sandbox, loading: m.world.loading, reply: !!m.talk.replyOpen };
       });
       // a reply waiting for his answer is not silence: the question is on the screen

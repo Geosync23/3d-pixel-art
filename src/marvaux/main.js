@@ -175,6 +175,14 @@ window.__marvaux = {
   app, state, talk, world, squad, ui, rig, check,
   /** Advance the simulation by this many seconds (the page must be paused: app.paused = true). */
   step: (seconds, dt = 1 / 30) => app.step(seconds, dt),
+  /** The same, without drawing a frame: for a headless check, where drawing is the slow part. */
+  run(seconds, dt = 1 / 30) {
+    const n = Math.round(seconds / dt);
+    for (let i = 0; i < n; i++) {
+      app.time += dt;
+      for (const fn of app.ticks) fn(app.time, dt);
+    }
+  },
   /** Load a sandbox at one of its entries, at once. */
   jump(sandbox, entry) {
     walkQueue.length = 0;
