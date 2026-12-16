@@ -301,7 +301,6 @@ function heroTick(t, dt) {
 }
 
 // ---------- light, camera, look ----------
-// ---------- light, camera, look ----------
 const hemi = new THREE.HemisphereLight(0x6f7c94, 0x2a2622, 2.3); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xa9b6c8, 1.25); moon.position.set(14, 30, 12); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); const sc = moon.shadow.camera; sc.left = -104; sc.right = 104; sc.top = 40; sc.bottom = -44; sc.far = 130; moon.shadow.mapSize.set(4096, 2048); sc.far = 170; moon.shadow.bias = -0.001; moon.shadow.normalBias = 0.06; scene.add(moon);
 const target = new THREE.Vector3(H.x, 3.4, H.z), AZ0 = -1.2, AZ1 = 1.2, camera = isoCamera(19.5, target, new THREE.Vector3(Math.sin(AZ0) * 1.6, 0.85, Math.cos(AZ0) * 1.6));

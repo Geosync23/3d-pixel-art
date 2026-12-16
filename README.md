@@ -1,5 +1,9 @@
 # Pixel look kit
 
+> **Picking this project up?** Start with [`docs/HANDOFF.md`](docs/HANDOFF.md): what the demo is, how every part works, the
+> performance budget and the known problems. The brief for the next phase is in [`docs/NEXT_PROMPT.md`](docs/NEXT_PROMPT.md).
+> This README covers the reusable rendering look and its art rules.
+
 A real-time 3D scene presented as pixel art, for three.js. The repository is self-contained and can be copied or pulled into another project as-is.
 
 - `src/pixel-look.js` — **the look**. One function wraps any scene and camera; plus the helpers that keep assets inside the style.
