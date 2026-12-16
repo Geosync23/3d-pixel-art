@@ -99,9 +99,19 @@ export function createAudio(opts = {}) {
     c.voices = [];
   }
 
-  // ---- loading: fetch (the URLs are data: URIs in the single-file build) and decode once ----
+  // ---- loading: decode once. In the single-file build the URLs are data: URIs, and those are unpacked by hand: a hosted
+  // page's content-security policy can block fetch() of a data: URI, which left the whole game silent when published. ----
+  async function bytes(url) {
+    const m = /^data:[^,]*?(;base64)?,/.exec(url);
+    if (!m) return (await fetch(url)).arrayBuffer();
+    const body = url.slice(m[0].length);
+    const text = m[1] ? atob(body) : decodeURIComponent(body);
+    const out = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+    return out.buffer;
+  }
   async function decode(url) {
-    const data = await (await fetch(url)).arrayBuffer();
+    const data = await bytes(url);
     return await new Promise((resolve, reject) => {
       const p = A.ctx.decodeAudioData(data, resolve, reject);
       if (p && p.catch) p.catch(reject);
