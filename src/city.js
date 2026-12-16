@@ -9,6 +9,11 @@ import rainUrl from './audio/rain.mp3';
 import { makeCtx, human, rb, cyl, sph, canvasTex, rnd } from './model-kit.js';
 
 const $ = (id) => document.getElementById(id);
+// The city is built with a seeded random generator, so it is the same on every load and screenshots are comparable.
+// Math.random is swapped for the duration of the build and handed back just before the frame loop starts (see the bottom of the file).
+const SEED = 20261216, _sysRandom = Math.random;
+let _seed = SEED;
+Math.random = () => { _seed = (_seed + 0x6D2B79F5) | 0; let r = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x08090d); scene.fog = new THREE.Fog(0x12141a, 75, 160);
 const C = makeCtx(scene, null), { add } = C, box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const ticks = [], LEN = 196, XMAX = LEN / 2 - 12;   // length of the street along x
@@ -183,8 +188,8 @@ const flyer = (y, z, speed, col, phase) => { const g = new THREE.Group(); scene.
   ticks.push((t) => { const x = (((t * speed + phase) % 150) + 150) % 150 - 75; g.position.set(x, y + Math.sin(t * 1.4 + phase) * 0.25, z); g.rotation.z = Math.sin(t * 1.1 + phase) * 0.04; }); };
 // (the flying cars are parked for now: uncomment to bring them back)
 // flyer(8.2, 2.2, 11, 0x525866, 0); flyer(16.5, -0.5, -15, 0x6a2020, 40); flyer(21, 3.5, 8, 0x1b5a60, 70);
-// police cruiser, parked, bar flashing
-const cop = new THREE.Group(); cop.position.set(13.2, 0.25, 9.5); cop.rotation.y = 0.04;   // parked up on the wide pavement, clear of both lanes scene.add(cop); add(cop, box(4.2, 0.8, 1.9), T(0x12141a), 0, 0.75, 0); add(cop, box(2.2, 0.7, 1.7), T(0x2a2e39), -0.2, 1.45, 0); add(cop, box(4.24, 0.22, 1.94), T(0xcfd5dc), 0, 0.72, 0); for (const [x, z] of [[1.3, -0.95], [1.3, 0.95], [-1.3, -0.95], [-1.3, 0.95]]) add(cop, cyl(0.4, 0.4, 0.3, 10), T(0x08090d), x, 0.4, z).rotation.x = Math.PI / 2;
+// police cruiser, parked up on the wide pavement clear of both lanes, bar flashing
+const cop = new THREE.Group(); cop.position.set(13.2, 0.25, 9.5); cop.rotation.y = 0.04; scene.add(cop); add(cop, box(4.2, 0.8, 1.9), T(0x12141a), 0, 0.75, 0); add(cop, box(2.2, 0.7, 1.7), T(0x2a2e39), -0.2, 1.45, 0); add(cop, box(4.24, 0.22, 1.94), T(0xcfd5dc), 0, 0.72, 0); for (const [x, z] of [[1.3, -0.95], [1.3, 0.95], [-1.3, -0.95], [-1.3, 0.95]]) add(cop, cyl(0.4, 0.4, 0.3, 10), T(0x08090d), x, 0.4, z).rotation.x = Math.PI / 2;
 const barR = add(cop, box(0.5, 0.2, 0.5), GL(0xc83838, 2.2), -0.2, 1.92, -0.45), barB = add(cop, box(0.5, 0.2, 0.5), GL(0x2e9a9c, 2.2), -0.2, 1.92, 0.45), cl = new THREE.PointLight(0xc83838, 24, 11, 1.5); cl.position.set(0, 2.4, 0); cop.add(cl);
 ticks.push((t) => { const a = Math.floor(t * 5) % 2 === 0; barR.visible = a; barB.visible = !a; cl.color.setHex(a ? 0xc83838 : 0x2e9a9c); });
 for (const s of [-1, 1]) { add(cop, box(0.08, 0.2, 0.3), GL(0xf7d58c, 1.8), 2.12, 0.8, s * 0.6); const b = beam(6, 1.3, 0xf7d58c, 0.08); b.position.set(2.2, 0.8, s * 0.6); b.rotation.y = Math.PI / 2; cop.add(b); }
@@ -377,5 +382,24 @@ $('story')?.addEventListener('click', (e) => { e.stopPropagation(); si = (si + 1
 // to the opposite side while he talks, and stops there a little before the monologue ends
 const STORY_END = 2.2 + STORY.reduce((a, l) => a + l.length / 30 + 2.0 + l.length * 0.04 + 0.55, 0), sweepAz = (t) => { const p = THREE.MathUtils.clamp((t - 1) / ((STORY_END - 1) * 0.8), 0, 1); return AZ0 + (AZ1 - AZ0) * p * p * (3 - 2 * p); };
 let azPrev = AZ0; const _off = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), orbit = (t) => { const az = sweepAz(t), d = az - azPrev; azPrev = az; if (d) { _off.copy(camera.position).sub(controls.target).applyAxisAngle(UP, d); camera.position.copy(controls.target).add(_off); } };
-const t0 = performance.now(); let tPrev = 0; (function frame() { requestAnimationFrame(frame); const t = (performance.now() - t0) / 1000, dt = Math.min(0.1, t - tPrev); tPrev = t; for (const f of ticks) f(t); fall(t); fall.mesh.position.x = controls.target.x; if (held) aim(); heroTick(t, dt); const k = 1 - Math.exp(-dt * 3.5), fx = (H.x - controls.target.x) * k, fy = (hero.root.position.y + 3.4 - controls.target.y) * k, fz = (H.z - controls.target.z) * k; controls.target.x += fx; controls.target.y += fy; controls.target.z += fz; camera.position.x += fx; camera.position.y += fy; camera.position.z += fz; lamps[2].intensity = K.lamp * (Math.sin(t * 23) > 0.92 ? 0.3 : 1); orbit(t); controls.update(dt); camera.updateMatrixWorld(); storyTick(t); try { look.render(); } catch (e) { $('err').textContent = String(e.stack || e); } })();
-window.__city = { look, scene, camera, H, setLook, LOOKS };
+// the build is done: give the real random generator back
+Math.random = _sysRandom;
+// ---------- stats: frame rate and scene cost, toggled from a corner button (this is how to measure on a phone) ----------
+// renderer.info is reset by hand once a frame, because the look draws several passes and the default reset would only count the last one
+renderer.info.autoReset = false;
+const stat = { on: false, n: 0, t: 0, worst: 0, gpu: '' };
+try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); stat.gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 70); } catch (e) { stat.gpu = 'unknown'; }
+$('fps')?.addEventListener('click', (e) => { e.stopPropagation(); stat.on = !stat.on; $('stats').style.display = stat.on ? 'block' : 'none'; stat.n = 0; stat.t = 0; stat.worst = 0; });
+function statTick(rawDt) {
+  const inf = renderer.info.render, calls = inf.calls, tris = inf.triangles;
+  renderer.info.reset();
+  if (!stat.on) return;
+  stat.n++; stat.t += rawDt; stat.worst = Math.max(stat.worst, rawDt);
+  if (stat.t < 1) return;
+  let lights = 0;
+  scene.traverseVisible((o) => { if (o.isPointLight && o.intensity > 0) lights++; });
+  $('stats').textContent = `${(stat.n / stat.t).toFixed(0)} fps · worst frame ${(stat.worst * 1000).toFixed(0)} ms\n${calls} draw calls · ${(tris / 1000).toFixed(0)}k triangles · ${lights} point lights\n${look.pixelPass ? LINES[li] : '?'} lines · screen ${innerWidth}×${innerHeight} @${(devicePixelRatio || 1).toFixed(1)}\n${stat.gpu}`;
+  stat.n = 0; stat.t = 0; stat.worst = 0;
+}
+const t0 = performance.now(); let tPrev = 0, tRaw = 0; (function frame() { requestAnimationFrame(frame); const t = (performance.now() - t0) / 1000, dt = Math.min(0.1, t - tPrev); statTick(t - tRaw); tRaw = t; tPrev = t; for (const f of ticks) f(t); fall(t); fall.mesh.position.x = controls.target.x; if (held) aim(); heroTick(t, dt); const k = 1 - Math.exp(-dt * 3.5), fx = (H.x - controls.target.x) * k, fy = (hero.root.position.y + 3.4 - controls.target.y) * k, fz = (H.z - controls.target.z) * k; controls.target.x += fx; controls.target.y += fy; controls.target.z += fz; camera.position.x += fx; camera.position.y += fy; camera.position.z += fz; lamps[2].intensity = K.lamp * (Math.sin(t * 23) > 0.92 ? 0.3 : 1); orbit(t); controls.update(dt); camera.updateMatrixWorld(); storyTick(t); try { look.render(); } catch (e) { $('err').textContent = String(e.stack || e); } })();
+window.__city = { look, scene, camera, H, setLook, LOOKS, renderer, SEED };

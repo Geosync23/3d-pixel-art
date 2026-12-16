@@ -103,8 +103,8 @@ CLAUDE.md             short standing notes for AI agents working here
 `city.js` is written dense: many statements per line, short helper names, long lines. That was a deliberate trade for speed while
 exploring a look. It is the single biggest obstacle to further work. Section 13 recommends splitting it before building much more.
 
-Two real bugs came from that style, both the same mistake: **a `//` comment added in the middle of a multi-statement line silently
-commented out the rest of the line** (once it removed the event listeners, once a variable declaration). If you keep the style,
+Three real bugs came from that style, all the same mistake (the third hid the parked police cruiser until it was found in the next session): **a `//` comment added in the middle of a multi-statement line silently
+commented out the rest of the line** (once it removed the event listeners, once a variable declaration, once the `scene.add` of the cruiser). If you keep the style,
 put comments on their own line. If you reformat, this hazard goes away.
 
 ---
@@ -271,7 +271,10 @@ listed bay kinds. Kinds: `grocery`, `hotel`, `bar`, `noodle`, `arcade`, `clinic`
 
 ## 8. Performance budget
 
-Measured on the last build: about **3,170 meshes** and **47 active point lights**.
+Measured on the last build: about **3,190 meshes** and **47 active point lights**. The **Stats** corner button shows the live
+numbers: on the start view it reports roughly **5,300 draw calls and 0.9 million triangles a frame**. That is every mesh drawn
+more than once (the colour pass, the normal pass the outlines need, and the shadow map), with nothing culled by distance.
+It is a lot for a phone and is the first thing to cut if the frame rate there is poor.
 
 - **Point lights are the scarce resource.** Every lit pixel loops over every point light, and each light uses several shader
   uniforms. 47 is already above the guaranteed minimum for WebGL 2 on weak phones. The last street extension therefore added
@@ -282,7 +285,9 @@ Measured on the last build: about **3,170 meshes** and **47 active point lights*
 - Fill cost is tiny: the scene is drawn about 230 pixels tall whatever the screen size.
 - Draw calls: shop bays and car bodies are merged. **People are not** (about 40 meshes each, roughly 60 people). If the
   population grows, merge or instance them.
-- Frame rate on a real phone has **never been measured**. All testing was desktop-class or headless.
+- Frame rate on a real phone has **never been measured**. All testing was desktop-class or headless. **To measure:** open the
+  published page on the phone, tap **Stats**, and read the top-right box (frames a second, worst frame, draw calls, triangles,
+  active point lights, GPU name). It refreshes once a second.
 
 ---
 
@@ -350,7 +355,8 @@ requests. Many rain recordings on Commons are CC BY-SA, not public domain: check
 7. Lamps and signs in the outer blocks do not light people, only the ground (faked light).
 8. Pedestrians are unaware of the hero, the cars and each other. They can walk through him.
 9. If you zoom all the way out near a street end, the edge of the world is visible.
-10. Random content (window patterns, shelf stock, bus passengers, coat colours) is unseeded and differs on every load.
+10. (Fixed.) Random content is now seeded: `Math.random` is swapped for a seeded generator (`SEED` at the top of `city.js`) while
+    the scene is built and restored before the frame loop. The city is identical on every load. Change `SEED` for a different city.
 11. `model-kit.js` contains unused code from the other project (`rifle`, combat stances, a second `beam`).
 12. The old flying cars are commented out, not deleted (`flyer` in the street-furniture section).
 13. No `main` branch; no licence file; no CI.
@@ -371,7 +377,7 @@ These are opinions from having built it, in rough priority order.
    a zone, an interaction) and able to move the camera, lock or release control, and play lines.
 4. **Give the hero a proper walkable-area description** (polygons or a grid) and simple pathfinding, so "tap the office door"
    works from across the street.
-5. **Seed the random generator** so the city is the same on every load and screenshots are comparable.
+5. ~~Seed the random generator~~ Done (see section 12, item 10).
 6. **Light budget**: add distance culling for point lights before adding any.
 7. **Measure on a phone** before committing to more density.
 
@@ -426,3 +432,25 @@ What this means for the code:
   camera that still reads him there.
 
 The brief is in `docs/NEXT_PROMPT.md`.
+
+---
+
+## 15. Work since the handoff
+
+The owner chose the direction **"First light"** for the detective introduction: the end of a night shift, rain thinning toward
+dawn. The detective is Ines, who works "discrepancies" for the city Records Office: short, mustard waterproof cape, satchel with
+a reflective strap, a brisk bouncing walk. She buys breakfast at the noodle stall, crosses, climbs to a records room above the
+laundry, and finds that the one death certificate delivered overnight names the man who just served her. Agreed build steps:
+
+0. Housekeeping: cruiser fix, seeded city, Stats readout. **Done.**
+1. New detective and walk, with a **Feel** corner button to swap classic and new.
+2. Dawn palette, light and weather.
+3. Office building front, door, stairwell, grey-box office; indoor camera; rain filtered indoors. This introduces "zones".
+4. Story beats triggered by position and actions; new text.
+5. The office fully modelled.
+6. New music and indoor mix.
+7. Tap-to-door pathfinding and polish.
+
+Genre-neutral parts (character controller, camera, story runner, sound start) move out of `city.js` as each step touches them.
+`main` now exists (created from the handover commit). Genre prototypes are being built separately under `src/proto/`
+(see `docs/PROTOTYPES.md` once present); they do not touch the city demo.

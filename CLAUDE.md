@@ -13,7 +13,7 @@ Standing rules that are easy to get wrong:
   ground (see the `fake` lamps and `dark` signs), or cull by distance first.
 - **Dense detail must be merged.** Build it through `bayKit` (`B`, `Bg`, `flush`) or the same batching pattern in `car()`.
 - **Never put a `//` comment in the middle of a multi-statement line** in `src/city.js`. It comments out the rest of the line.
-  This has caused two real bugs.
+  This has caused three real bugs.
 - **Palettes hold at most 32 colours.** Scene colours are authored for the `rainCity` palette; the other looks are derived.
 - **Sound can only start from a user gesture**, and the corner buttons are deliberately excluded from the auto-start handler.
 - `build/index.html` is committed. Rebuild and commit it together with source changes.
