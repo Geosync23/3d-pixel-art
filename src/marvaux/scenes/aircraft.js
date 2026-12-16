@@ -109,6 +109,20 @@ export default {
     rig.target.set(narrow() ? -1.5 : -1.2, 1.0, 0);
     events.emit('cabin:start');
     ui.objective('04:41 · nine minutes to the drop');
+    // the cabin moves quickly: lines go by faster here than on the ground (the owner found the opening slow)
+    talk.pace = 0.62;
+
+    // ---------- the tutorial prompt: a small label over whatever he should tap next ----------
+    const tut = document.createElement('div');
+    tut.id = 'tut';
+    document.body.appendChild(tut);
+    let tutAt = null;
+    // show "Tap here to ..." over a point; null hides it
+    const prompt = (text, at) => {
+      tutAt = text ? at : null;
+      tut.textContent = text || '';
+      tut.style.display = text ? 'block' : 'none';
+    };
 
     // ---------- the sequence ----------
     const busy = () => talk.busy() || world.busy();
@@ -116,7 +130,7 @@ export default {
       A.examined++;
       world.act([{ say: lines }]);
     });
-    world.act([{ say: ['0.01'] }, { wait: 3 }, { say: ['0.02', '0.03', '0.04', '0.05'] }]);
+    world.act([{ say: ['0.01'] }, { wait: 0.8 }, { say: ['0.02', '0.03', '0.04', '0.05'] }]);
     look('joe', 'Joe', () => chest(men.joe), ['0.06', '0.07', '0.08']);
     look('lofty', 'Lofty', () => chest(men.lofty), ['0.09']);
     look('lamp', 'The jump lamp', () => [plane.lampPos.x, plane.lampPos.y + 0.1, plane.lampPos.z + 0.2], ['0.10']);
@@ -127,7 +141,8 @@ export default {
       A.step = 'standing';
       A.t = 0;
       ctx.action(null);
-      spots.drop();
+      spots.drop('stand');
+      prompt(null);
       reece.stance = 'stand';
       reece.faceYaw = -Math.PI / 2;
       reece.goTo(STAND.reece, 0);
@@ -148,14 +163,17 @@ export default {
       events.emit('cabin:hook');
       if (byPryce) world.act([{ say: ['0.13'] }]);
       ctx.hint('tap the man in front to check his kit');
+      prompt('Tap Taff to check his kit', () => chest(men.taff));
       spots.add('check', 'Check Taff', () => chest(men.taff), () => {
         A.step = 'brief';
+        prompt(null);
         // he checks Taff, Lofty checks him, and Lofty has an opinion; then the orders once more, on the way to the door
         world.act([{ say: ['0.14', '0.15'] }, { reply: 'R01' }]);
         world.act([{ call: () => {
           A.step = 'todoor';
           plate.visible = true;
           ctx.hint('tap or hold along the aisle to walk to the tail');
+          prompt('Tap here to walk up to the door', () => [PLATE_X, 0.4, 0]);
           men.joe.goTo(DOOR.x + 0.25, -0.3);
           men.joe.faceYaw = Math.PI;
           men.taff.goTo(DOOR.x + 0.75, 0);
@@ -175,27 +193,37 @@ export default {
         if (then) then();
       });
     }
-    function goGreen() {
-      A.step = 'green';
+    // At the plate, still red: Taff looks out of the door and freezes, and Reece answers him. All the talk is done
+    // before the light changes; on green nobody waits (the owner: "they should just go").
+    function atPlate() {
+      A.step = 'redwait';
       A.t = 0;
       plate.visible = false;
+      prompt(null);
+      men.taff.goTo(DOOR.x + 0.75, -0.2, () => {
+        men.taff.faceYaw = Math.PI;
+      });
+      world.act([{ say: ['0.19'] }, { reply: 'R02' }, { call: () => goGreen() }]);
+    }
+    function goGreen() {
+      if (A.step !== 'redwait') return;
+      A.step = 'green';
+      A.t = 0;
+      spots.drop();
       plane.setLamp('green');
       plane.shake = 0.8;
       events.emit('cabin:lamp', { colour: 'green' });
       ui.objective('Green on. Out of the door');
-      exitMan('joe', () => {
-        men.taff.goTo(DOOR.x + 0.1, -0.35, () => {
-          men.taff.faceYaw = Math.PI;
-          A.step = 'taff';
-          // Taff freezes in the door. Reece may say something; if he says nothing, the sergeant puts him out.
-          world.act([{ say: ['0.19'] }, { reply: 'R02' }, { call: () => {
-            A.step = 'sill';
-            A.t = 0;
-            exitMan('taff');
-            ctx.hint('walk to the door');
-          } }]);
+      // Joe, Taff and Reece go out one behind the other: he is walked to the sill and offered the jump at once
+      exitMan('joe');
+      setTimeout(() => {
+        exitMan('taff', () => {
+          A.step = 'sill';
+          A.t = 0;
+          reece.goTo(DOOR.x, DOOR.z);
         });
-      });
+      }, 350);
+      reece.goTo(DOOR.x + 0.45, -0.1);
     }
     function jump() {
       if (A.step !== 'atsill') return;
@@ -221,13 +249,15 @@ export default {
         events.emit('cabin:flak', { near });
         A.flakT = rng.range(1.6, 5);
       }
-      if (A.step === 'seated' && (A.examined >= 3 || A.t > 40) && !busy()) {
+      // the stand-up order comes as soon as the briefing is said; the men and things he can look at stay tappable
+      // until the light goes green, so nothing is lost by moving on
+      if (A.step === 'seated' && A.t > 4 && !busy()) {
         A.step = 'standcue';
-        spots.drop();
         world.act([{ say: ['0.12'] }]);
         ctx.action('Stand up', standUp);
         spots.add('stand', 'Stand up', () => chest(reece), standUp, { pulse: true });
         ctx.hint('stand up');
+        prompt('Tap here to stand up', () => chest(reece));
       }
       if (A.step === 'standing') {
         // the others follow him up, one after another down the fuselage
@@ -239,19 +269,20 @@ export default {
             else standMan(id, STAND[id]);
           }
         }
-        if (A.t > 2.8 && !reece.moving) {
+        if (A.t > 1.8 && !reece.moving) {
           A.step = 'hook';
           A.t = 0;
           ctx.hint('tap the cable over his head to hook up');
+          prompt('Tap here to clip in', () => [reece.x, C.cableY + 0.05, C.cableZ]);
           spots.add('cable', 'Hook up', () => [reece.x, C.cableY + 0.05, C.cableZ], () => hookUp(false), { pulse: true });
         }
       }
       // wait more than eight seconds and the sergeant clips it for him
-      if (A.step === 'hook' && A.t > 8 && !busy()) hookUp(true);
+      if (A.step === 'hook' && A.t > 6 && !busy()) hookUp(true);
       if (A.step === 'todoor') {
         // Lofty stays one pace behind him all the way
         if (Math.abs(men.lofty.x - (reece.x + 0.9)) > 0.15) men.lofty.goTo(reece.x + 0.9, 0);
-        if (reece.x < PLATE_X + 0.35) goGreen();
+        if (reece.x < PLATE_X + 0.35) atPlate();
       }
       if (A.step === 'sill' || A.step === 'atsill') {
         if (Math.abs(men.lofty.x - (reece.x + 0.9)) > 0.15 && reece.z > -0.5) men.lofty.goTo(Math.min(reece.x + 0.9, -1), 0);
@@ -264,6 +295,7 @@ export default {
           spots.add('jump', 'Jump', () => [DOOR.x, 1.0, -C.halfWidth - 0.5], jump, { pulse: true });
           ctx.hint('jump');
           ui.objective('04:50 · Jump');
+          prompt('Tap the door to jump', () => [DOOR.x, 1.0, -C.halfWidth - 0.5]);
         }
       }
       // straps from each hooked man up to the cable
@@ -277,6 +309,12 @@ export default {
         strap.position.set(ch.x + 0.15, (C.cableY + by) / 2, (C.cableZ + ch.z) / 2);
         strap.scale.set(1, len, 1);
         strap.rotation.x = Math.atan2(C.cableZ - ch.z, C.cableY - by);
+      }
+      // keep the tutorial label over its target
+      if (tutAt) {
+        const p = tutAt();
+        const sc = app.toScreen(p[0], p[1] + 0.35, p[2]);
+        tut.style.transform = `translate(${Math.round(sc.x - tut.offsetWidth / 2)}px, ${Math.round(sc.y - tut.offsetHeight - 12)}px)`;
       }
       lights.sun.position.set(rig.target.x + 18, rig.target.y + 30, rig.target.z + 14);
       lights.sun.target.position.copy(rig.target);
@@ -293,7 +331,7 @@ export default {
     };
     // walking: along the aisle only, never past the man in front, and into the door once it is clear
     scene.hold = (e) => {
-      if (!['todoor', 'sill', 'green', 'taff', 'atsill'].includes(A.step) || !e.ground) return;
+      if (!['todoor', 'sill', 'atsill'].includes(A.step) || !e.ground) return;
       const front = !men.taff.gone ? men.taff.x + 0.8 : C.door.x0 + 0.2;
       let x = THREE.MathUtils.clamp(e.ground.x, Math.max(front, A.step === 'todoor' ? PLATE_X : C.door.x0 + 0.2), STAND.reece + 0.3);
       let z = 0;
@@ -307,6 +345,8 @@ export default {
     scene.debug = () => ({ step: A.step, t: +A.t.toFixed(1), examined: A.examined, spots: spots.list(), door: DOOR, plate: PLATE_X, lamp: plane.lampPos.toArray() });
     scene.surface = () => 'cabin';
     scene.dispose = () => {
+      talk.pace = 1;
+      tut.remove();
       spots.dispose();
       for (const id of Object.keys(straps)) app.scene.remove(straps[id]);
       app.scene.remove(plane.group);

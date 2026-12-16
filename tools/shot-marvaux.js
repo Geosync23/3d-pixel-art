@@ -249,10 +249,12 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   // turn the view once, and walk aft by a real press on the aisle
   await p.click('#game button:nth-of-type(2)');
   await M(() => window.__marvaux.squad.men.reece.goTo(-3.3, 0));
-  await until(() => window.__marvaux.snapshot().scene.step === 'taff', 60, 'green, Taff in the door');
-  await shot('04-aircraft-green');
-  // Taff freezes: say nothing, and the sergeant puts him out (R02's default)
-  await until(() => window.__marvaux.snapshot().scene.step === 'sill', 40, 'Taff out');
+  // at the plate, still red: Taff freezes in the door and Reece may answer; say nothing (R02's default). Then green and go.
+  await until(() => window.__marvaux.snapshot().scene.step === 'redwait', 60, 'red, Taff in the door');
+  await shot('04-aircraft-door-red');
+  await until(() => ['green', 'sill', 'atsill'].includes(window.__marvaux.snapshot().scene.step), 40, 'green');
+  await shot('04b-aircraft-green');
+  await until(() => window.__marvaux.snapshot().scene.step !== 'green', 40, 'Taff out');
   await M(() => { const d = window.__marvaux.snapshot().scene.door; window.__marvaux.squad.men.reece.goTo(d.x, d.z); });
   await until(() => window.__marvaux.actionLabel() === 'Jump', 40, 'at the sill');
   await shot('05-aircraft-sill');

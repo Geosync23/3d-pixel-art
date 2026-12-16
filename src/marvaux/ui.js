@@ -59,11 +59,16 @@ export function createTalkUI(app, opts) {
     for (const b of bubbles) if (b.entry === entry) b.until = app.time;
     if (entry.speaker === 'caption') captionUntil = app.time;
   };
+  // The objective shows when it changes, then fades after a few seconds so it does not sit over the scene
+  // (the owner: "at some point, pretty quickly, it needs to fade"). The text stays for the debug handle.
+  let objectiveFade = 0;
   ui.objective = (text) => {
     objectiveEl.textContent = text;
-    objectiveEl.classList.remove('pop');
+    objectiveEl.classList.remove('pop', 'gone');
     void objectiveEl.offsetWidth;
     objectiveEl.classList.add('pop');
+    clearTimeout(objectiveFade);
+    objectiveFade = setTimeout(() => objectiveEl.classList.add('gone'), 4500);
   };
   ui.toast = (text, seconds = 3) => {
     toastEl.textContent = text;

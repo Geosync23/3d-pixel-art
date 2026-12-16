@@ -87,7 +87,8 @@ export function createTalk(app, opts) {
     if (bark) entry.group = bark.group;
     if (l.must) entry.must = true;
     if (l.carried) entry.carried = true;
-    const dur = readTime(l.text);
+    // talk.pace scales how long a line stays up: a scene that should move quickly (the aircraft) sets it below 1
+    const dur = readTime(l.text) * (talk.pace || 1);
     // a line that starts while another is still up overlaps it: that must never happen, and the check counts them
     if (speaking()) entry.overlap = true;
     current = { entry, until: now + dur, kind: entry.kind };
@@ -107,6 +108,9 @@ export function createTalk(app, opts) {
     current.entry.cut = true;
     opts.onCut(current.entry);
   }
+
+  // How fast lines go by: 1 is the script's pacing; the aircraft runs faster (owner: the opening dragged).
+  talk.pace = 1;
 
   // ---------- 1. beats ----------
   const beats = [];
@@ -207,7 +211,7 @@ export function createTalk(app, opts) {
     replyDone = done || null;
     state.markSaid('reply:' + id);
     const ctx = opts.context();
-    const timeout = r.pressure ? 2.5 : ctx.moving ? 4 : 6;
+    const timeout = Math.max(2.5, (r.pressure ? 2.5 : ctx.moving ? 4 : 6) * (talk.pace || 1));
     // a prompt of its own is spoken first; a prompt that was the last line said is already on screen
     let promptDur = 0;
     if (r.prompt.text) promptDur = show({ id: `${id}.prompt`, speaker: r.prompt.speaker, text: r.prompt.text, thread: r.thread }, 'prompt');
