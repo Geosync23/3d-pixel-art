@@ -269,7 +269,7 @@ export function createAdventure(ctx) {
   // one small diamond per hotspot. Bright and blinking until it has been looked at, dim afterwards.
   const MARK_NEW = glow(0xfbdb8b, 1.6);
   const MARK_SEEN = glow(0x949fb9, 1.0);
-  const markGeo = new THREE.OctahedronGeometry(0.2);
+  const markGeo = new THREE.OctahedronGeometry(0.23);
   // a soft additive disc behind a new marker, so it reads against a bright shop as well as a dark wall
   const haloTex = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 64, height: 64 }));
   {
@@ -281,8 +281,8 @@ export function createAdventure(ctx) {
     c.fillStyle = gr;
     c.fillRect(0, 0, 64, 64);
   }
-  const HALO = new THREE.MeshBasicMaterial({ map: haloTex, color: 0xf4a03d, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false });
-  const haloGeo = new THREE.PlaneGeometry(1.5, 1.5);
+  const HALO = new THREE.MeshBasicMaterial({ map: haloTex, color: 0xf4a03d, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false });
+  const haloGeo = new THREE.PlaneGeometry(1.05, 1.05);
   const marks = new Map();
   for (const h of HOTSPOTS) {
     const m = new THREE.Group();

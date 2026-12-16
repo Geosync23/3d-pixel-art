@@ -92,7 +92,7 @@ function buildDiner(W) {
   B(DINER.w + 0.8, 0.26, dp + 0.5, M(0x3b404d), 0, H + 1.63, -dp / 2 + 0.2);
   B(DINER.w + 0.84, 0.08, 0.08, G(0x7fe0d4, 1.6), 0, H + 1.55, 0.44);
   B(0.08, 0.08, dp + 0.5, G(0x7fe0d4, 1.6), -hw - 0.4, H + 1.55, -dp / 2 + 0.2);
-  B(DINER.w - 0.6, 0.06, 0.06, G(0xf065a8, 1.7), 0, H + 0.12, 0.12);                  // a pink tube under the name
+  B(DINER.w - 0.6, 0.06, 0.06, G(0xf065a8, 1.7), 0, H + 0.1, 0.12);                   // a pink tube under the name
   // the inside of the far end wall and the back wall are bright: emitters, like the shop bays
   B(0.06, H, dp - 0.2, G(0xf7d58c, 0.5), hw - 0.22, H / 2, -dp / 2);
 
@@ -286,7 +286,25 @@ function buildDiner(W) {
   W.puddles.push(side);
 
   // the name on the roof, and the tower the pavilion leans against
-  W.sign(DINER.x + 0.6, DINER.floor + H + 0.78, DINER.z + 0.1, 5.6, 1.05, 'BRANDT’S', 0xf7d58c, { dark: true, pz: 0.6 });
+  // (not W.sign: its square canvas squeezes a long name into a few pixels. This one is painted at the sign's own shape.)
+  const name = painted(6.4, 1.2, (x, Wd, Hd) => {
+    x.fillStyle = '#12141a';
+    x.fillRect(0, 0, Wd, Hd);
+    x.strokeStyle = '#f7d58c';
+    x.lineWidth = 4;
+    x.strokeRect(4, 4, Wd - 8, Hd - 8);
+    x.fillStyle = '#fff2c4';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `bold ${Math.round(Hd * 0.74)}px Arial, sans-serif`;
+    x.fillText('BRANDT’S', Wd / 2, Hd * 0.54);
+  }, { ppu: 48, k: 1.7 });
+  name.position.set(0.6, DINER.floor + H + 0.82, 0.12);
+  g.add(name);
+  const nameGlow = W.pool(8, 3.2, 0xf7d58c, 0.3);
+  nameGlow.position.set(0.6, 0.02, 7.2);
+  g.add(nameGlow);
+  W.puddles.push(nameGlow);
   W.tower(DINER.x, DINER.z - dp - 5, DINER.w, 38, 10, '#3b404d', ['#e89a40', '#f7d58c', '#9aa1ad'], { mast: true, bays: [], dark: true });
 
   // who is in tonight

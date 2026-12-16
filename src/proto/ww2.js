@@ -75,7 +75,7 @@ function ringForest({ scene, K, T, rng, groundY, LOOK, keepClear }) {
   floor.receiveShadow = true;
   scene.add(floor);
   const leafMats = [P.olive[1], P.olive[1], P.olive[2], P.olive[2], P.olive[3]];
-  const crown = (r, squash = 0.75) => new THREE.SphereGeometry(r, 7, 5).scale(1, squash, 1);
+  const crown = (r, squash = 0.75) => new THREE.SphereGeometry(r, 6, 4).scale(1, squash, 1);
   // the belt: whole trees on a jittered grid
   for (let x = inner.x0 - BELT; x <= inner.x1 + BELT; x += 2.5) {
     for (let z = inner.z0 - BELT; z <= inner.z1 + BELT; z += 2.5) {
@@ -88,9 +88,9 @@ function ringForest({ scene, K, T, rng, groundY, LOOK, keepClear }) {
       const h = rng.range(4.2, 6.8) * (d < 2.5 ? 0.8 : 1);
       const y = footY(tx, tz);
       K.cyl(0.14, 0.3, h, 6, T(rng() > 0.5 ? P.mud[1] : P.mud[0]), tx, y + h / 2, tz, rng.range(-0.05, 0.05), 0, rng.range(-0.05, 0.05));
-      for (let k = 0; k < 4; k++) {
-        const r = rng.range(1.0, 1.8);
-        const top = k === 3;
+      for (let k = 0; k < 3; k++) {
+        const r = rng.range(1.2, 2.0);
+        const top = k === 2;
         K.geo(crown(r), T(snow && top ? P.sky[6] : top ? P.olive[3] : rng.pick(leafMats)), tx + rng.range(-1.0, 1.0) * (top ? 0.3 : 1), y + h + (top ? 1.0 : rng.range(-0.9, 0.5)), tz + rng.range(-1.0, 1.0) * (top ? 0.3 : 1), 0, rng() * 3, 0);
       }
       // undergrowth at the foot of the outermost trees
@@ -108,12 +108,12 @@ function ringForest({ scene, K, T, rng, groundY, LOOK, keepClear }) {
         const d = outside(tx, tz);
         if (d <= from || d > to || !clearOf(tx, tz)) continue;
         const top = rng() < 0.3;
-        K.geo(new THREE.SphereGeometry(r * rng.range(0.85, 1.15), 6, 4).scale(1, 0.6, 1), T(snow && top ? P.sky[6] : top ? P.olive[3] : rng.pick(leafMats)), tx, footY(tx, tz) + rng.range(5.2, 6.6), tz, 0, rng() * 3, 0);
+        K.geo(new THREE.SphereGeometry(r * rng.range(0.85, 1.15), 5, 3).scale(1, 0.6, 1), T(snow && top ? P.sky[6] : top ? P.olive[3] : rng.pick(leafMats)), tx, footY(tx, tz) + rng.range(5.2, 6.6), tz, 0, rng() * 3, 0);
       }
     }
   };
-  roof(3.2, 2.5, BELT - 1, BELT + 22);
-  roof(5.6, 4.4, BELT + 22, 400);
+  roof(3.6, 2.8, BELT - 1, BELT + 18);
+  roof(7, 5.6, BELT + 18, 400);
 }
 
 // Everything small that makes the field look lived in and fought over. All of it goes through the batcher K, so it costs a

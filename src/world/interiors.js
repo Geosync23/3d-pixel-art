@@ -365,7 +365,7 @@ export function buildRoom9(W) {
   ];
   return {
     group: g, tick, solids,
-    light: { sky: 0x3a5480, ground: 0x2b1434, hemi: 1.25, key: PINK, keyK: 1.7, dir: [-1.2, -0.5, 1.0], bg: 0x08080e },
+    light: { sky: 0x3a5480, ground: 0x2b1434, hemi: 1.5, key: PINK, keyK: 1.7, dir: [-1.2, -0.5, 1.0], bg: 0x08080e },
     get level() { return level; },
   };
 }
