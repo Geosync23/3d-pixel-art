@@ -42,7 +42,7 @@ export default {
       entries: { road: { x: 0, z: 16, yaw: Math.PI } },
       legs: [
         { id: 'B-out', from: 'Crossing', to: 'the cottage door', table: 25, when: '!metWidow', points: [[0, 16], [1, 3], [0, -8.6]], runs: ['WB-out'] },
-        { id: 'B-back', from: 'The cottage door', to: 'the crossing', table: 25, when: 'cottageDone', points: [[0, -8.6], [1, 3], [0, 16]], runs: ['WB-back-p', 'WB-back-m'] },
+        { id: 'B-back', from: 'The cottage door', to: 'the crossing', table: 25, when: 'cottageDone', anywhere: true, points: [[0, -8.6], [1, 3], [0, 16]], runs: ['WB-back-p', 'WB-back-m'] },
       ],
       triggers: [
         { id: 'inside', at: [0.6, -12.2], r: 1.7, do: [

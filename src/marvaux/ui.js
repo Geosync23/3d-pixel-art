@@ -156,7 +156,12 @@ export function createTalkUI(app, opts) {
       let x = right ? me.x + 46 : me.x - 46 - w;
       if (x < 8 || x + w > innerWidth - 8) x = right ? me.x - 46 - w : me.x + 46;
       x = THREE.MathUtils.clamp(x, 8, innerWidth - w - 8);
-      const y = THREE.MathUtils.clamp(me.y - h * 0.75, top, innerHeight - h - 130);
+      let y = THREE.MathUtils.clamp(me.y - h * 0.75, top, innerHeight - h - 130);
+      // on a narrow screen there is no room beside him without covering the question: the stack goes under his feet
+      if (innerWidth < 600) {
+        x = THREE.MathUtils.clamp(me.x - w / 2, 8, innerWidth - w - 8);
+        y = THREE.MathUtils.clamp(me.y + 92, top, innerHeight - h - 130);
+      }
       repliesEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     }
   };

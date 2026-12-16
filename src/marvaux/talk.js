@@ -16,8 +16,9 @@ import { line as scriptLine, RUN, REPLY, NOTICE, PICKUPS, IDLES, SECOND_PASS, VA
 const SPACING = 7;          // metres between run lines
 const MIN_GAP = 2.2;        // seconds between run lines
 const LEFTOVER_GAP = 2.6;   // seconds between lines left over at the end of a leg
+const STALL_GAP = 3.6;      // seconds of walking without progress before the next run line comes anyway
 const IDLE_AFTER = 12;      // seconds standing still before an idle exchange
-const FILL_AFTER = 2.4;     // seconds of silent walking before filler starts
+const FILL_AFTER = 2.0;     // seconds of silent walking before filler starts
 const words = (text) => text.split(/\s+/).filter(Boolean).length;
 /** How long a line stays up: long enough to read, short enough that the next one is due. */
 export const readTime = (text, kind) => Math.min(7, Math.max(kind === 'run' || kind === 'idle' || kind === 'pickup' ? 1.7 : 1.9, 0.85 + words(text) * 0.3));
@@ -203,8 +204,8 @@ export function createTalk(app, opts) {
   function interruptRun() {
     if (!rs || rs.finished || rs.i === 0) return;
     const left = rs.lines.length - rs.i;
-    // cut within its last two lines: dropped
-    if (left <= 2 && !(left > 0 && rs.run.reply)) {
+    // cut within its last two lines, or cut while playing out what was left at the end of its leg: dropped
+    if (left <= 2 || state.isDone('leg:' + rs.legId)) {
       finishRun(true);
       return;
     }
@@ -226,10 +227,19 @@ export function createTalk(app, opts) {
   let walkInfo = { leg: null, run: null, progress: 0, length: 0, moving: false, sandbox: null };
   // runs left behind on a leg he walked off before it was finished: they pick up again if he comes back
   const suspended = {};
-  /** True while a run is on its last two lines, or a reply is open or owed: an arriving beat waits for these. */
-  talk.holding = () => !!talk.replyOpen || !!pendingReply || replyTail.length > 0 || !!replyDone
+  const legDone = () => !!rs && state.isDone('leg:' + rs.legId);
+  const nearEnd = () => legDone() || (rs.legId === walkInfo.leg && walkInfo.progress >= walkInfo.length - 6);
+  /**
+   * Should a beat that is about to start wait? Always for an open reply and its answer, and for a run on its last two
+   * lines. A beat set off by ARRIVING somewhere (a trigger) also waits for whatever the run still owes once the leg is at
+   * its end: the last lines land while the squad forms up. A beat the player asked for (a tap on a hotspot) does not.
+   */
+  talk.holding = (arrival) => !!talk.replyOpen || !!pendingReply || replyTail.length > 0 || !!replyDone
     || (!!rs && !rs.finished && rs.i > 0 && !rs.cut && rs.lines.length - rs.i <= 2)
+    || (!!arrival && !!rs && !rs.finished && rs.i > 0 && nearEnd())
     || (speaking() && current.kind === 'run' && !!rs && rs.finished);
+  /** Lines still owed by a run whose leg is already walked (they come by the clock). */
+  talk.owed = () => !!rs && !rs.finished && legDone();
   /** Something is waiting on the talk: lines still owed come by the clock, not by distance. */
   talk.hurry = false;
   function tickRun() {
@@ -274,12 +284,16 @@ export function createTalk(app, opts) {
     const atEnd = legOver || talk.hurry || (rs.legId === w.leg && w.progress >= w.length - 1.2);
     const due = rs.i === 0
       ? atEnd || w.progress - rs.base >= 0.8
-      : atEnd ? now - rs.lastT >= LEFTOVER_GAP : w.progress - rs.lastP >= rs.spacing && now - rs.lastT >= MIN_GAP;
+      : atEnd ? now - rs.lastT >= LEFTOVER_GAP
+        // by distance; but a man who is walking and not getting anywhere along the leg (round a pond, back for a look)
+        // still hears the next line before the quiet gets long
+        : (w.progress - rs.lastP >= rs.spacing && now - rs.lastT >= MIN_GAP) || (w.moving && now - rs.lastT >= STALL_GAP);
     if (!due) return rs.i > 0 && rs.i < rs.lines.length;
     // a line whose speaker has not joined yet is passed over
     let l = rs.lines[rs.i++];
     while (l && !opts.present(l.speaker)) l = rs.lines[rs.i++];
     if (l) {
+      stopMinor();
       show(l, 'run', { run: rs.run.id });
       rs.lastP = w.progress;
       rs.lastT = now;
@@ -318,7 +332,6 @@ export function createTalk(app, opts) {
     if (minor) {
       if (speaking() || now < minor.nextAt) return;
       if (minor.i >= minor.lines.length) {
-        if (minor.kind === 'second') state.markDone('run:' + minor.run.id);
         minor = null;
         return;
       }
@@ -337,7 +350,8 @@ export function createTalk(app, opts) {
       silentWalk = 0;
       // a leg already walked gets the sandbox's second-pass run once; after that, the idle rotation covers the walking
       const second = SECOND_PASS.find((r) => r.sandbox === w.sandbox && !state.isDone('run:' + r.id));
-      if (!(second && w.wandering && startMinor(second, 'second'))) nextIdle();
+      if (second && w.wandering && startMinor(second, 'second')) state.markDone('run:' + second.id);
+      else nextIdle();
     }
   }
 

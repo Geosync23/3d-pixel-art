@@ -86,6 +86,8 @@ index.html            page shell: canvas, corner buttons, objective bar, speech 
 src/
   city.js             the street: scene, shops, traffic, people, looks, sound wiring, frame loop. Very long lines.
   adventure.js        the playable layer: zones, walking and routing, hotspots and markers, input, camera, cuts between zones
+  guide.js            wayfinding: the chevron over the next doorway, the edge-of-screen arrow, the ground chevrons
+  engine/pathfind.js  grid A* and line-of-sight test, used for planned walks
   engine/story.js     the story runner (beats, flags, lines, speech bubble, objective, title card). Knows no story.
   engine/lightpaint.js  "light as geometry": painted surfaces, additive light patches, shafts, flicker rigs
   engine/build.js     batcher(parent, origin): merged-box builder (B, Bg, flush) for new modules
@@ -101,7 +103,7 @@ src/
   audio/rain.mp3      the rain recording (CC0)
   audio/CREDITS.md    source and licence of the recording
   proto/              the genre prototypes (separate page, see docs/PROTOTYPES.md)
-tools/shot.js         headless smoke check; --tour plays the whole chapter; --walk plays it by real clicks
+tools/shot.js         headless smoke check; --tour plays the whole chapter; --walk plays it by real clicks; --guide checks the wayfinding
 docs/HANDOFF.md       this file
 docs/STORY.md         the story: premise, twists, people, order of play, the full script (generated from the data)
 docs/NEXT_PROMPT.md   brief for the next phase
@@ -298,6 +300,41 @@ listed bay kinds. Kinds: `grocery`, `hotel`, `bar`, `noodle`, `arcade`, `clinic`
   Then edit the script section of `docs/STORY.md` to match (it was generated once from the data; the generator is not in the repository).
 - `docs/STORY.md` has the premise, both twists, the people, the order of play, the flags and the full script.
 
+### Wayfinding (`src/guide.js`, `GUIDE` in the story data, the **Guide** corner button)
+
+The owner asked for arrows to the next doorway, clear but not obnoxious. Nothing is stored: the target is worked out
+every frame from the story's flags, so it is right after a restart or a skipped beat.
+
+- **What she is after** comes from `GUIDE` in `src/story/proof-of-life.js`: a short list of `{if, not, to}` where `to` is a
+  hotspot id. The first entry whose flags match wins, so the latest stage is listed first.
+  **To give a new objective a destination, add one line there.** Say what she is after, never which door.
+- **Which door** is derived, not written down. A hotspot whose tap beat runs `['zone', name]` is a door to that place
+  (`links` in `guide.js`); the first door toward the target's place is found by a breadth-first search. If a doorway of
+  the current zone (`rooms` in `adventure.js`: the diner door, the foot of the office stairs) lies between her and the
+  target, that doorway is shown first. A room's `door: [x, y, z]` is where the chevron hovers, `foot` where its light lies.
+- **What is shown** (`resolve()` returns a `kind`):
+  - `door` / `room`: a cyan double chevron over the doorway (glow material, top of the cyan ramp; examine markers are
+    amber), bobbing in three steps, same size on screen at any zoom, turned to face the camera, plus a soft additive
+    patch on the threshold (on `LIGHT_LAYER`).
+  - `spot`: the target is an ordinary hotspot more than 14 m away; it gets the same chevron.
+  - `near`: the target is an ordinary hotspot close by. No arrow. After about seven quiet seconds its own marker pulses
+    harder (`guide.pulse`, used in `markTick`). If it is out of view (narrow phone screens), the edge arrow points to it.
+  - When the chevron is off screen: one HTML arrow (`#nav`) on the border of the free screen area (clear of the
+    objective line and the corner buttons), with the distance rounded to 5 m. Hidden within 6 m.
+  - Setting **on** only: three faint chevrons on the ground ahead of her feet, along the first leg of the planned
+    route, once she has stood still or walked the wrong way for three seconds; gone once she is heading the right way.
+- **Manners.** Nothing appears until 2.2 quiet seconds after the target changes. While anyone is talking the chevron
+  dims and stops bobbing, the edge arrow dims and is removed if it would touch the speech bubble. Nothing blinks.
+- **Tapping** the chevron or the edge arrow walks her there (`guide.go()`). For a street door that means walking to it
+  and through it.
+- **Planned walks.** Examining something and guide walks use `route(x, z, true)`: each leg that is not a clear straight
+  line is planned with A* on a 0.4 m grid (`engine/pathfind.js`) over the zone's rectangles and solids. Such a walk
+  waits up to ten seconds for a passing car instead of giving up. Plain ground taps and press-and-hold are unchanged
+  (straight line, slide along obstacles).
+- **Guide: subtle / on / off** (corner button, remembered in `localStorage`). Subtle is the default: door chevron and
+  edge arrow. On adds the ground chevrons. Off removes everything, including the stronger marker pulse.
+- Debug: `__city.adv.guide.dest`, `.state`, `.check()` (every guide step from every zone), `.hurry()` (skip the delay).
+
 ### Interior lighting: light as geometry (`src/engine/lightpaint.js`)
 
 The interiors use **no point lights**. The owner asked for a new approach to interior lighting; this is it.
@@ -370,7 +407,11 @@ npm run build
 node tools/shot.js            # smoke check: writes shots/*.png, prints page errors, mesh and light counts
 node tools/shot.js out --tour # plays the whole chapter by triggering every beat, wide and phone, a shot per step (slow)
 node tools/shot.js out --walk # plays key stretches by real clicks on markers: diner booth, passage, stairs (slow)
+node tools/shot.js out --guide # checks the wayfinding arrows for every objective, wide and phone (slow)
 ```
+
+`--guide` asserts that every guide step resolves to a target and a route from every zone, photographs the arrow for each
+objective (on screen, off screen, with dialogue, in each setting) and clicks the edge arrow and a chevron for real.
 
 `--tour` proves the story data runs to the title card and gives a picture of every location. It teleports, so it does not
 prove the walking. `--walk` does, for the routes it covers.
@@ -422,7 +463,7 @@ requests. Many rain recordings on Commons are CC BY-SA, not public domain: check
 
 1. `city.js` is one 380-line file of very long lines. Hard to read, easy to break (see the comment hazard in section 4).
 2. (Changed.) She can enter the diner, the passage and two interiors. The other shops are still scenery only.
-3. No general pathfinding. Doorways are handled by `rooms` in `adventure.js`; elsewhere tapping behind an obstacle makes her slide or stop.
+3. Pathfinding exists only for planned walks (examining a marker, the guide's arrows). A plain tap on the ground still walks a straight line and slides or stops at obstacles.
 4. (Fixed.) The story is trigger-driven with flags (section 16). There are no dialogue choices yet.
 5. (Fixed.) The sweep is replaced by a short opening settle.
 6. The `neon (original)` look is an approximation of the first version, not a restoration of it.

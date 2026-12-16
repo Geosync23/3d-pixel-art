@@ -1,6 +1,6 @@
 // MARVAUX HALT — script data, part 1: set-piece beats and captions.
 // Transcribed verbatim from docs/WW2_CAMPAIGN.md section 9. Ids are the document's ids; never renumber them here.
-// Pure data: nothing in src/marvaux/script imports three.js, so tools/check-marvaux-script.mjs can load it in plain node.
+// Pure data: nothing in src/marvaux/script imports three.js, so script/check.mjs can load it in plain node.
 //
 // A line is [id, speaker, text, options]. Speakers: reece, pryce, lofty, joe, taff, caption (Reece's unspoken narration),
 // and the non-squad voices aubert and boy.

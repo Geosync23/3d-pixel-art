@@ -147,7 +147,7 @@ app.onTick((t, dt) => {
   world.ground.clampTarget(want.set(reece.x, 1 + reece.y, reece.z));
   rig.target.lerp(want, 1 - Math.exp(-dt * 4));
   rig.az += (rig.azWant - rig.az) * Math.min(1, dt * 8);
-  const view = Math.min(innerWidth < innerHeight ? 22 : 20, world.ground.maxView(innerWidth / innerHeight));
+  const view = Math.min(innerWidth < innerHeight ? 21 : 17, world.ground.maxView(innerWidth / innerHeight));
   app.camera.position.set(rig.target.x + Math.sin(rig.az) * 1.6 * 52, rig.target.y + 0.85 * 52, rig.target.z + Math.cos(rig.az) * 1.6 * 52);
   app.camera.lookAt(rig.target);
   app.camera.zoom = 20 / view;
@@ -165,14 +165,20 @@ if (resumed) ui.toast('Resumed at the start of this stretch', 3);
 
 // ---------- debug handle, for the headless check and for anyone poking at it ----------
 const walkQueue = [];
+// replies the check wants taken: { R05: 'b' }. Taken one second after the moment opens, as a quick player would.
+const autoReply = {};
 app.onTick(() => {
+  const ro = talk.replyOpen;
+  if (ro && autoReply[ro.r.id] && talk.now() - ro.opened > 1) talk.choose(autoReply[ro.r.id]);
   if (walkQueue.length && !reece.goal && !world.loading) {
     const [x, z] = walkQueue.shift();
     reece.goTo(x, z);
   }
 });
 window.__marvaux = {
-  app, state, talk, world, squad, ui, rig, check,
+  app, state, talk, world, squad, ui, rig, check, autoReply,
+  /** Has this hotspot of the current sandbox been used? (again: its second use) */
+  used: (id, again = false) => state.isDone(`${state.sandbox}:${again ? 'hot2' : 'hot'}:${id}`),
   /** Advance the simulation by this many seconds (the page must be paused: app.paused = true). */
   step: (seconds, dt = 1 / 30) => app.step(seconds, dt),
   /** The same, without drawing a frame: for a headless check, where drawing is the slow part. */
@@ -182,6 +188,24 @@ window.__marvaux = {
       app.time += dt;
       for (const fn of app.ticks) fn(app.time, dt);
     }
+  },
+  /**
+   * Run until done() is true or `max` seconds pass, in tenths of a second, noting the longest stretch of walking with
+   * nobody talking on each leg (in this.silence). Returns true if done() came true.
+   */
+  silence: {},
+  _quiet: 0,
+  runUntil(done, max) {
+    for (let t = 0; t < max - 1e-6; t += 0.1) {
+      if (done && done()) return true;
+      this.run(0.1);
+      // a reply waiting for his answer is not silence: the question is on the screen
+      const walkingInSilence = reece.moving && !talk.speaking() && !world.loading && !talk.replyOpen;
+      this._quiet = walkingInSilence ? this._quiet + 0.1 : 0;
+      const key = `${state.sandbox}:${world.leg || 'off-leg'}`;
+      this.silence[key] = Math.max(this.silence[key] || 0, this._quiet);
+    }
+    return done ? !!done() : true;
   },
   /** Load a sandbox at one of its entries, at once. */
   jump(sandbox, entry) {
@@ -233,7 +257,7 @@ window.__marvaux = {
   snapshot: () => ({
     sandbox: state.sandbox, leg: world.leg, x: +reece.x.toFixed(1), z: +reece.z.toFixed(1), flags: { ...state.flags }, tally: { ...state.tally },
     replies: { ...state.replies }, joined: [...state.joined], order: [...squad.order], replyOpen: talk.replyOpen ? talk.replyOpen.r.id : null,
-    busy: talk.busy() || world.busy(), ended, objective: document.getElementById('objective').textContent, bubbles: ui.bubbles(),
+    busy: talk.busy() || world.busy() || talk.owed(), ended, objective: document.getElementById('objective').textContent, bubbles: ui.bubbles(),
   }),
 };
 

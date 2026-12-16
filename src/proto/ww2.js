@@ -12,6 +12,7 @@ import { rifle, makeCtx, human } from '../model-kit.js';
 import { createApp, batcher, heightField, groundGlow, pointerInput, character, caption, hud, blink, valueNoise, css } from './kit.js';
 import { WW2, WW2_LOOKS, flat } from './palettes.js';
 import { createCameraFeel } from './camera-feel.js';
+import { createWw2Sound, renderWw2Demo } from './ww2-sound.js';
 
 // The ramps of the selected look. Scene code names colours by ramp and step (P.mud[4]), so it follows whichever look is chosen.
 let P = WW2;
@@ -769,6 +770,24 @@ export function ww2(options = []) {
   };
   hud.title('Field · cover and fire', 'tap ground or cover to move · touch and hold to fire that way · the gun owns the north side: go round by the south and take it');
 
+  // ---------- sound (ww2-sound.js): real recordings, started by the first tap ----------
+  // The corner buttons do not start it (relabelling one mid-click loses the click); any other gesture does.
+  const snd = createWw2Sound({
+    app,
+    player: () => sol,
+    // head down in a hole, or pinned: the world goes dull
+    muffled: () => Math.min(1, (PL.inCover && PL.slot && PL.slot.cover.ground && !PL.hasAim ? 0.5 : 0) + 0.45 * S.pinned),
+  });
+  S.snd = snd;
+  S.renderSoundDemo = renderWw2Demo;
+  const soundLabel = () => { soundButton.textContent = `Sound: ${!snd.audio.usable ? 'unavailable' : snd.audio.running ? 'on' : snd.audio.enabled ? 'tap to start' : 'off'}`; };
+  const soundButton = hud.button('Sound: tap to start', () => {
+    snd.audio.setEnabled(!(snd.audio.enabled && snd.audio.running));
+    setTimeout(soundLabel, 300);
+  });
+  snd.audio.attach({ ignore: (e) => !!(e.target && e.target.closest && e.target.closest('#ui')), onChange: soundLabel });
+  app.onTick((t, dt) => snd.tick(dt));
+
   // ---------- bullets you can see: tracers, muzzle flashes, dirt and chips ----------
   const tracerMat = { player: G(P.fire[4], 1.6), enemy: G(P.fire[3], 1.7) };
   const tracers = [];
@@ -819,6 +838,8 @@ export function ww2(options = []) {
   let flashI = 0;
   const fxApi = {
     tracer(from, to, team, hit) {
+      // every round in the game passes here, so this is where it is heard
+      snd.shot(S.playerShot ? 'player' : S.gunShot ? 'gun' : team === 'player' ? 'squad' : 'rifleman', from);
       const tr = tracers.find((q) => !q.live) || tracers[0];
       tr.live = true;
       tr.age = 0;
@@ -850,7 +871,10 @@ export function ww2(options = []) {
       if (k >= 1) {
         tr.live = false;
         tr.mesh.visible = false;
-        if (tr.hit && tr.hit.kind !== 'char') impact(tr.hit, tr.hit.kind);
+        if (tr.hit && tr.hit.kind !== 'char') {
+          impact(tr.hit, tr.hit.kind);
+          snd.impact(tr.hit, tr.hit.kind);
+        }
         continue;
       }
       tr.mesh.position.lerpVectors(tr.from, tr.to, k);
@@ -886,6 +910,7 @@ export function ww2(options = []) {
   const kickDir = new THREE.Vector3();
   const nearMiss = (weight = 1, from = null) => {
     S.nearMisses++;
+    snd.nearMiss(from);
     if (S.mode !== 'free') return;
     // the camera is knocked the way the round was going, harder in the open and harder the more pinned he already is
     if (from) kickDir.set(sol.x - from.x, 0, sol.z - from.z);
@@ -906,12 +931,18 @@ export function ww2(options = []) {
     fx: fxApi,
     front: 1,
     onNearMiss: (from) => nearMiss(1, from),
-    onAlert: (seen) => say.once('alert', seen ? 'They have seen me.' : 'They heard that. They know roughly where.'),
+    onAlert: (seen) => {
+      snd.contact();
+      say.once('alert', seen ? 'They have seen me.' : 'They heard that. They know roughly where.');
+    },
     onEnemyHit: () => {
       if (S.playerShot) S.stats.hits++;
       note('hit', 0.6);
     },
-    onEnemyDown: () => say.once('down', 'He dropped. I did not see his face.'),
+    onEnemyDown: (e) => {
+      if (e && e.ch) snd.down(e.ch);
+      say.once('down', 'He dropped. I did not see his face.');
+    },
   });
   S.ff = ff;
   const riflemen = [];
@@ -1014,6 +1045,8 @@ export function ww2(options = []) {
       if (this.hp > 0) return;
       this.dead = true;
       gunnerCh.down();
+      snd.down(gunnerCh);
+      snd.gunSilenced();
       say.say('The gun has stopped. Now go and stand where it was.');
       // one bigger thump for the moment the field changes
       feel.kick({ up: -0.4, roll: 0.03, zoom: 0.03 });
@@ -1040,7 +1073,9 @@ export function ww2(options = []) {
     mgDir.set(ax, groundY(ax, az) - 0.1, az).sub(mgFrom).normalize();
     // in the gun's lane every round is felt a little, even behind cover
     if (inLane() && S.mode === 'free') feel.kick({ right: rng.range(-0.05, 0.05), up: rng.range(-0.05, 0.05), roll: rng.range(-0.004, 0.004) });
+    S.gunShot = true;
     ff.fireBullet({ origin: mgFrom, dir: mgDir, team: 'enemy', dmg: 9, muzzle: mgFrom });
+    S.gunShot = false;
   };
   app.onTick((t, dt) => {
     gunner.suppress = Math.max(0, gunner.suppress - dt * 0.5);
@@ -1100,6 +1135,7 @@ export function ww2(options = []) {
     // wherever he stops, he takes a knee; the camera settles with him, a little more when he drops into a hole
     sol.stance = 'kneel';
     feel.kick({ up: slot && slot.cover.ground ? -0.16 : -0.1 });
+    snd.settle(!!(slot && slot.cover.ground));
     if (S.mode === 'driven') S.mode = 'free';
     if (!slot) return;
     PL.inCover = true;
@@ -1132,6 +1168,7 @@ export function ww2(options = []) {
   const reload = () => {
     if (PL.reloadT > 0 || PL.ammo === RIFLE.mag || PL.dead) return;
     PL.reloadT = RIFLE.reload;
+    snd.reloadStart();
     say.once('clip', 'Eight rounds, then the clip rings out. Everyone hears that.');
   };
   S.orderCover = orderCover;
@@ -1277,7 +1314,10 @@ export function ww2(options = []) {
     PL.ammo--;
     PL.burstLeft = Math.max(0, PL.burstLeft - 1);
     PL.fireCd = RIFLE.cadence;
-    if (PL.ammo <= 0) reload();
+    if (PL.ammo <= 0) {
+      snd.clipOut();
+      reload();
+    }
   };
 
   // ---------- the squad: two more men who bound up behind him and cover him ----------
@@ -1608,7 +1648,10 @@ export function ww2(options = []) {
     if (PL.sinceHit > 3.5) PL.hp = Math.min(100, PL.hp + 20 * dt);
     if (PL.reloadT > 0) {
       PL.reloadT -= dt;
-      if (PL.reloadT <= 0) PL.ammo = RIFLE.mag;
+      if (PL.reloadT <= 0) {
+        PL.ammo = RIFLE.mag;
+        snd.reloadEnd();
+      }
     }
     PL.fireCd -= dt;
     PL.heat = Math.max(0, PL.heat - dt * 2);
@@ -1797,6 +1840,7 @@ export function ww2(options = []) {
     if (S.mode === 'won') return;
     S.mode = 'won';
     S.done = true;
+    snd.won();
     ff.over = true;
     PL.fireHeld = false;
     PL.burstLeft = 0;
@@ -1857,6 +1901,7 @@ export function ww2(options = []) {
     PL.sinceHit = 0;
     S.pinned = Math.min(1, S.pinned + 0.18);
     S.stats.taken++;
+    snd.hurt();
     // being hit is the strongest thing the camera does
     feel.kick({ right: rng.range(-0.45, 0.45), up: -0.3, roll: (rng() > 0.5 ? 1 : -1) * 0.035, yaw: (rng() > 0.5 ? 1 : -1) * 0.026, zoom: 0.02 });
     note('hit', 0.8);
@@ -1895,6 +1940,7 @@ export function ww2(options = []) {
     S.pinned = 0;
     S.mode = 'free';
     S.stats.restarts++;
+    snd.restart();
     sol.stance = 'kneel';
     fade.style.opacity = '0';
     say.say('Not like that. Again, and slower.');

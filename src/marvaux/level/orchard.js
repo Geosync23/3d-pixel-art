@@ -34,17 +34,17 @@ export default {
       entries: { gate: { x: 0, z: 14.2, yaw: Math.PI } },
       legs: [
         { id: 'A-out', from: 'Field gate', to: 'the ladder', table: 35, when: '!boySeen', points: [[0, 14.2], [-3, -2], [6.4, -17.6]], runs: ['WA-out'] },
-        { id: 'A-back', from: 'The ladder', to: 'the field gate', table: 35, when: 'orchardDone', points: [[6.4, -17.6], [-3, -2], [0, 14.2]], runs: ['WA-back-t', 'WA-back-l'] },
+        { id: 'A-back', from: 'The ladder', to: 'the field gate', table: 35, when: 'orchardDone', anywhere: true, points: [[6.4, -17.6], [-3, -2], [0, 14.2]], runs: ['WA-back-t', 'WA-back-l'] },
       ],
       triggers: [
         { id: 'inSight', at: [-2, -5], r: 4.5, do: [{ say: ['A.01'] }] },
         { id: 'boy', at: [6.6, -17.4], r: 3.6, do: [{ set: 'boySeen' }, { say: ['A.02', 'A.03', 'A.04', 'A.05'] }, { objective: 'The boy and his lamp: take it, or leave him be' }] },
         // walking away is the other choice
-        { id: 'walkAway', at: [0.5, -8.5], r: 3.2, when: 'boySeen && !lampTaken', do: [{ set: 'lampLeft' }, { say: ['A.09', 'A.10'] }, { set: 'orchardDone' }] },
+        { id: 'walkAway', at: [0.5, -8.5], r: 3.2, when: 'boySeen && !lampTaken', do: [{ set: 'lampLeft' }, { set: 'orchardDone' }, { say: ['A.09', 'A.10'] }] },
         { id: 'back', at: [0, 16.2], r: 1.7, repeat: true, do: [{ exit: { to: 'lane', entry: 'fromOrchard' } }] },
       ],
       hotspots: [
-        { id: 'lamp', at: [8.0, 3.4, -20.0], label: 'Take the lamp', when: 'boySeen && !lampLeft', do: [{ set: 'lampTaken' }, { say: ['A.06', 'A.07', 'A.08'] }, { set: 'orchardDone' }] },
+        { id: 'lamp', at: [8.0, 3.4, -20.0], label: 'Take the lamp', when: 'boySeen && !lampLeft', do: [{ set: 'lampTaken' }, { set: 'orchardDone' }, { say: ['A.06', 'A.07', 'A.08'] }] },
       ],
       exits: [],
       cover: [],

@@ -183,6 +183,33 @@ driver in a look.
 - On a phone the bottom rows of buttons take a fifth of the screen.
 - No sound.
 
+### Sound
+
+The combat module has sound, started by the first tap on the field (never by a corner button) and switched by the **Sound**
+button, which reads "on" only while audio is really running.
+
+- **Engine**: `src/proto/audio.js`, genre-neutral. Pools of samples played in turn with small seeded variation; categories with
+  their own level and a cap on simultaneous voices; pan from where the source is on screen; quieter, duller and a few
+  milliseconds later with world distance from the listener; a muffle for when his head is down; a duck for sudden quiet; beds
+  cross-faded into themselves; one limiter at the end. `createAudio({ context })` with an `OfflineAudioContext` renders a
+  mixdown. Its header comment is the API.
+- **Mapping**: `src/proto/ww2-sound.js` says which recording plays for which event and how loud. `ww2.js` calls its hooks:
+  `shot(who, from)` (from the one place every round passes, `fxApi.tracer`), `impact`, `nearMiss`, `hurt`, `reloadStart`,
+  `reloadEnd`, `clipOut`, `settle`, `down`, `gunSilenced`, `contact`, `won`, `restart`, `tick`.
+- **Recordings**: `src/proto/audio/`, about 0.98 MB, all public domain, sources and processing in `audio/CREDITS.md`. They
+  are real recordings but not period ones: the rifle is an M16 from a 1966 US Army film, slowed; the machine gun is that
+  rifle's automatic bursts, slowed; reload clicks are a rifle being handled; footsteps are a walk on a heath path; the bed is
+  birdsong with artillery on a distant range.
+- **Derived at play time** from those: the crack of a near miss, a round into earth, the knock of a hit.
+- **Silent** for want of a free recording: the clip's ping, ricochets, rounds on metal, recorded bullet passes. No voices.
+- **Mix**: his own rifle is loud and never muffled; riflemen are lower in pitch than the squad so the sides differ by ear;
+  the bed drops when contact starts and returns when the position is taken; when the gun is silenced everything ducks for a
+  moment.
+- **Checking**: `tools/shot-proto.js` logs the audio state before a gesture, after corner-button taps and after another gesture,
+  and a count of every sound played through the scripted fight. `__proto.state.renderSoundDemo(20)` renders a scripted
+  20-second fight offline and returns `{ wav, peak, trace }`. Last measured: peak -3.0 dBFS, -15.7 LUFS integrated.
+- **Not known**: how any of it sounds. Nobody has listened to it. Levels, pitches and the choice of takes are first guesses.
+
 ## 2. `breach` — plan, then execute
 
 **What it shows.** Five rooms and a corridor, no roof, interior walls cut to 1.1 so every room is open to view, far walls

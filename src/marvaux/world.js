@@ -41,6 +41,8 @@ export function createWorld(app, deps) {
   const markerGeo = new THREE.OctahedronGeometry(0.22, 0);
   let markers = [];
   let chain = null;
+  // a run still owed for a leg that was finished before it could start
+  let tail = null;
   const queue = [];
   let waitUntil = 0;
   let last = { x: 0, z: 0 };
@@ -64,6 +66,7 @@ export function createWorld(app, deps) {
     world.progress = {};
     queue.length = 0;
     chain = null;
+    tail = null;
     // the sun of this sandbox
     sun.color.setHex(sb.sun.color);
     sun.intensity = sb.sun.k;
@@ -165,8 +168,8 @@ export function createWorld(app, deps) {
     });
   }
   /** Run a list of actions now, or after the list already running. */
-  world.act = (list) => {
-    queue.push(list);
+  world.act = (list, arrival = false) => {
+    queue.push({ list, arrival });
   };
   function join(id) {
     const m = squad.men[id];
@@ -251,8 +254,9 @@ export function createWorld(app, deps) {
       r();
     }
     // an arriving beat lets a run's last lines land and an open reply be answered; a run with more than that left is cut
-    talk.hurry = !chain && queue.length > 0 && talk.holding();
-    if (!chain && queue.length && !talk.holding()) start(queue.shift());
+    const waits = !chain && queue.length > 0 && talk.holding(queue[0].arrival);
+    talk.hurry = waits;
+    if (!chain && queue.length && !waits) start(queue.shift().list);
 
     // triggers: walked into, with their condition true
     for (const tr of sb.triggers || []) {
@@ -266,10 +270,10 @@ export function createWorld(app, deps) {
         // an exit: he must have stepped off it since he arrived on it, and nothing may be mid-way
         if (!tr._armed || chain || queue.length || talk.busy()) continue;
         tr._armed = false;
-        world.act(tr.do);
+        world.act(tr.do, true);
       } else if (!state.isDone(key('trigger', tr.id))) {
         state.markDone(key('trigger', tr.id));
-        world.act(tr.do);
+        world.act(tr.do, true);
       }
     }
 
@@ -280,7 +284,8 @@ export function createWorld(app, deps) {
       const n = alongLine(leg.points, reece.x, reece.z);
       if (n.d > 8) continue;
       // a leg begins at its beginning: he has to pass near the start, or already be under way on it
-      if (world.progress[leg.id] === undefined && n.at > 7) continue;
+      // (a walk back that is set off part of the way along says so: anywhere)
+      if (world.progress[leg.id] === undefined && n.at > 7 && !leg.anywhere) continue;
       world.progress[leg.id] = Math.max(world.progress[leg.id] ?? 0, n.at);
       active = leg;
       break;
@@ -294,15 +299,24 @@ export function createWorld(app, deps) {
       if (world.progress[active.id] >= active.length - 1.5) {
         log.t1 = t;
         state.markDone('leg:' + active.id);
+        // he reached the end before the run could begin (somebody was still talking): it is still owed, at the stop
+        const rs = talk.runState();
+        if (runId && !state.isDone('run:' + runId) && !(rs && rs.run.id === runId)) tail = { id: active.id, runId, length: active.length };
       }
       // the speakers of the run close up to him
       if (world.leg !== active.id && runId) squad.setOrder([...new Set(RUN[runId].lines.map((l) => l[1]))], state.tally);
     } else if (world.leg) squad.setOrder([], state.tally);
     world.leg = active ? active.id : null;
-    talk.walk({
-      leg: world.leg, run: runId, progress: active ? world.progress[active.id] : 0, length: active ? active.length : 0,
-      moving: reece.moving, sandbox: sb.id, wandering: !active,
-    });
+    if (tail) {
+      const rs = talk.runState();
+      if ((active && active.id !== tail.id) || state.isDone('run:' + tail.runId) || (rs && rs.run.id === tail.runId)) tail = null;
+    }
+    talk.walk(tail && !active
+      ? { leg: tail.id, run: tail.runId, progress: tail.length, length: tail.length, moving: reece.moving, sandbox: sb.id, wandering: false }
+      : {
+        leg: world.leg, run: runId, progress: active ? world.progress[active.id] : 0, length: active ? active.length : 0,
+        moving: reece.moving, sandbox: sb.id, wandering: !active,
+      });
 
     // hotspots: markers blink over what can be used; arriving at the wanted one uses it
     let near = null;

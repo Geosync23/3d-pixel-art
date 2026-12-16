@@ -73,6 +73,22 @@ export const HOTSPOTS = [
   inRec('window', 2.0, UP + 2.2, -3.4, 2.0, -2.5),
 ];
 
+// GUIDE: where the story wants her next, for the wayfinding arrows (src/guide.js). The first entry whose flags match
+// wins, so the latest stage comes first. `to` is a hotspot id. The guide works out the doors in between by itself, from
+// the beats that change zone; only say WHAT she is after here, never which door.
+// To give a new objective a destination: add a line here with the flags that mean "this is now the objective".
+export const GUIDE = [
+  { if: ['looked'], to: 'desk' },                       // the form is on the desk
+  { if: ['note'], to: 'window' },                       // look out of the window
+  { if: ['truth'], to: 'file' },                        // back to the office, pull the Brandt file
+  { if: ['ajar'], to: 'drawer' },                       // room nine: the drawer has come open
+  { if: ['hale'], not: ['cards'], to: 'cards' },        // room nine: the two things that open the drawer
+  { if: ['hale'], not: ['receipts'], to: 'receipts' },
+  { if: ['booth'], to: 'hale' },                        // the man in the far booth
+  { if: ['heardIt'], to: 'booth' },                     // ask at the diner: her booth
+  { to: 'dov' },                                        // the start: the noodle stall is the nearest person to ask
+];
+
 export const BEATS = [
   // ================= THE STREET =================
   { id: 'open', zone: 'street', start: true, once: true, run: [

@@ -3,6 +3,8 @@
 //   without --tour: the quick smoke check (start, a tap, the three looks)
 //   with --tour:    also drives the whole chapter through the testing hooks on window.__city and photographs every location
 //   with --walk:    instead, really walks two routes by clicking markers (through the diner door to the booth; up the stairs)
+//   with --guide:   instead, checks the wayfinding (src/guide.js): every guide step resolves from every place, and for each
+//                   objective of the chapter a screenshot of the arrow on screen, off screen, and with dialogue showing
 // Needs Playwright with Chromium available (`npm i -D playwright && npx playwright install chromium` if it is not already on the machine).
 // Software WebGL runs at a few frames a second, so anything timed (typing, the camera, traffic) plays slower here than for a person.
 // A screenshot cannot judge motion, sound or frame rate on a phone.
@@ -13,6 +15,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');   // require,
 const args = process.argv.slice(2);
 const tour = args.includes('--tour');
 const walk = args.includes('--walk');
+const guide = args.includes('--guide');
 const page = fileURLToPath(new URL('../build/index.html', import.meta.url));
 const out = args.find((a) => !a.startsWith('--')) || fileURLToPath(new URL('../shots', import.meta.url));
 mkdirSync(out, { recursive: true });
@@ -82,6 +85,114 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     await clickMarker('mail');
     await p.waitForTimeout(70000);
     console.log('[walk] back down to the mailboxes:', JSON.stringify(await where()), 'height', await run(() => +window.__city.H.base.toFixed(2)));
+  }
+  if (guide) {
+    const G = () => run(() => { const c = window.__city; const g = c.adv.guide; const d = g.dest; const s = d ? c.adv.screenAt(d.point) : null; return { zone: c.adv.zone.name, mode: g.mode, kind: g.state.kind, chevron: g.state.chevron, edge: g.state.edge, trail: g.state.trail, pulse: g.state.pulse, via: d ? (d.kind === 'room' ? 'doorway' : d.target.id) : null, final: d ? d.final.id : null, screen: s ? [Math.round(s.x), Math.round(s.y)] : null }; });
+    const flags = (list) => run((l) => window.__city.story.setFlags(l), list);
+    const at = (x, z, az, zoom) => run(([x, z, az, zoom]) => { const a = window.__city.adv; a.teleport(x, z); if (az !== null) a.setCamera(az, zoom); }, [x, z, az ?? null, zoom ?? null]);
+    const zoneTo = (z, key) => run(([z, key]) => window.__city.adv.goZone(z, key, true), [z, key]);
+    const quiet = async () => { for (let i = 0; i < 3; i++) { await run(() => window.__city.story.skip()); await p.waitForTimeout(700); } };
+    // settle: let any beat finish, skip the guide's delay, wait for a few frames, photograph and report
+    const see = async (label, expect) => {
+      await quiet();
+      await run(() => window.__city.adv.guide.hurry());
+      await p.waitForTimeout(2500);
+      const g = await G();
+      const ok = Object.entries(expect).every(([k, v]) => g[k] === v);
+      console.log(`[${name}] ${ok ? 'ok  ' : 'FAIL'} ${label}: ${JSON.stringify(g)}${ok ? '' : ' expected ' + JSON.stringify(expect)}`);
+      await p.screenshot({ path: `${out}/${name}-guide-${label}.png` });
+    };
+    if (name === 'wide') {
+      // every guide step, from every place: there must be a target in that place
+      const table = await run(() => window.__city.adv.guide.check());
+      const bad = table.filter((r) => !r.shadowed && !r.ok);
+      console.log(`[guide] ${table.length} step/place pairs, ${table.filter((r) => r.shadowed).length} shadowed by an earlier step, ${bad.length} unresolved`);
+      for (const r of table) console.log(`   ${r.to.padEnd(9)} from ${r.from.padEnd(8)} ${r.shadowed ? 'shadowed' : r.ok ? `${r.kind} via ${r.via}` : 'UNRESOLVED'}`);
+      // and a walkable route for each: the planner must reach the target from each place's spawn
+      console.log('[guide] routes:', JSON.stringify(await run(() => { const c = window.__city; const a = c.adv; const out = {}; for (const z of ['street', 'room9', 'records']) { a.goZone(z, 'start', true); for (const f of [[], ['heardIt'], ['heardIt', 'booth'], ['heardIt', 'booth', 'hale'], ['hale', 'cards', 'receipts', 'ajar'], ['truth'], ['note'], ['looked']]) { const d = a.guide.resolve(z, c.H.x, c.H.z, new Set(f)); if (!d) { out[`${z}/${f.join('+')}`] = 'none'; continue; } const w = d.walk.hotspot ? d.walk.hotspot.stand : d.walk.to; const pts = a.route(w[0], w[1], true); const end = pts[pts.length - 1]; out[`${z}/${f.join('+') || 'start'}`] = `${pts.length} pts${Math.hypot(end[0] - w[0], end[1] - w[1]) < 0.01 ? '' : ' SHORT'}`; } } a.goZone('street', 'start', true); return out; })));
+    }
+    // 1. the start: the stall is close, so no arrow, only its marker pulsing; from far off it gets a chevron and an edge arrow
+    await at(0.5, 6.4, -0.35, 1);
+    await see('01-start-near', { kind: 'near', chevron: false, pulse: 'dov' });
+    await at(40, 6, -0.35, 1);
+    await see('02-start-far-edge', { kind: 'spot', chevron: true, edge: true });
+    // 2. "ask at the diner": edge arrow from the start, chevron over the diner door when it is in view, nothing inside
+    await flags(['metDov', 'heardIt']);
+    await at(0.5, 6.4, -0.35, 1);
+    await see('03-diner-offscreen', { kind: 'room', chevron: true, edge: true });
+    await run(() => window.__city.adv.examineNow('kestrel'));
+    await p.waitForTimeout(3500);
+    console.log(`[${name}] with dialogue: ${JSON.stringify(await G())} opacity ${await run(() => document.getElementById('nav').style.opacity)}`);
+    await p.screenshot({ path: `${out}/${name}-guide-04-dialogue.png` });
+    await at(58, 4, -0.3, 1);
+    await see('05-diner-door', { kind: 'room', chevron: true, edge: false });
+    await at(64, -10.5, -0.3, 1.35);
+    await see('06-in-diner-booth', { kind: 'near', chevron: false, pulse: 'booth' });
+    // 3. the man in the far booth
+    await flags(['booth']);
+    await see('07-in-diner-hale', { kind: 'near', chevron: false, pulse: 'hale' });
+    // 4. "the hotel, room nine": the door out of the diner, then an edge arrow down the street, then the hotel door
+    await flags(['hale']);
+    await see('08-diner-way-out', { kind: 'room', chevron: true });
+    await at(40, 5, -0.35, 1);
+    await see('09-hotel-offscreen', { kind: 'door', via: 'hotel', chevron: true, edge: true });
+    await at(40, 5, 0.9, 0.7);
+    await see('10-hotel-offscreen-turned', { kind: 'door', via: 'hotel', chevron: true, edge: true });
+    await run(() => window.__city.adv.guide.setMode('on'));
+    await at(20, 6, -0.35, 1);
+    await p.waitForTimeout(6000);
+    await see('11-ground-chevrons', { kind: 'door', via: 'hotel', trail: true });
+    await run(() => window.__city.adv.guide.setMode('subtle'));
+    await at(-11.5, 4, -0.35, 1);
+    await see('12-hotel-door', { kind: 'door', via: 'hotel', chevron: true, edge: false });
+    // 5. room nine: things to look at, no arrows
+    await zoneTo('room9', 'start');
+    await see('13-room9-look', { zone: 'room9', kind: 'near', chevron: false, pulse: 'cards' });
+    await flags(['cards', 'receipts']);
+    await see('14-room9-drawer', { zone: 'room9', kind: 'near', pulse: 'drawer' });
+    // 6. "back to the office": the door of the room, then down the street to the records door, then the stairs
+    await flags(['truth']);
+    await see('15-room9-door', { zone: 'room9', kind: 'door', via: 'leave9', chevron: true });
+    await zoneTo('street', 'hotel');
+    await see('16-records-offscreen', { zone: 'street', kind: 'door', via: 'records', chevron: true, edge: true });
+    await at(33, 4, -0.35, 1);
+    await see('17-records-door', { kind: 'door', via: 'records', chevron: true, edge: false });
+    await zoneTo('records', 'start');
+    await see('18-stairs', { zone: 'records', kind: 'room', chevron: true });
+    await at(60 + 0.5, 400 + 1.2, null);
+    await see('19-office-file', { kind: 'near', pulse: 'file' });
+    // 7. the window, then the desk
+    await flags(['note']);
+    await see('20-office-window', { kind: 'near', pulse: 'window' });
+    await flags(['looked']);
+    await see('21-office-desk', { kind: 'near', pulse: 'desk' });
+    // off: nothing at all
+    await zoneTo('street', 'records');
+    await run(() => window.__city.adv.guide.setMode('off'));
+    await see('22-off', { chevron: false, edge: false, pulse: null });
+    await run(() => window.__city.adv.guide.setMode('subtle'));
+    if (name === 'wide') {
+      // tapping: a fresh page, the edge arrow is clicked at the "room nine" stage and she must end up in room nine;
+      // then the chevron over the room's door is clicked and she must come out on the street
+      await p.reload();
+      await p.waitForTimeout(6000);
+      await flags(['metDov', 'heardIt', 'booth', 'hale']);
+      await at(24, 5, -0.35, 1);
+      await quiet();
+      await run(() => window.__city.adv.guide.hurry());
+      await p.waitForTimeout(2500);
+      await p.click('#nav');
+      await p.waitForFunction(() => window.__city.adv.zone.name === 'room9', null, { timeout: 240000 }).catch(() => {});
+      console.log('[guide] after clicking the edge arrow:', JSON.stringify(await run(() => { const c = window.__city; return { zone: c.adv.zone.name, x: +c.H.x.toFixed(1), z: +c.H.z.toFixed(1) }; })));
+      await flags(['cards', 'receipts', 'ajar', 'truth']);
+      await quiet();
+      await run(() => window.__city.adv.guide.hurry());
+      await p.waitForTimeout(2500);
+      const s = await run(() => { const c = window.__city; const d = c.adv.guide.dest; return c.adv.screenAt([d.point[0], d.point[1] + 0.3, d.point[2]]); });
+      await p.mouse.click(s.x, s.y);
+      await p.waitForFunction(() => window.__city.adv.zone.name === 'street', null, { timeout: 120000 }).catch(() => {});
+      console.log('[guide] after clicking the chevron in room nine:', JSON.stringify(await run(() => { const c = window.__city; return { zone: c.adv.zone.name, x: +c.H.x.toFixed(1), z: +c.H.z.toFixed(1) }; })));
+    }
   }
   if (tour) {
     const A = 'window.__city.adv';

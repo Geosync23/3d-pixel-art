@@ -6,7 +6,8 @@
 //   rects        the floor, as a union of rectangles [x0, x1, z0, z1]
 //   solids       boxes inside it she cannot walk through
 //   groundAt     height of the floor at a point (kerbs, the diner's step, the office stairs)
-//   rooms        doorways: { inside(x, z), path: [[x, z], ...] } - the path is walked whenever a trip crosses into or out of it
+//   rooms        doorways: { inside(x, z), path: [[x, z], ...], door: [x, y, z] } - the path is walked whenever a trip crosses
+//                into or out of it; `door` is where the guide's chevron hovers and `foot` (optional) where its patch of light lies (src/guide.js)
 //   planes       floor heights a tap is tested against, highest first
 //   cam          { az, azMin, azMax, zoom, lift }: where the camera sits when you arrive and how far it may be turned
 //   hint(H)      optional: [key, { az, zoom }] - a camera suggestion that is applied once, when the key changes
@@ -17,7 +18,9 @@
 import * as THREE from 'three';
 import { createStory } from './engine/story.js';
 import { LIGHT_LAYER } from './engine/lightpaint.js';
-import { SPEAKERS, HOTSPOTS, BEATS, TITLE } from './story/proof-of-life.js';
+import { findPath, lineClear } from './engine/pathfind.js';
+import { createGuide } from './guide.js';
+import { SPEAKERS, HOTSPOTS, BEATS, TITLE, GUIDE } from './story/proof-of-life.js';
 import { DINER, dinerAt, LANE, HOTEL_DOOR, RECORDS_DOOR, ROOM9, RECORDS } from './world/layout.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -48,7 +51,7 @@ export function createAdventure(ctx) {
       solids: ctx.solid,
       traffic: true,
       groundAt: (x, z) => (inRect(dinerRect, x, z) ? DINER.floor : (z < -3.6 || z > 4.6) ? 0.25 : 0),
-      rooms: [{ inside: (x, z) => inRect(dinerRect, x, z), path: [[DINER.x - 4.1, -6.6], [DINER.x - 4.1, DINER.z - 2.2]] }],
+      rooms: [{ inside: (x, z) => inRect(dinerRect, x, z), path: [[DINER.x - 4.1, -6.6], [DINER.x - 4.1, DINER.z - 2.2]], door: [DINER.x - 4.1, 3.5, DINER.z + 0.2], foot: [DINER.x - 4.1, -6.5] }],
       planes: [0.12],
       cam: { az: -0.35, azMin: -1.3, azMax: 1.3, zoom: 1, lift: 3.4 },
       hint: (h) => {
@@ -94,6 +97,7 @@ export function createAdventure(ctx) {
         // "upstairs" is the stairs and the office together; the way in is the foot of the stairs
         inside: (x, z) => x - RC.x >= ST.x1 || (z - RC.z < 0.5 && x - RC.x > ST.x0 + 0.3),
         path: [[RC.x - 9.2, RC.z - 0.4], [RC.x + ST.x0 + 0.7, RC.z - 0.4], [RC.x + ST.x1 + 0.5, RC.z - 0.4]],
+        door: [RC.x + ST.x0 + 0.9, 2.9, RC.z - 0.4],
       }, {
         // the hall beside the stairs: entered from the landing, never across the foot of the stairs
         inside: (x, z) => z - RC.z > 0.6 && x - RC.x > ST.x0 - 0.05 && x - RC.x < ST.x1 - 0.2,
@@ -115,9 +119,22 @@ export function createAdventure(ctx) {
     return !!zone.traffic && ctx.carAt(x, z) && !ctx.carAt(H.x, H.z);
   };
   const groundAt = (x, z) => zone.groundAt(x, z);
+  // the same test without the traffic: what the pathfinder plans around (a car is waited for, not walked round)
+  const freeStatic = (x, z) => zone.rects.some((r) => inRect(r, x, z)) && !zone.solids.some((b) => x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3);
+  function zoneBounds() {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const q of zone.rects) {
+      x0 = Math.min(x0, q[0]);
+      x1 = Math.max(x1, q[1]);
+      z0 = Math.min(z0, q[2]);
+      z1 = Math.max(z1, q[3]);
+    }
+    return [x0, x1, z0, z1];
+  }
 
   // the points to walk through on the way to (x, z): doorways first, then the place itself
-  function route(x, z) {
+  // `smart` also plans round anything standing in the way of each leg (used for long walks: the guide, and examining)
+  function route(x, z, smart) {
     const pts = [];
     for (const r of zone.rooms || []) {
       const from = r.inside(H.x, H.z);
@@ -127,7 +144,17 @@ export function createAdventure(ctx) {
     // if she is already past a waypoint (nearer the next one than it is), skip it
     while (pts.length > 1 && Math.hypot(H.x - pts[1][0], H.z - pts[1][1]) < Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1])) pts.shift();
     pts.push([x, z]);
-    return pts;
+    if (!smart) return pts;
+    const out = [];
+    let from = [H.x, H.z];
+    for (const p of pts) {
+      const way = lineClear(freeStatic, from, p) ? null : findPath(freeStatic, zoneBounds(), from, p);
+      if (way && way.length) out.push(...way);
+      // the doorway points themselves are always kept, even when the planner stopped a cell short of one
+      if (!way || !way.length || way[way.length - 1] !== p) out.push(p);
+      from = p;
+    }
+    return out;
   }
 
   // ------------------------------------------------------------------------------------------------------------------------
@@ -142,8 +169,10 @@ export function createAdventure(ctx) {
   let held = null;          // the pointer, while it is held down: { x, y, id }
   let heldAt = null;        // where the held pointer last sent her
 
-  function walkTo(x, z, then) {
-    path = route(x, z);
+  let patient = false;      // a planned walk waits for a passing car instead of giving up
+  function walkTo(x, z, then, smart) {
+    path = route(x, z, smart);
+    patient = !!smart;
     onArrive = then || null;
     stuck = 0;
     const [gx, gz] = path.shift();
@@ -197,7 +226,8 @@ export function createAdventure(ctx) {
         else moved = false;
         // pushing against a wall: give up after a moment. If she was nearly there, that counts as arriving.
         stuck = moved ? 0 : stuck + dt;
-        if (stuck > 0.5 && !held) {
+        const waiting = patient && stuck < 10 && freeStatic(nx, nz);
+        if (stuck > 0.5 && !held && !waiting) {
           const near = !path.length && d < 0.9;
           if (near) arrived();
           else stopWalking();
@@ -317,8 +347,15 @@ export function createAdventure(ctx) {
       halo.quaternion.copy(camera.quaternion);
       m.visible = true;
       // the same size on screen however far the camera is zoomed; a new one bobs and pulses in steps, a seen one sits still and small
-      const size = (seen ? 0.7 : 1 + (Math.floor(t * 3 + h.at[0]) % 3 === 0 ? 0.25 : 0)) * Math.min(1.6, 1.25 / camera.zoom);
+      // the one the guide is waiting for pulses a little bigger and quicker than the rest (still in steps)
+      const want = guide.pulse === h.id;
+      const beat = want ? Math.floor(t * 4) % 2 === 0 : Math.floor(t * 3 + h.at[0]) % 3 === 0;
+      const size = (seen && !want ? 0.7 : 1 + (beat ? (want ? 0.45 : 0.25) : 0)) * Math.min(1.6, 1.25 / camera.zoom);
       m.scale.setScalar(size);
+      if (want) {
+        gem.material = MARK_NEW;
+        halo.visible = true;
+      }
       m.position.set(h.at[0], h.at[1] + (seen ? 0 : (Math.floor(t * 2 + h.at[0]) % 2) * 0.07), h.at[2]);
       gem.rotation.y = Math.floor(t * 4) * 0.4;
       live.push(h);
@@ -345,8 +382,23 @@ export function createAdventure(ctx) {
     walkTo(h.stand[0], h.stand[1], () => {
       H.yaw = Math.atan2(h.at[0] - H.x, h.at[2] - H.z);
       if (!story.trigger(h.id)) pending = h;
-    });
+    }, true);
   }
+
+  // the guide: where the objective is, and the chevron, edge arrow and ground marks that show it (src/guide.js)
+  const guide = createGuide({
+    scene, camera, glow, H, story, steps: GUIDE, hotspots: HOTSPOTS, beats: BEATS, zones: ZONES,
+    zone: () => zone,
+    groundAt,
+    toScreen,
+    target: () => controls.target,
+    fading: () => fading,
+    routeTo: (x, z) => route(x, z, true),
+    go(dest) {
+      if (dest.walk.hotspot) examine(dest.walk.hotspot);
+      else walkTo(dest.walk.to[0], dest.walk.to[1], null, true);
+    },
+  });
 
   // ------------------------------------------------------------------------------------------------------------------------
   // input: a tap moves the story on if someone is talking; otherwise it examines the thing tapped, or walks there
@@ -401,6 +453,11 @@ export function createAdventure(ctx) {
     const h = hotspotAt(e.clientX, e.clientY);
     if (h) {
       examine(h);
+      return;
+    }
+    // the guide's chevron over a doorway: walk there
+    if (guide.at(e.clientX, e.clientY)) {
+      guide.go();
       return;
     }
     held = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -579,12 +636,13 @@ export function createAdventure(ctx) {
       pending = null;
       if (zone.name === h.zone && Math.hypot(H.x - h.stand[0], H.z - h.stand[1]) < 1) story.trigger(h.id);
     }
+    guide.update(t, dt);
     markTick(t);
     story.update(t, dt, { zone: zone.name, x: H.x, z: H.z });
   }
 
   return {
-    update, relight, groundAt, story, goZone, ZONES,
+    update, relight, groundAt, story, goZone, ZONES, guide, route,
     get zone() { return zone; },
     // testing hooks (tools/shot.js): put her somewhere, or examine something without the walk
     teleport(x, z, yaw = H.yaw) {
@@ -609,6 +667,9 @@ export function createAdventure(ctx) {
       followNow();
       markTick(0);
       return story.trigger(h.id);
+    },
+    screenAt(p) {
+      return toScreen(p[0], p[1], p[2]);
     },
     screenOf(id) {
       const h = HOTSPOTS.find((q) => q.id === id);

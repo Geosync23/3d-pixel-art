@@ -18,6 +18,23 @@ const DRIVERS = {
   // The WW2 combat module. The page's own clock is paused and every advance is a fixed-step __proto.step(), so a run repeats.
   async ww2(p, shot, log, { w, h }) {
     const ev = (fn, arg) => p.evaluate(fn, arg);
+    // sound: nothing before a gesture; a corner button must not start it; any other gesture must; the label must be truthful
+    const sound = () => ev(() => {
+      const a = window.__proto.state.snd.audio;
+      const label = [...document.querySelectorAll('#ui button')].map((x) => x.textContent).find((x) => x.startsWith('Sound'));
+      return JSON.stringify({ context: a.ctx ? a.ctx.state : 'none', running: a.running, ready: a.ready, failed: a.failed.length, label });
+    });
+    log('sound before any gesture: ' + await sound());
+    await p.click('text=/^Camera:/');
+    await p.click('text=/^Camera:/');
+    await p.click('text=/^Camera:/');
+    await p.waitForTimeout(400);
+    log('sound after corner-button taps (must still be off): ' + await sound());
+    // a key press is a gesture too, and unlike a tap it gives the soldier no order, so the scripted fight is undisturbed
+    await p.keyboard.press('a');
+    await p.waitForTimeout(1500);
+    log('sound after a gesture that is not a corner button (must be running): ' + await sound());
+    await ev(() => { window.__proto.state.snd.audio.trace = []; });
     await ev(() => { window.__proto.paused = true; });
     const state = () => ev(() => {
       const a = window.__proto;
@@ -155,6 +172,12 @@ const DRIVERS = {
     await ev(() => { const a = window.__proto; const s = a.state; if (s.mode !== 'won') { s.orderMove(20.6, -4.4); for (let k = 0; k < 120 && s.mode !== 'won'; k++) a.step(0.1); } a.step(0.5); });
     await p.waitForTimeout(1500);
     await shot('position-taken');
+    log('sound events through the fight: ' + await ev(() => {
+      const a = window.__proto.state.snd.audio;
+      const n = {};
+      for (const t of a.trace) n[`${t.cat}:${t.name}`] = (n[`${t.cat}:${t.name}`] || 0) + 1;
+      return JSON.stringify({ played: a.trace.length, by: n, peakVoices: a.peakVoices, dropped: a.dropped });
+    }));
     log('end: ' + await state() + ' | panel: ' + JSON.stringify((await p.textContent('#panel')).slice(0, 160)) + ' ' + JSON.stringify(await ev(() => window.__proto.stats())));
   },
   async breach(p, shot, log, { w, h }) {
