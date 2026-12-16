@@ -30,6 +30,33 @@ const frame = (B, M, G, x, y, z, w, h, onX, paper = 0xcfd5dc, k = 0.5) => {
   }
 };
 
+// The city outside, for a room that is cut open: one big painted plane of dark towers with a few lit windows, stood well behind
+// the back wall. It shows through the window and rises behind the walls, so the room sits against the night and not in a void.
+// extra(ctx, W, H, ppu) draws whatever this particular room must be able to see.
+function nightCity(w, h, towers, extra) {
+  return painted(w, h, (x, Wd, Hd, ppu) => {
+    x.fillStyle = '#090a13';
+    x.fillRect(0, 0, Wd, Hd);
+    for (let i = 0; i < towers; i++) {
+      const bw = Wd / towers;
+      const bx = i * bw;
+      const bh = Hd * (0.5 + ((i * 37) % 45) / 100);
+      x.fillStyle = ['#111628', '#0e1222', '#131a30'][i % 3];
+      x.fillRect(bx, Hd - bh, bw - 8, bh);
+      const cols = Math.floor((bw - 20) / 26);
+      for (let r = 0; r * 34 < bh - 30; r++) {
+        for (let c = 0; c < cols; c++) {
+          const k = (i * 7 + r * 13 + c * 29) % 23;
+          if (k > 2) continue;
+          x.fillStyle = k === 0 ? '#c98a3c' : k === 1 ? '#3a5480' : '#84511f';
+          x.fillRect(bx + 12 + c * 26, Hd - bh + 16 + r * 34, 12, 16);
+        }
+      }
+    }
+    if (extra) extra(x, Wd, Hd, ppu);
+  }, { ppu: 24 });
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------
 // Room nine. The HOTEL sign hangs just outside the window and is the only strong light: pink, and it drops out.
 // The camera looks from the front right, so the room has a back wall (the window) and a left wall (the bed), and no others.
@@ -105,34 +132,22 @@ export function buildRoom9(W) {
   const leftWall = painted(d, R.h, (x, Wd, Hd, ppu) => {
     paper(x, Wd, Hd, ppu, ppu * 0.3);
     wash(x, Wd, Hd, [[0, 'rgba(6,6,14,0.65)'], [0.35, 'rgba(6,6,14,0.15)'], [1, 'rgba(6,6,14,0.3)']]);
-    wash(x, Wd, Hd, [[0, 'rgba(6,6,14,0)'], [0.6, 'rgba(6,6,14,0.1)'], [1, 'rgba(6,6,14,0.7)']], true);
+    wash(x, Wd, Hd, [[0, 'rgba(6,6,14,0.7)'], [0.4, 'rgba(6,6,14,0.1)'], [1, 'rgba(6,6,14,0)']], true);
   });
   leftWall.rotation.y = Math.PI / 2;
   leftWall.position.set(R.x0, R.h / 2, (R.z0 + R.z1) / 2);
   g.add(leftWall);
 
   // ---- what is outside the window: a dark city, the back of the HOTEL sign, rain ----
-  const city = painted(16, 9, (x, Wd, Hd, ppu) => {
-    x.fillStyle = '#0b0d18';
-    x.fillRect(0, 0, Wd, Hd);
-    for (let i = 0; i < 9; i++) {
-      const bx = i * Wd / 9;
-      const bh = Hd * (0.35 + ((i * 37) % 50) / 100);
-      x.fillStyle = i % 2 ? '#141a2e' : '#101526';
-      x.fillRect(bx, Hd - bh, Wd / 9 - 6, bh);
-      for (let k = 0; k < 14; k++) {
-        if ((i * 7 + k * 13) % 5 > 1) continue;
-        x.fillStyle = (i + k) % 3 ? '#c98a3c' : '#3a5480';
-        x.fillRect(bx + 10 + (k % 3) * 22, Hd - bh + 14 + Math.floor(k / 3) * 30, 9, 12);
-      }
-    }
+  const city = nightCity(48, 30, 11, (x, Wd, Hd) => {
     // Kestrel, a long way off, upper left
-    x.fillStyle = '#27a0a2';
-    x.fillRect(Wd * 0.22, Hd * 0.1, Wd * 0.09, Hd * 0.12);
+    x.fillStyle = '#185a63';
+    x.fillRect(Wd * 0.3, Hd * 0.2, Wd * 0.07, Hd * 0.1);
     x.fillStyle = '#77e9da';
-    x.fillRect(Wd * 0.235, Hd * 0.125, Wd * 0.06, Hd * 0.03);
-  }, { ppu: 32 });
-  city.position.set(1.0, 2.0, R.z0 - 6);
+    x.fillRect(Wd * 0.31, Hd * 0.225, Wd * 0.05, Hd * 0.022);
+    x.fillRect(Wd * 0.32, Hd * 0.26, Wd * 0.03, Hd * 0.01);
+  });
+  city.position.set(-6, 3, R.z0 - 10);
   g.add(city);
   // the sign: we are behind it, so the letters read backwards
   const signTex = W.canvasTex(256, (x, s) => {
@@ -274,11 +289,11 @@ export function buildRoom9(W) {
   B(0.05, 0.03, 0.03, M(0x949fb9), R.x0 + 0.03, 1.8, -2.55 + 7 * 0.44);
 
   // ---- the door she came in by, standing open at the front right ----
-  B(0.14, 2.5, 0.14, M(0x321a12), R.x1, 1.25, 2.0);
-  B(0.14, 2.5, 0.14, M(0x321a12), R.x1, 1.25, 3.1);
-  B(0.14, 0.14, 1.24, M(0x321a12), R.x1, 2.55, 2.55);
-  B(0.9, 2.3, 0.07, M(0x55301f), R.x1 - 0.42, 1.15, 2.02, 0, 0.25);
-  B(0.12, 0.2, 0.02, G(0xfbdb8b, 0.9), R.x1 - 0.42, 1.75, 2.07, 0, 0.25);        // the brass 9
+  // (only the frame is built: a leaf here would stand between her and the camera. The corridor's light lies on the floor.)
+  B(0.1, 2.5, 0.1, M(0x55301f), R.x1, 1.25, 2.0);
+  B(0.1, 2.5, 0.1, M(0x55301f), R.x1, 1.25, 3.1);
+  B(0.1, 0.1, 1.2, M(0x55301f), R.x1, 2.5, 2.55);
+  B(0.02, 0.2, 0.14, G(0xfbdb8b, 0.9), R.x1 - 0.06, 1.75, 2.0);                  // the brass 9
   // skirting, and a ceiling rose with a dead bulb
   B(w, 0.14, 0.05, M(0x11131d), 0, 0.07, R.z0 + 0.03);
   flush();
@@ -319,6 +334,8 @@ export function buildRoom9(W) {
   g.add(lampFloor);
   const lampBack = patch([[R.x0, 0.5, R.z0 + 0.05], [R.x0 + 1.5, 0.5, R.z0 + 0.05], [R.x0 + 1.5, 2.1, R.z0 + 0.05], [R.x0, 2.1, R.z0 + 0.05]], AMBER, 0.35, pool);
   g.add(lampBack);
+  // and from the corridor, through the open door: a warm slab on the boards
+  g.add(patch([[R.x1 + 0.1, y, 3.05], [R.x1 + 0.1, y, 2.05], [R.x1 - 2.4, y, 1.5], [R.x1 - 2.4, y, 2.9]], 0xfbdb8b, 0.34, paneMask({ cols: 1, rows: 1, fade: 0.9, soft: 8 })));
   // the glow of the sign on the window reveal and the sill
   const sillGlow = rig.add('sign', patch([[win.x0, win.y0 + 0.01, R.z0 + 0.3], [win.x1, win.y0 + 0.01, R.z0 + 0.3], [win.x1, win.y0 + 0.01, R.z0 - 0.1], [win.x0, win.y0 + 0.01, R.z0 - 0.1]], PINK, 0.5, null));
   g.add(sillGlow);
@@ -348,7 +365,7 @@ export function buildRoom9(W) {
   ];
   return {
     group: g, tick, solids,
-    light: { sky: 0x3a5480, ground: 0x2b1434, hemi: 1.15, key: PINK, keyK: 2.3, dir: [-1.2, -0.5, 1.0], bg: 0x08080e },
+    light: { sky: 0x3a5480, ground: 0x2b1434, hemi: 1.25, key: PINK, keyK: 1.7, dir: [-1.2, -0.5, 1.0], bg: 0x08080e },
     get level() { return level; },
   };
 }
@@ -417,7 +434,7 @@ export function buildRecords(W) {
     x.fillStyle = '#3a2418';
     x.fillRect(0, Hd - 1.1 * ppu, Wd, 1.1 * ppu);
     wash(x, Wd, Hd, [[0, 'rgba(5,5,12,0.7)'], [0.3, 'rgba(5,5,12,0.2)'], [1, 'rgba(5,5,12,0.3)']]);
-    wash(x, Wd, Hd, [[0, 'rgba(5,5,12,0.6)'], [0.4, 'rgba(5,5,12,0.05)'], [1, 'rgba(5,5,12,0.2)']], true);
+    wash(x, Wd, Hd, [[0, 'rgba(5,5,12,0.1)'], [0.6, 'rgba(5,5,12,0.1)'], [1, 'rgba(5,5,12,0.65)']], true);
   }, { ppu: 40 });
   rightWall.rotation.y = -Math.PI / 2;
   rightWall.position.set(R.x1, UP + 1.7, (R.z0 + R.z1) / 2);
@@ -658,54 +675,56 @@ export function buildRecords(W) {
   flush();
 
   // ---- outside the window: the street from above, painted. The diner is lit; Kestrel stands over it. ----
-  const view = painted(12, 7, (x, Wd, Hd, ppu) => {
-    x.fillStyle = '#0a0c16';
-    x.fillRect(0, 0, Wd, Hd);
-    for (let i = 0; i < 8; i++) {
-      const bx = i * Wd / 8;
-      const bh = Hd * (0.45 + ((i * 41) % 40) / 100);
-      x.fillStyle = i % 2 ? '#131930' : '#0f1424';
-      x.fillRect(bx, Hd - bh, Wd / 8 - 5, bh);
-      for (let k = 0; k < 12; k++) {
-        if ((i * 5 + k * 11) % 6 > 1) continue;
-        x.fillStyle = '#c98a3c';
-        x.fillRect(bx + 8 + (k % 3) * 20, Hd - bh + 12 + Math.floor(k / 3) * 26, 8, 11);
-      }
-    }
-    // Kestrel, large
-    x.fillStyle = '#185a63';
-    x.fillRect(Wd * 0.4, Hd * 0.06, Wd * 0.22, Hd * 0.3);
+  // The camera looks down, so what shows THROUGH the window is the part of this painting about three units below it:
+  // that is where the diner is drawn. Kestrel is drawn higher, and stands over the top of the wall.
+  const view = nightCity(48, 30, 13, (x, Wd, Hd, ppu) => {
+    const X = (lx) => Wd / 2 + (lx - 6) * ppu;       // room x -> canvas (the painting is centred on room x = 6)
+    const Y = (ly) => Hd / 2 - (ly - 5) * ppu;       // room y -> canvas (and on room y = 5)
+    // the wet street and the far pavement, seen from one floor up
+    x.fillStyle = '#141a30';
+    x.fillRect(X(-6), Y(3.4), 26 * ppu, 3.6 * ppu);
+    x.fillStyle = '#1d2540';
+    x.fillRect(X(-6), Y(2.3), 26 * ppu, 0.5 * ppu);
+    // the diner on its corner: a low bright box, posts, a dark figure in the first booth
+    x.fillStyle = '#2a2e39';
+    x.fillRect(X(2.6), Y(3.6), 4.6 * ppu, 1.5 * ppu);
+    x.fillStyle = '#fbdb8b';
+    x.fillRect(X(2.8), Y(3.1), 4.2 * ppu, 0.85 * ppu);
+    x.fillStyle = '#f4a03d';
+    x.fillRect(X(2.8), Y(2.5), 4.2 * ppu, 0.25 * ppu);
+    x.fillStyle = '#1c1e2e';
+    for (let i = 0; i < 5; i++) x.fillRect(X(2.8 + i * 1.03), Y(3.1), 0.09 * ppu, 0.85 * ppu);
+    x.fillRect(X(3.2), Y(2.82), 0.26 * ppu, 0.36 * ppu);
+    x.fillRect(X(3.25), Y(2.95), 0.16 * ppu, 0.14 * ppu);
+    x.fillStyle = '#fbdb8b';
+    x.font = `bold ${Math.round(ppu * 0.36)}px Arial, sans-serif`;
+    x.textAlign = 'center';
+    x.fillText('BRANDT’S', X(4.9), Y(3.2));
+    x.fillStyle = 'rgba(244,160,61,0.4)';
+    x.fillRect(X(2.6), Y(2.25), 4.6 * ppu, 0.9 * ppu);
+    // the hotel sign, a pink stroke up the street
+    x.fillStyle = '#f85aac';
+    x.fillRect(X(0.3), Y(4.6), 0.16 * ppu, 1.5 * ppu);
+    x.fillStyle = 'rgba(248,90,172,0.35)';
+    x.fillRect(X(0.1), Y(2.3), 0.6 * ppu, 0.9 * ppu);
+    // Kestrel, over all of it
+    x.fillStyle = '#12414a';
+    x.fillRect(X(3.0), Y(11.6), 5.4 * ppu, 5.2 * ppu);
     x.strokeStyle = '#77e9da';
-    x.lineWidth = 4;
+    x.lineWidth = 5;
     x.beginPath();
-    x.arc(Wd * 0.51, Hd * 0.16, Hd * 0.06, 0, 6.3);
+    x.arc(X(5.7), Y(9.9), 1.0 * ppu, 0, 6.3);
+    x.stroke();
+    x.beginPath();
+    x.arc(X(5.7), Y(9.9), 0.4 * ppu, 0, 6.3);
     x.stroke();
     x.fillStyle = '#77e9da';
-    x.font = `bold ${Math.round(Hd * 0.05)}px Arial, sans-serif`;
-    x.textAlign = 'center';
-    x.fillText('KESTREL', Wd * 0.51, Hd * 0.29);
-    x.font = `bold ${Math.round(Hd * 0.024)}px Arial, sans-serif`;
-    x.fillText('A SAFER TOMORROW', Wd * 0.51, Hd * 0.335);
-    // the diner on its corner: a low bright box with a dark figure in the window
-    x.fillStyle = '#f4a03d';
-    x.fillRect(Wd * 0.44, Hd * 0.58, Wd * 0.16, Hd * 0.1);
-    x.fillStyle = '#fbdb8b';
-    x.fillRect(Wd * 0.45, Hd * 0.6, Wd * 0.14, Hd * 0.06);
-    x.fillStyle = '#1c1e2e';
-    for (let i = 1; i < 5; i++) x.fillRect(Wd * (0.45 + i * 0.028), Hd * 0.6, 3, Hd * 0.06);
-    x.fillRect(Wd * 0.468, Hd * 0.625, 9, Hd * 0.035);
-    x.fillStyle = '#fbdb8b';
-    x.fillRect(Wd * 0.47, Hd * 0.545, Wd * 0.1, Hd * 0.02);
-    // the wet street
-    x.fillStyle = '#1a2038';
-    x.fillRect(0, Hd * 0.7, Wd, Hd * 0.3);
-    x.fillStyle = 'rgba(244,160,61,0.35)';
-    x.fillRect(Wd * 0.44, Hd * 0.7, Wd * 0.16, Hd * 0.12);
-    x.fillStyle = 'rgba(248,90,172,0.4)';
-    x.fillRect(Wd * 0.2, Hd * 0.55, Wd * 0.012, Hd * 0.12);
-    x.fillRect(Wd * 0.19, Hd * 0.72, Wd * 0.03, Hd * 0.1);
-  }, { ppu: 32 });
-  view.position.set(wxc, UP + 1.9, R.z0 - 5);
+    x.font = `bold ${Math.round(ppu * 0.8)}px Arial, sans-serif`;
+    x.fillText('KESTREL', X(5.7), Y(7.9));
+    x.font = `bold ${Math.round(ppu * 0.36)}px Arial, sans-serif`;
+    x.fillText('A SAFER TOMORROW', X(5.7), Y(7.2));
+  });
+  view.position.set(6, 5, R.z0 - 5);
   g.add(view);
   const rainOut = W.rain(g, { count: 60, area: [5.5, 3.2, 1.2], color: 0x949fb9, length: 0.5 });
   rainOut.mesh.position.set(wxc, UP + 0.6, R.z0 - 0.7);

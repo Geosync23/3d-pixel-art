@@ -79,6 +79,8 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     await shot('13-passage-far', 3500);
     await ex('booth', '14-booth-sitting', 4000);
     await skip();
+    await p.waitForTimeout(1500);
+    await skip();
     await ex('pilar', '15-pilar', 3500);
     await skip();
     await ex('hale', '16-hale', 3500);

@@ -225,3 +225,59 @@ the whiteout in a gust in the open and relit. The phone layouts of the other sta
 
 Not checked: anything that depends on real time or a real device. Run speed against burst timing, gust rhythm, walk
 cycles, door swing, flicker rates, touch input and frame rate on a phone all need a person at a real screen.
+
+---
+
+## `drop`: the night drop (opening of the WWII level "Marvaux Halt")
+
+`#drop`, or the **Drop · jump** button. Source: `src/proto/drop.js` (phases, men, speech, hotspots), `src/proto/drop-plane.js`
+(the aircraft), `src/proto/drop-field.js` (the map seen from the air, the pasture, the parachute). Palette `DROP` in
+`src/proto/palettes.js`. Options in the address: `drop-480` sets the resolution (230, 360, 480, 640; default 360).
+
+One continuous sequence of about three to four minutes, in three phases with a stepped fade between them:
+
+1. **The aircraft.** A cutaway twin-engine transport: far wall, half the roof, floor, benches, static-line cable, the door and
+   its red/green lamp, stores lashed forward, wings, engines with stepped propellers, cloud sliding aft, flak. Five men, each
+   with the silhouette cue from `docs/WW2_CAMPAIGN.md`: Reece (the player: pale helmet band), Pryce (cap comforter, big
+   haversack), Lofty (tallest, the long gun across his shoulders), Joe (two pale spectacle pixels, lamp box), Taff (shovel
+   handle, pale satchel). Tap the `?` marks to look at men and things; after three (or forty seconds) Pryce stands the stick
+   up. Then: **Stand up** (button, or tap him), tap the cable to hook up, tap the man in front to check him, walk aft along the
+   aisle (tap or hold), the lamp goes green at the marked plate, tap Taff when he freezes in the door (or Pryce puts him out),
+   walk to the sill, **Jump**.
+2. **The descent.** The country below as a patchwork map that grows and rises as he falls: fields and hedges, the marsh
+   shining, the pasture marked with pale corner brackets, the branch line with a train working north, a village with a church.
+   Hold on the side you want to drift toward; the wind sets him east. A searchlight wanders the fields (time in it fills
+   **Spotted**) and four guns fire straight up in a cycle with a two-second warning (being in a lane while it fires holes the
+   canopy: faster fall, less steering, a hard landing). Nothing here can kill him.
+3. **The pasture.** He lands where he steered to. **Cut away**, then walk (tap or hold) and use **Click**: any man within
+   hearing answers "click-clack" and shows himself. Lofty is by the north ditch near the weapons container with its blinking
+   lamp, Taff is in a hole at the marsh edge, Joe is hung up in the west hedge (**Cut him down**), and Pryce waits at the gap
+   in the east hedge and answers only when the other three are in. Being spotted on the way down puts the others further off
+   and shortens how far a click carries; a holed canopy or a wet landing slows him at first. Forming up at the gap ends on a
+   card: "Move in, to be continued", with what happened on the way down.
+
+**Turn left / Turn right** rotate the camera 45 degrees at a time in every phase.
+
+### How it is lit
+
+The cabin is the one place in the prototypes that leans on real lights, because the colour change is the scene: one lamp by
+the door and one fill on the open side, both the lamp's colour, plus a short flak pulse (three point lights at most). Every
+cabin surface is plain olive or steel, so the palette snaps the whole cabin onto the `red` ramp and then onto the `green`
+ramp. The descent and the pasture use no point lights: water, tracer, fires, the searchlight disc and the container lamp are
+emitters or additive patches.
+
+### Debug handle
+
+`__proto.state.goto('plane' | 'descent' | 'field', opts)` jumps to a phase (`field` takes `{ x, z, hard, spotted }`).
+`state.tapSpot(id)`, `state.skipTalk()`, `state.actions.{standUp, jump, cutAway, click}`, `state.descent`, `state.field`,
+`state.men`. `tools/shot-proto.js <outDir> drop` drives the whole sequence.
+
+### Rough
+
+- All lines are provisional: they were taken from `docs/WW2_CAMPAIGN.md` while it was being revised. Nothing in this vignette
+  says more about the mission than the men are told (stop the 05:10 at Marvaux Halt by blowing the points).
+- The men are about 45 unmerged meshes each (the same `human()` rig as elsewhere).
+- Walking in the aircraft is a clamp along the aisle, not collision: he cannot pass the man in front.
+- The other four canopies in the descent hold station round him; they do not really steer or land.
+- The pasture is dark by design, so each man stands in a ring of his speech-bubble colour once found.
+- No sound.

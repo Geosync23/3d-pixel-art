@@ -15,6 +15,11 @@
 // The post pass then dithers and palette-snaps all of it, which is what turns smooth additive gradients into pixel art.
 import * as THREE from 'three';
 
+// Light quads live on their own layer. The look's outline pass redraws the scene with a normals material, which would turn
+// every translucent quad into a solid one and ink an edge round it; the host leaves this layer out of that pass
+// (see scene.onBeforeRender in src/city.js). Anything else that must not be outlined can be put on it too.
+export const LIGHT_LAYER = 1;
+
 const _canvas = (w, h) => {
   const c = document.createElement('canvas');
   c.width = w;
@@ -118,6 +123,7 @@ export function patch(points, color, opacity, mask) {
   const mat = new THREE.MeshBasicMaterial({ color, map: mask || null, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   const m = new THREE.Mesh(quad(points), mat);
   m.renderOrder = 3;
+  m.layers.set(LIGHT_LAYER);
   return m;
 }
 

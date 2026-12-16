@@ -11,6 +11,7 @@ import { createTrenchcoat, createInes } from './actors/detectives.js';
 import { buildBlocks } from './world/blocks.js';
 import { buildRoom9, buildRecords } from './world/interiors.js';
 import { createAdventure } from './adventure.js';
+import { LIGHT_LAYER } from './engine/lightpaint.js';
 
 const $ = (id) => document.getElementById(id);
 // The city is built with a seeded random generator, so it is the same on every load and screenshots are comparable.
@@ -339,6 +340,10 @@ const sndLabel = () => { $('snd') && ($('snd').textContent = `Sound: ${wantSound
 const wake = (e) => { if (e?.target?.closest?.('#ui')) return; if (wantSound && !(audio.running && rainSnd.running)) { audio.start(); rainSnd.start(); setTimeout(sndLabel, 250); } }; for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, wake);
 $('snd')?.addEventListener('click', (e) => { e.stopPropagation(); if (wantSound && audio.running) { wantSound = false; audio.stop(); rainSnd.stop(); sndLabel(); } else { wantSound = true; audio.start(); rainSnd.start(); setTimeout(sndLabel, 250); } });
 
+// Light quads (window patches, shafts, marker halos) are on their own layer and are left out of the outline pass, which
+// renders the scene a second time with scene.overrideMaterial set: there they would be drawn solid and get an inked edge.
+camera.layers.enable(LIGHT_LAYER);
+scene.onBeforeRender = () => { if (scene.overrideMaterial) camera.layers.disable(LIGHT_LAYER); else camera.layers.enable(LIGHT_LAYER); };
 // ---------- the adventure: zones, walking, hotspots, the camera and the story (src/adventure.js) ----------
 adv = createAdventure({
   scene, camera, controls, canvas: cv, H, XMAX, solid, carAt, glow: GL, room9, records,

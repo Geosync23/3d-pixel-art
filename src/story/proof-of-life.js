@@ -34,7 +34,7 @@ export const HOTSPOTS = [
   // ---- the street ----
   { id: 'dov', zone: 'street', at: [-4.6, 2.5, -6.0], stand: [-4.5, -3.9] },
   { id: 'kestrel', zone: 'street', at: [-3.0, 3.1, 9.6], stand: [-3.0, 8.5] },
-  { id: 'notice', zone: 'street', at: [1.0, 2.3, 10.9], stand: [1.0, 10.2] },
+  { id: 'notice', zone: 'street', at: [1.0, 3.4, 10.9], stand: [1.0, 10.2] },
   { id: 'woman', zone: 'street', at: [6.4, 2.7, 9.8], stand: [5.5, 9.0] },
   { id: 'cruiser', zone: 'street', at: [13.2, 2.5, 9.5], stand: [13.2, 7.8] },
   { id: 'stoop', zone: 'street', at: [43.8, 2.6, -6.6], stand: [43.8, -5.4] },

@@ -597,6 +597,10 @@ export function drop(options = []) {
   myCanopy.add(hole);
   // where he will come down: a dark disc with a pale ring, lying on the map straight below him
   const below = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.1, 14).rotateX(-Math.PI / 2), G(P.pale[0], 1.1));
+  // drawn over the map whatever is in the way, so a hedge or a roof never cuts it
+  below.material = below.material.clone();
+  below.material.depthTest = false;
+  below.renderOrder = 5;
   below.visible = false;
   scene.add(below);
   // the others in the air: a canopy and a small dark figure each, at fixed offsets that drift
@@ -731,7 +735,7 @@ export function drop(options = []) {
     }
     // the searchlight: time spent in it is time somebody on the ground spends counting canopies
     const inLight = Math.hypot(map.light.x - D.x, map.light.z - D.z) < map.light.r && D.alt > 0.08;
-    D.spotted = THREE.MathUtils.clamp(D.spotted + (inLight ? dt * 0.4 : -dt * 0.02), 0, 1);
+    D.spotted = THREE.MathUtils.clamp(D.spotted + (inLight ? dt * 0.4 : 0), 0, 1);
     if (inLight) once('light', 'caption', 'The light finds me and stays. I am very easy to count.');
     if (D.t > 7) once('train', 'caption', 'A lamp on the branch line, moving north. Something is running tonight.');
     if (D.alt < 0.14) once('feet', 'caption', 'Feet together.');

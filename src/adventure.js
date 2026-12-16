@@ -16,6 +16,7 @@
 // To add a place: build it (src/world), give it a zone here, and send the player there with a ['zone', name, spawn] action.
 import * as THREE from 'three';
 import { createStory } from './engine/story.js';
+import { LIGHT_LAYER } from './engine/lightpaint.js';
 import { SPEAKERS, HOTSPOTS, BEATS, TITLE } from './story/proof-of-life.js';
 import { DINER, dinerAt, LANE, HOTEL_DOOR, RECORDS_DOOR, ROOM9, RECORDS } from './world/layout.js';
 
@@ -266,13 +267,32 @@ export function createAdventure(ctx) {
   $('again') && $('again').addEventListener('click', () => location.reload());
 
   // one small diamond per hotspot. Bright and blinking until it has been looked at, dim afterwards.
-  const MARK_NEW = glow(0xfbdb8b, 1.5);
-  const MARK_SEEN = glow(0x737d99, 0.9);
-  const markGeo = new THREE.OctahedronGeometry(0.17);
+  const MARK_NEW = glow(0xfbdb8b, 1.6);
+  const MARK_SEEN = glow(0x949fb9, 1.0);
+  const markGeo = new THREE.OctahedronGeometry(0.2);
+  // a soft additive disc behind a new marker, so it reads against a bright shop as well as a dark wall
+  const haloTex = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 64, height: 64 }));
+  {
+    const c = haloTex.image.getContext('2d');
+    const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.4, 'rgba(255,255,255,0.35)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gr;
+    c.fillRect(0, 0, 64, 64);
+  }
+  const HALO = new THREE.MeshBasicMaterial({ map: haloTex, color: 0xf4a03d, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false });
+  const haloGeo = new THREE.PlaneGeometry(1.5, 1.5);
   const marks = new Map();
   for (const h of HOTSPOTS) {
-    const m = new THREE.Mesh(markGeo, MARK_NEW);
-    m.scale.set(1, 1.5, 1);
+    const m = new THREE.Group();
+    const gem = new THREE.Mesh(markGeo, MARK_NEW);
+    gem.scale.set(1, 1.5, 1);
+    const halo = new THREE.Mesh(haloGeo, HALO);
+    halo.renderOrder = 8;
+    halo.layers.set(LIGHT_LAYER);
+    m.add(gem, halo);
+    m.userData = { gem, halo };
     m.visible = false;
     scene.add(m);
     marks.set(h.id, m);
@@ -287,10 +307,16 @@ export function createAdventure(ctx) {
       if (far) continue;
       const m = marks.get(h.id);
       const seen = story.seen.has(h.id);
-      m.material = seen ? MARK_SEEN : MARK_NEW;
-      m.visible = seen || Math.floor(t * 3 + h.at[0]) % 4 !== 0;
-      m.position.set(h.at[0], h.at[1] + (Math.floor(t * 2 + h.at[0]) % 2) * 0.06, h.at[2]);
-      m.rotation.y = Math.floor(t * 4) * 0.4;
+      const { gem, halo } = m.userData;
+      gem.material = seen ? MARK_SEEN : MARK_NEW;
+      halo.visible = !seen;
+      halo.quaternion.copy(camera.quaternion);
+      m.visible = true;
+      // the same size on screen however far the camera is zoomed; a new one bobs and pulses in steps, a seen one sits still and small
+      const size = (seen ? 0.7 : 1 + (Math.floor(t * 3 + h.at[0]) % 3 === 0 ? 0.25 : 0)) * Math.min(1.6, 1.25 / camera.zoom);
+      m.scale.setScalar(size);
+      m.position.set(h.at[0], h.at[1] + (seen ? 0 : (Math.floor(t * 2 + h.at[0]) % 2) * 0.07), h.at[2]);
+      gem.rotation.y = Math.floor(t * 4) * 0.4;
       live.push(h);
     }
   }
@@ -403,7 +429,7 @@ export function createAdventure(ctx) {
     userZoom = true;
   });
   const portrait = () => innerWidth / innerHeight < 0.8;
-  const zoomFor = (z) => z * (portrait() && zone !== ZONES.street ? 0.7 : 1);
+  const zoomFor = (z) => (portrait() ? (zone !== ZONES.street ? z * 0.7 : 1 + (z - 1) * 0.3) : z);
   function snapCamera() {
     const c = zone.cam;
     controls.minAzimuthAngle = c.azMin;

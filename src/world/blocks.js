@@ -86,13 +86,13 @@ function buildDiner(W) {
   for (const pz of [-1.3, -2.6, -3.9, -dp + 0.1]) B(0.2, H, 0.16, FRAME, -hw + 0.05, H / 2, pz);
   B(0.1, 0.07, dp, FRAME, -hw + 0.05, 3.3, -dp / 2);
   // band above the windows, roof slab, the lit edge
-  B(DINER.w + 0.1, 0.75, 0.3, M(0x2a2e39), 0, H + 0.37, -0.05);
-  B(0.3, 0.75, dp, M(0x2a2e39), -hw + 0.05, H + 0.37, -dp / 2);
-  B(0.3, H + 0.75, dp, M(0x2a2e39), hw - 0.05, (H + 0.75) / 2, -dp / 2);
-  B(DINER.w + 0.8, 0.26, dp + 0.5, M(0x3b404d), 0, H + 0.88, -dp / 2 + 0.2);
-  B(DINER.w + 0.84, 0.08, 0.08, G(0x7fe0d4, 1.6), 0, H + 0.8, 0.44);
-  B(0.08, 0.08, dp + 0.5, G(0x7fe0d4, 1.6), -hw - 0.4, H + 0.8, -dp / 2 + 0.2);
-  for (const sx of [-2.6, 2.6]) B(0.12, 1.0, 0.12, M(0x2a2e39), sx, H + 1.4, -0.3);   // struts for the roof sign
+  B(DINER.w + 0.1, 1.5, 0.3, M(0x2a2e39), 0, H + 0.75, -0.05);     // deep enough to carry the name
+  B(0.3, 1.5, dp, M(0x2a2e39), -hw + 0.05, H + 0.75, -dp / 2);
+  B(0.3, H + 1.5, dp, M(0x2a2e39), hw - 0.05, (H + 1.5) / 2, -dp / 2);
+  B(DINER.w + 0.8, 0.26, dp + 0.5, M(0x3b404d), 0, H + 1.63, -dp / 2 + 0.2);
+  B(DINER.w + 0.84, 0.08, 0.08, G(0x7fe0d4, 1.6), 0, H + 1.55, 0.44);
+  B(0.08, 0.08, dp + 0.5, G(0x7fe0d4, 1.6), -hw - 0.4, H + 1.55, -dp / 2 + 0.2);
+  B(DINER.w - 0.6, 0.06, 0.06, G(0xf065a8, 1.7), 0, H + 0.12, 0.12);                  // a pink tube under the name
   // the inside of the far end wall and the back wall are bright: emitters, like the shop bays
   B(0.06, H, dp - 0.2, G(0xf7d58c, 0.5), hw - 0.22, H / 2, -dp / 2);
 
@@ -286,7 +286,7 @@ function buildDiner(W) {
   W.puddles.push(side);
 
   // the name on the roof, and the tower the pavilion leans against
-  W.sign(DINER.x, DINER.floor + H + 2.1, DINER.z - 0.25, 6.6, 1.5, 'BRANDT’S', 0xf7d58c, { dark: true, pz: 0.6 });
+  W.sign(DINER.x + 0.6, DINER.floor + H + 0.78, DINER.z + 0.1, 5.6, 1.05, 'BRANDT’S', 0xf7d58c, { dark: true, pz: 0.6 });
   W.tower(DINER.x, DINER.z - dp - 5, DINER.w, 38, 10, '#3b404d', ['#e89a40', '#f7d58c', '#9aa1ad'], { mast: true, bays: [], dark: true });
 
   // who is in tonight
@@ -400,13 +400,20 @@ function buildPassage(W) {
   B(0.1, 2.2, 1.0, M(0x4f2e20), x1 - 0.02, 1.1, -15.6);
   B(0.14, 0.26, 0.4, G(0xf7d58c, 1.7), x1 - 0.06, 2.7, -15.6);
   for (let i = 0; i < 3; i++) B(0.45, 0.36, 0.45, M(i % 2 ? 0x2e9a9c : 0xc83838), x1 - 0.4, 0.18 + i * 0.37, -16.8);
+  // lit windows low on the row houses' side wall: the tailor works late, and somebody upstairs is awake
+  B(0.08, 1.5, 2.2, G(0x7fe0d4, 0.95), x0 + 0.02, 1.7, -18.2);
+  B(0.12, 1.6, 0.1, POLE, x0 + 0.05, 1.7, -18.2);
+  B(0.12, 0.1, 2.3, POLE, x0 + 0.05, 2.45, -18.2);
+  B(0.3, 0.9, 0.5, M(0x12141a), x0 + 0.3, 1.4, -18.6);                 // a dressmaker's dummy in the window
+  B(0.08, 1.1, 1.0, G(0xf7d58c, 0.9), x0 + 0.02, 5.2, -10.4);
+  B(0.08, 1.1, 1.0, G(0xe89a40, 0.8), x0 + 0.02, 5.2, -15.2);
   // a wall lamp on the row houses' side
   B(0.4, 0.08, 0.08, POLE, x0 + 0.2, 4.2, -12.6);
   B(0.3, 0.2, 0.3, G(0xf0b060, 1.8), x0 + 0.5, 4.1, -12.6);
   flush({ shadows: true });
 
   // light, all of it faked: warm pools under the lantern lines and the lamps, one cold reflection of the diner's roof edge
-  for (const [px, pz, w, d, col, op] of [[cx, -9.6, 12, 4, 0xe89a40, 0.3], [cx, -14.2, 12, 4, 0xe89a40, 0.26], [cx, -19.0, 12, 4, 0xe89a40, 0.28], [x0 + 1.4, -12.6, 5, 5, 0xf0b060, 0.4], [x1 - 1.4, -15.6, 4, 4, 0xf7d58c, 0.35], [57.6, -21.6, 3.6, 3, 0xf7d58c, 0.3], [x1 - 2.4, -9.4, 4, 6, 0x7fe0d4, 0.14]]) {
+  for (const [px, pz, w, d, col, op] of [[cx, -9.6, 12, 4.4, 0xe89a40, 0.5], [cx, -14.2, 12, 4.4, 0xe89a40, 0.46], [cx, -19.0, 12, 4.4, 0xe89a40, 0.5], [x0 + 1.6, -12.6, 6, 6, 0xf0b060, 0.6], [x1 - 1.6, -15.6, 5, 5, 0xf7d58c, 0.55], [57.6, -21.4, 4.4, 3.6, 0xf7d58c, 0.5], [x0 + 1.6, -18.2, 5, 4, 0x7fe0d4, 0.3], [x1 - 2.4, -9.4, 4, 6, 0xf7d58c, 0.3]]) {
     const p = W.pool(w, d, col, op);
     p.position.set(px, 0.275, pz);
     scene.add(p);
