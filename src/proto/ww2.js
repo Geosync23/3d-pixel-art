@@ -454,7 +454,7 @@ export function ww2(options = []) {
   for (const p of pits.slice(0, 4)) blockOn(p.x + p.rx + 0.25, p.x + p.rx + 0.6, p.z - 1.05, p.z + 1.05, 0.46, { solid: false });
   // the machine-gun nest
   // the machine-gun nest: a breastwork a man cannot be hit over from the front. It stops short on the south side: that is the flank.
-  const NEST = { x0: GUN.x - 1.15, x1: GUN.x - 0.65, z0: GUN.z - 1.7, z1: GUN.z + 0.9, h: 1.4 };
+  const NEST = { x0: GUN.x - 1.15, x1: GUN.x - 0.65, z0: GUN.z - 1.7, z1: GUN.z + 0.9, h: 1.85 };
   blockOn(NEST.x0, NEST.x1, NEST.z0, NEST.z1, NEST.h);
 
   // ---- more cover on the enemy side of the field, built here because the riflemen need it ----
@@ -484,7 +484,7 @@ export function ww2(options = []) {
   };
   const extraCover = [bagWall(14.3, 3.4, 2.8), logPile(16.0, -1.4, 2.6), bagWall(18.6, 1.4, 2.8), chimney(17.2, -4.9), logPile(11.6, 5.3, 2.4)];
   // the breastwork of the nest itself, built up to the height its block stops rounds at
-  for (let r = 0; r < 5; r++) {
+  for (let r = 0; r < 7; r++) {
     for (let z = NEST.z0 + 0.3 + (r % 2) * 0.3; z < NEST.z1; z += 0.66) KC.box(0.5, 0.29, 0.64, T(rng() > 0.4 ? P.mud[6] : P.mud[5]), GUN.x - 0.9 + rng.range(-0.04, 0.04), groundY(GUN.x - 0.9, z) + 0.15 + r * 0.28, z, 0, rng.range(-0.1, 0.1), 0);
   }
   KC.flush();
@@ -803,7 +803,7 @@ export function ww2(options = []) {
     onNearMiss: () => nearMiss(1),
     onAlert: (seen) => say.once('alert', seen ? 'They have seen me.' : 'They heard that. They know roughly where.'),
     onEnemyHit: () => {
-      S.stats.hits++;
+      if (S.playerShot) S.stats.hits++;
       note('hit', 0.6);
     },
     onEnemyDown: () => say.once('down', 'He dropped. I did not see his face.'),
@@ -869,6 +869,7 @@ export function ww2(options = []) {
       if (this.dead) return;
       this.hp -= dmg * (head ? 3 : 1);
       this.suppress = 1.6;
+      if (S.playerShot) S.stats.hits++;
       note('hit', 0.6);
       if (this.hp > 0) return;
       this.dead = true;
@@ -1119,7 +1120,9 @@ export function ww2(options = []) {
     dir.z += rng.range(-sp, sp);
     dir.normalize();
     muzzle.copy(origin).addScaledVector(dir, 0.95);
+    S.playerShot = true;
     ff.fireBullet({ origin, dir, team: 'player', dmg: RIFLE.dmg, muzzle, nearFree: PL.inCover ? 3 : 1.5 });
+    S.playerShot = false;
     fxApi.muzzle(muzzle);
     S.stats.shots++;
     PL.shotT = app.time;
@@ -1327,7 +1330,8 @@ export function ww2(options = []) {
         dir.z += rng.range(-sp, sp);
         dir.normalize();
         muzzle.copy(origin).addScaledVector(dir, 0.95);
-        ff.fireBullet({ origin, dir, team: 'player', dmg: 30, muzzle, nearFree: 3 });
+        // their fire is mostly there to keep heads down: it takes many hits to drop a man, so the player still has to do it
+        ff.fireBullet({ origin, dir, team: 'player', dmg: 12, muzzle, nearFree: 3 });
         fxApi.muzzle(muzzle);
         A.burst--;
         A.fireCd = 0.85;

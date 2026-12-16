@@ -8,6 +8,9 @@ import { createRain } from './rain-audio.js';
 import rainUrl from './audio/rain.mp3';
 import { makeCtx, human, rb, cyl, sph, canvasTex, rnd } from './model-kit.js';
 import { createTrenchcoat, createInes } from './actors/detectives.js';
+import { buildBlocks } from './world/blocks.js';
+import { buildRoom9, buildRecords } from './world/interiors.js';
+import { createAdventure } from './adventure.js';
 
 const $ = (id) => document.getElementById(id);
 // The city is built with a seeded random generator, so it is the same on every load and screenshots are comparable.
@@ -148,7 +151,7 @@ tower(18, -12, 11, 32, 9, STEEL, [AMB, WARM, PK], { mast: true, bays: ['clinic',
 tower(30.5, -12, 12, 24, 9, CONCRETE, [WARM, AMB, COOL], { roof: true, bays: ['tattoo', 'laundry'], glow: 0xcfd5dc }); tower(43, -12, 11, 34, 9, SLATE, [COOL, WARM, CY], { mast: true, bays: ['row', 'row', 'row'], seed: 5 });
 tower(-53, -12, 11, 24, 9, CONCRETE, [WARM, AMB, COOL], { roof: true, bays: ['laundry', 'row'], seed: 7, dark: true }); tower(-65, -12, 11, 36, 9, BRICK, [AMB, WARM, PK], { mast: true, bays: ['row', 'row', 'row'], seed: 9, dark: true });
 tower(-77, -12, 11, 22, 9, SLATE, [WARM, CY, AMB], { roof: true, bays: ['pawn', 'bar'], dark: true }); tower(-89, -12, 11, 30, 9, STEEL, [COOL, WARM, AMB], { mast: true, bays: ['grocery'], dark: true });
-tower(55, -12, 11, 26, 9, BRICK, [WARM, AMB, CY], { roof: true, bays: ['bar', 'tattoo'], dark: true }); tower(67, -12, 11, 38, 9, CONCRETE, [AMB, WARM, COOL], { mast: true, bays: ['row', 'row', 'row'], seed: 12, dark: true });
+// (x 49 to 73 is Larkin Passage and the diner: see src/world/blocks.js)
 tower(79, -12, 11, 22, 9, STEEL, [WARM, PK, CY], { roof: true, bays: ['arcade'], dark: true }); tower(91, -12, 11, 32, 9, SLATE, [WARM, COOL, AMB], { mast: true, bays: ['clinic', 'row'], seed: 3, dark: true });
 for (const [x, z, w, h] of [[-54, -30, 14, 42], [-30, -30, 14, 46], [-8, -34, 16, 60], [14, -32, 12, 52], [32, -28, 14, 40], [52, -30, 14, 50], [-76, -30, 14, 44], [-98, -28, 14, 38], [74, -30, 14, 46], [96, -28, 12, 40], [-106, -12, 10, 28], [106, -12, 10, 30]]) { const b = new THREE.Mesh(box(w, h, w), facade(w, h, '#14161d', ['#7e4a2c', '#34506a', '#5c2552'], '#0b0c10')); b.material.userData.e = 0.6; b.position.set(x, h / 2, z); scene.add(b); }
 
@@ -165,7 +168,7 @@ sign(-13.5, 6.4, -7.3, 1.4, 6.2, 'HOTEL', 0xf065a8, { vertical: true, flicker: 7
 sign(14.6, 8.2, -7.3, 1.3, 5.4, 'CLINIC', 0x4fb86a, { vertical: true, power: 14 }); sign(20.5, 5.1, -7.3, 4.4, 1.5, 'PAWN', 0xc83838, { power: 16 });
 sign(-28.5, 5.2, -7.3, 5.2, 1.6, 'MARKET', 0xf7d58c, { power: 14, pz: -1.0 }); sign(-36.4, 7.6, -7.3, 1.3, 5.0, 'BAR', 0xf065a8, { vertical: true, power: 14 }); sign(27.7, 5.0, -7.3, 4.6, 1.5, 'TATTOO', 0x7fe0d4, { power: 14, flicker: 4.3 }); sign(33.4, 5.0, -7.3, 4.6, 1.3, 'LAUNDRY', 0xcfd5dc, { power: 8 });
 sign(-55.6, 5.0, -7.3, 4.6, 1.3, 'WASH', 0xcfd5dc, { dark: true }); sign(-79.6, 5.0, -7.3, 4.2, 1.5, 'PAWN', 0xe89a40, { dark: true }); sign(-72.4, 7.4, -7.3, 1.3, 5.0, 'BAR', 0xf065a8, { vertical: true, dark: true, flicker: 5.3 }); sign(-89, 5.2, -7.3, 5.2, 1.6, 'GROCER', 0xf7d58c, { dark: true, pz: -1.0 });
-sign(52.4, 5.0, -7.3, 4.2, 1.5, 'BAR', 0xf065a8, { dark: true }); sign(57.7, 5.0, -7.3, 4.4, 1.4, 'INK', 0x7fe0d4, { dark: true, flicker: 3.7 }); sign(79, 5.6, -7.3, 4.6, 1.8, 'ARCADE', 0x7fe0d4, { dark: true, pz: -0.4 }); sign(88.4, 7.6, -7.3, 1.3, 5.4, 'CLINIC', 0x4fb86a, { vertical: true, dark: true }); sign(38.6, 7.4, -7.3, 1.3, 5.6, 'LOANS', 0xe89a40, { vertical: true, power: 12 });
+sign(79, 5.6, -7.3, 4.6, 1.8, 'ARCADE', 0x7fe0d4, { dark: true, pz: -0.4 }); sign(88.4, 7.6, -7.3, 1.3, 5.4, 'CLINIC', 0x4fb86a, { vertical: true, dark: true }); sign(38.6, 7.4, -7.3, 1.3, 5.6, 'LOANS', 0xe89a40, { vertical: true, power: 12 });
 // hologram billboard on the tall tower
 const holoT = canvasTex(256, (x, s) => { x.fillStyle = '#000'; x.fillRect(0, 0, s, s); x.strokeStyle = '#fff'; x.lineWidth = 9; x.beginPath(); x.arc(s / 2, 96, 56, 0, 6.3); x.stroke(); x.beginPath(); x.arc(s / 2, 96, 22, 0, 6.3); x.stroke(); x.fillStyle = '#fff'; x.font = 'bold 44px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('KESTREL', s / 2, 200); x.font = 'bold 20px Arial, sans-serif'; x.fillText('A SAFER TOMORROW', s / 2, 232); for (let y = 0; y < s; y += 6) { x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(0, y, s, 2); } });
 const holo = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ map: holoT, color: new THREE.Color(0x7fe0d4).multiplyScalar(1.5), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); holo.position.set(-4.5, 24, -7.2); scene.add(holo); const hl = new THREE.PointLight(0x7fe0d4, 42, 26, 1.4); hl.position.set(-4.5, 22, -4); scene.add(hl);
@@ -176,11 +179,12 @@ const noodle = new THREE.Group(); noodle.position.set(-4.5, 0.25, -6.6); scene.a
 for (let i = 0; i < 5; i++) { add(noodle, cyl(0.2, 0.2, 0.08, 8), T(0x525866), -2 + i, 0.5, 1.9); add(noodle, cyl(0.05, 0.05, 0.5, 6), T(0x2a2e39), -2 + i, 0.25, 1.9); const lan = add(noodle, sph(0.24, 8, 6), GL(i % 2 ? 0xc83838 : 0xe89a40, 1.5), -2.4 + i * 1.2, 2.45, 1.5); ticks.push((t) => { lan.position.y = 2.45 + Math.sin(t * 2 + i) * 0.04; }); }
 const nl = new THREE.PointLight(0xe89a40, 32, 10, 1.5); nl.position.set(-4.5, 2.2, -4.6); scene.add(nl);
 for (const [x, col] of [[1.6, 0x7fe0d4], [2.7, 0xf065a8], [10.2, 0xe89a40]]) { const v = add(scene, box(0.9, 1.9, 0.7), T(0x2a2e39), x, 1.2, -6.9); add(v, box(0.7, 1.2, 0.05), GL(col, 1.4), 0, 0.2, 0.36); const l = new THREE.PointLight(col, 8, 5, 1.6); l.position.set(x, 1.3, -5.9); scene.add(l); }
-const lamps = []; for (const [x, z, s, fake] of [[-18, -3.9, 1], [-9, 5.1, -1], [3, -3.9, 1], [12, 5.1, -1], [22, -3.9, 1], [-30, 5.1, -1], [33, 5.1, -1], [-41, -3.9, 1], [43, -3.9, 1], [-62, -3.9, 1, 1], [-84, -3.9, 1, 1], [64, -3.9, 1, 1], [86, -3.9, 1, 1], [-52, 5.1, -1, 1], [-74, 5.1, -1, 1], [-94, 5.1, -1, 1], [54, 5.1, -1, 1], [76, 5.1, -1, 1], [94, 5.1, -1, 1]]) { add(scene, box(0.18, 6, 0.18), T(0x1d2029), x, 3.2, z); add(scene, box(0.14, 0.14, 2), T(0x1d2029), x, 6.1, z + s); add(scene, box(0.5, 0.14, 0.7), GL(0xf7d58c, 1.7), x, 6.0, z + s * 1.8); if (fake) { const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf0b060, map: sheen, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); p.position.set(x, z < 0 ? 0.28 : 0.28, z + s * 1.8); scene.add(p); } else { const l = new THREE.PointLight(0xf0b060, 30, 13, 1.5); l.position.set(x, 5.6, z + s * 1.8); scene.add(l); lamps.push(l); } const b = beam(5.8, 2.6, 0xe89a40, 0.07); b.position.set(x, 5.95, z + s * 1.8); b.rotation.x = Math.PI / 2; scene.add(b); }
+const lamps = []; for (const [x, z, s, fake] of [[-18, -3.9, 1], [-9, 5.1, -1], [3, -3.9, 1], [12, 5.1, -1], [22, -3.9, 1], [-30, 5.1, -1], [33, 5.1, -1], [-41, -3.9, 1], [43, -3.9, 1], [-62, -3.9, 1, 1], [-84, -3.9, 1, 1], [74.6, -3.9, 1, 1], [86, -3.9, 1, 1], [-52, 5.1, -1, 1], [-74, 5.1, -1, 1], [-94, 5.1, -1, 1], [54, 5.1, -1, 1], [76, 5.1, -1, 1], [94, 5.1, -1, 1]]) { add(scene, box(0.18, 6, 0.18), T(0x1d2029), x, 3.2, z); add(scene, box(0.14, 0.14, 2), T(0x1d2029), x, 6.1, z + s); add(scene, box(0.5, 0.14, 0.7), GL(0xf7d58c, 1.7), x, 6.0, z + s * 1.8); if (fake) { const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf0b060, map: sheen, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); p.position.set(x, z < 0 ? 0.28 : 0.28, z + s * 1.8); scene.add(p); } else { const l = new THREE.PointLight(0xf0b060, 30, 13, 1.5); l.position.set(x, 5.6, z + s * 1.8); scene.add(l); lamps.push(l); } const b = beam(5.8, 2.6, 0xe89a40, 0.07); b.position.set(x, 5.95, z + s * 1.8); b.rotation.x = Math.PI / 2; scene.add(b); }
 // steam vents
 for (const [x, z] of [[-11, 2.9], [8.2, -2.6], [16, 3.4], [-33, -2.4], [36, 3.0], [-58, 3.1], [-80, -2.5], [60, -2.6], [83, 3.2]]) { add(scene, box(1.0, 0.06, 0.7), T(0x12141a), x, 0.03, z); for (let i = 0; i < 5; i++) { const p = add(scene, sph(0.4, 7, 5), new THREE.MeshToonMaterial({ color: 0x9aa1ad, transparent: true, opacity: 0.5 }), x, 0, z, true); p.castShadow = false; ticks.push((t) => { const k = (t * 0.35 + i / 5) % 1; p.position.set(x + Math.sin(k * 5 + i) * 0.3 * k, 0.2 + k * 3.6, z); p.scale.setScalar(0.4 + k * 1.5); p.material.opacity = 0.55 * (1 - k); }); } }
 // elevated rail with a passing train
-const rail = new THREE.Group(); rail.position.set(0, 11.5, -1.8); scene.add(rail); add(rail, box(LEN + 12, 0.6, 2.6), T(0x3b404d)); add(rail, box(LEN + 12, 0.3, 0.3), T(0x525866), 0, 0.45, -1.1); add(rail, box(LEN + 12, 0.3, 0.3), T(0x525866), 0, 0.45, 1.1); for (const x of [-92, -78, -64, -50, -36, -22, -7.5, 9.5, 24, 37, 50, 64, 78, 92]) { add(scene, box(1.1, 11.2, 1.1), T(0x3b404d), x, 5.6, -3.6); add(scene, box(1.4, 0.8, 3.6), T(0x3b404d), x, 10.9, -2.2); }
+const PILLARS = [-92, -78, -64, -50, -36, -22, -7.5, 9.5, 24, 37, 48.5, 60.5, 73.5, 83, 92];   // the two by the passage stand at its corners, clear of the diner's windows
+const rail = new THREE.Group(); rail.position.set(0, 11.5, -1.8); scene.add(rail); add(rail, box(LEN + 12, 0.6, 2.6), T(0x3b404d)); add(rail, box(LEN + 12, 0.3, 0.3), T(0x525866), 0, 0.45, -1.1); add(rail, box(LEN + 12, 0.3, 0.3), T(0x525866), 0, 0.45, 1.1); for (const x of PILLARS) { add(scene, box(1.1, 11.2, 1.1), T(0x3b404d), x, 5.6, -3.6); add(scene, box(1.4, 0.8, 3.6), T(0x3b404d), x, 10.9, -2.2); }
 const train = new THREE.Group(); scene.add(train); for (let i = 0; i < 4; i++) { add(train, box(6.6, 2.2, 2.2), T(0x727988), i * 7, 0, 0); add(train, box(6.0, 0.7, 2.26), GL(0xf7d58c, 1.3), i * 7, 0.3, 0); add(train, box(6.6, 0.25, 2.26), T(0xb8682e), i * 7, -0.75, 0); } const tl = new THREE.PointLight(0xf7d58c, 30, 14, 1.5); train.add(tl); tl.position.set(10, -1, 2);
 ticks.push((t) => { train.position.set(((t * 9) % (LEN + 90)) - (LEN / 2 + 55), 13.15, -1.8); });
 // flying cars
@@ -258,10 +262,10 @@ let carT = 0; ticks.push((t) => { const dt = Math.min(0.1, t - carT); carT = t; 
 
 // ---------- people ----------
 const B = { head: 1.25, limb: 1.3, sh: 0.215, chest: 0.2, waist: 0.16, hip: 0.17, depth: 0.7 }, coats = [0x3b404d, 0x223246, 0x4f2e20, 0x7e4a2c, 0x5c2552, 0x1b5a60, 0x6a2020, 0x727988], skins = [0xd6a07c, 0xb07a58, 0x7e4a2c];
-const person = (x, z, yaw, o = {}) => { const col = o.coat ?? coats[(Math.random() * coats.length) | 0], skin = skins[(Math.random() * skins.length) | 0], h = human(C, { x, y: o.y, z, yaw, build: B, stance: o.stance || 'stand', noHead: true, mats: { skin: T(skin), top: T(col), pants: T(0x1d2029), boot: T(0x08090d), glove: T(skin) }, fkR: o.umbrella ? [-1.5, -1.3] : [0.15, -0.3], fkL: [0.1, -0.25] });
+const person = (x, z, yaw, o = {}) => { const py = o.y ?? ((z < -3.6 || z > 4.6) ? 0.25 : 0), col = o.coat ?? coats[(Math.random() * coats.length) | 0], skin = skins[(Math.random() * skins.length) | 0], h = human(C, { x, y: py, z, yaw, build: B, stance: o.stance || 'stand', pose: o.pose, noHead: true, mats: { skin: T(skin), top: T(col), pants: T(0x1d2029), boot: T(0x08090d), glove: T(skin) }, fkR: o.umbrella ? [-1.5, -1.3] : [0.15, -0.3], fkL: [0.1, -0.25] });
   add(h.head, sph(0.11, 10, 8), T(skin)); add(h.head, sph(0.118, 10, 8), T(o.hat ?? 0x12141a), 0, 0.05, -0.01).scale.set(1, 0.8, 1.05); add(h.spine, new THREE.CylinderGeometry(0.2, 0.3, 0.75, 8), T(col), 0, -0.15, 0);
   if (o.umbrella) { const u = new THREE.Group(); u.position.set(-0.2, 0.95, 0.25); h.spine.add(u); add(u, cyl(0.02, 0.02, 1.0, 5), T(0x9aa1ad), 0, -0.3, 0); add(u, new THREE.ConeGeometry(0.85, 0.32, 8), T(o.umbrella), 0, 0.3, 0); if (o.rim) add(u, new THREE.TorusGeometry(0.85, 0.03, 4, 8).rotateX(Math.PI / 2), GL(o.rim, 1.8), 0, 0.14, 0); }
-  if (o.walk) { const x0 = x; ticks.push((t) => { const span = LEN - 12, p = (((x0 + span / 2 + t * o.walk) % span) + span) % span - span / 2; h.root.position.x = p; h.root.position.y = Math.abs(Math.sin(t * 7 + x0)) * 0.05; h.legL.th.rotation.x = Math.sin(t * 7 + x0) * 0.6; h.legR.th.rotation.x = -Math.sin(t * 7 + x0) * 0.6; }); }
+  if (o.walk) { const x0 = x; ticks.push((t) => { const span = LEN - 12, p = (((x0 + span / 2 + t * o.walk) % span) + span) % span - span / 2; h.root.position.x = p; h.root.position.y = py + Math.abs(Math.sin(t * 7 + x0)) * 0.05; h.legL.th.rotation.x = Math.sin(t * 7 + x0) * 0.6; h.legR.th.rotation.x = -Math.sin(t * 7 + x0) * 0.6; }); }
   return h; };
 person(-12, 5.4, Math.PI / 2, { umbrella: 0x12141a, rim: 0xf065a8, walk: 1.3 }); person(-2, 6.2, Math.PI / 2, { umbrella: 0x5c2552, walk: 1.0 }); person(8, 5.6, -Math.PI / 2, { umbrella: 0x1b5a60, rim: 0x7fe0d4, walk: -1.2 }); person(17, 6.6, -Math.PI / 2, { umbrella: 0x12141a, walk: -0.9 });
 person(-15, -4.6, Math.PI / 2, { umbrella: 0x2a1a14, walk: 1.1 }); person(20, -4.9, -Math.PI / 2, { umbrella: 0x2a2e39, rim: 0xe89a40, walk: -1.4 });
@@ -271,72 +275,43 @@ for (const [x, z, yaw, o] of indoor) person(x, z, yaw, { ...o, y: 0.33 });
 person(-62, 5.8, Math.PI / 2, { umbrella: 0x12141a, rim: 0x7fe0d4, walk: 1.1 }); person(66, 6.4, -Math.PI / 2, { umbrella: 0x5c2552, walk: -1.2 }); person(-78, -4.8, Math.PI / 2, { umbrella: 0x4f2e20, walk: 1.3 }); person(80, -4.7, -Math.PI / 2, { umbrella: 0x223246, rim: 0xf065a8, walk: -1.0 }); person(56, 6.9, Math.PI / 2, { umbrella: 0x1b5a60, walk: 0.9 }); person(-48, 7.2, -Math.PI / 2, { umbrella: 0x6a2020, walk: -1.1 });
 person(3.6, -4.3, 0.6, { coat: 0x2a1a14, hat: 0x2a1a14, umbrella: null }); person(10.0, 8.8, 2.2, { coat: 0x12141a, hat: 0x3b404d });
 
+// ---------- the story's places: the passage and diner at the east end, and the two interiors it cuts to ----------
+// These are built in src/world; this kit is everything they need from this file.
+const W = { scene, add, M, G, T, GL, solid, puddles, pool, sign, tower, person, canvasTex, rain };
+const blocks = buildBlocks(W), room9 = buildRoom9(W), records = buildRecords(W);
+
 // ---------- the playable character ----------
 // Two detectives exist side by side and the Feel corner button swaps them: the classic trench-coat man and Ines (first light).
 // They are built in actors/detectives.js; this file only moves whichever one is active. Their colours are their own in every look
 // (plain toon, not T), so a look's tint does not touch them.
 const CHARS = [createInes(C, { lit: toon, glow: GL }), createTrenchcoat(C, { lit: toon, glow: GL })];
 let CH = CHARS[0], hero = CH.rig;
-const marker = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 12).rotateX(-Math.PI / 2), GL(0xcfd5dc, 1.4)); marker.visible = false; scene.add(marker);
-// things he cannot walk through: [x0, x1, z0, z1]
+// things she cannot walk through: [x0, x1, z0, z1]
 solid.push([-7.8, -1.2, -8, -4.3], [1.1, 3.2, -8, -6.4], [9.7, 10.7, -8, -6.4], [10.9, 15.5, 8.4, 10.6], [-0.1, 5.1, 10.9, 11.7], [3.3, 3.9, -4.6, -4.0], [9.7, 10.3, 8.5, 9.1], [-27.7, -27.1, -5.1, -4.5]);
-for (const x of [-92, -78, -64, -50, -36, -22, -7.5, 9.5, 24, 37, 50, 64, 78, 92]) solid.push([x - 0.6, x + 0.6, -4.2, -3.0]); for (const x of [-88, -70, -54, -38, -22, -6, 20, 38, 54, 70, 88]) solid.push([x - 0.85, x + 0.85, 9.95, 11.65]);
+for (const x of PILLARS) solid.push([x - 0.6, x + 0.6, -4.2, -3.0]); for (const x of [-88, -70, -54, -38, -22, -6, 20, 38, 54, 70, 88]) solid.push([x - 0.85, x + 0.85, 9.95, 11.65]);
 const carAt = (x, z) => cars.some((c) => c.wait <= 0 && Math.abs(x - c.x) < c.L / 2 + 0.45 && Math.abs(z - c.z) < 1.3);
-const blocked = (x, z) => x < -XMAX || x > XMAX || z < -7.1 || z > 11.9 || solid.some((b) => x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3) || (carAt(x, z) && !carAt(H.x, H.z));
+// Where she is. Walking, collision, zones and the camera live in src/adventure.js; this object is shared with it (and with the traffic).
 const H = { x: 0.5, z: 6.4, yaw: -0.6, phase: 0, w: 0, goal: null, idle: 0, ground: 0.25, hopT: 0 };
-const groundAt = (z) => ((z < -3.6 || z > 4.6) ? 0.25 : 0);
+let adv = null;
 function setFeel(i) {
   CH = CHARS[i];
   hero = CH.rig;
   CHARS.forEach((c) => { c.rig.root.visible = c === CH; });
-  hero.root.position.set(H.x, groundAt(H.z), H.z);
+  hero.root.position.set(H.x, adv ? adv.groundAt(H.x, H.z) : 0.25, H.z);
   $('feel') && ($('feel').textContent = `Feel: ${CH.name}`);
-}
-function heroTick(t, dt) {
-  let moving = false;
-  if (H.goal) {
-    const dx = H.goal.x - H.x, dz = H.goal.z - H.z, d = Math.hypot(dx, dz);
-    if (d < 0.12) H.goal = null;
-    else {
-      const want = Math.atan2(dx, dz), da = ((want - H.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      H.yaw += THREE.MathUtils.clamp(da, -CH.turn * dt, CH.turn * dt);
-      const facing = Math.max(0, Math.cos(da)), surge = 1 - CH.surge + CH.surge * Math.abs(Math.sin(H.phase));
-      const step = Math.min(d, CH.speed * dt * facing * surge * Math.min(1, H.w + 0.25)), nx = H.x + dx / d * step, nz = H.z + dz / d * step;
-      if (!blocked(nx, nz)) { H.x = nx; H.z = nz; }
-      else if (!blocked(nx, H.z) && Math.abs(dx) > 0.05) H.x = nx;
-      else if (!blocked(H.x, nz) && Math.abs(dz) > 0.05) H.z = nz;
-      else if (!held) H.goal = null;
-      H.phase += step * Math.PI / CH.stride;
-      moving = true;
-    }
-  }
-  H.w += ((moving ? 1 : 0) - H.w) * Math.min(1, dt * 5);
-  H.idle = moving ? 0 : H.idle + dt;
-  marker.visible = !!H.goal && !held && Math.floor(t * 6) % 2 === 0;
-  // kerbs: the ground level is looked up from where they stand. A character with a hop takes the kerb in a small jump.
-  const ground = groundAt(H.z), r = hero.root;
-  if (ground !== H.ground) { H.ground = ground; if (CH.hop) H.hopT = 0.26; }
-  H.hopT = Math.max(0, H.hopT - dt);
-  H.base = (H.base ?? ground) + (ground - (H.base ?? ground)) * Math.min(1, dt * 12);
-  r.position.set(H.x, H.base + (H.hopT > 0 ? Math.sin((1 - H.hopT / 0.26) * Math.PI) * CH.hop : 0), H.z);
-  r.rotation.y = H.yaw;
-  CH.pose(H, t);
 }
 
 // ---------- light, camera, look ----------
 const hemi = new THREE.HemisphereLight(0x6f7c94, 0x2a2622, 2.3); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xa9b6c8, 1.25); moon.position.set(14, 30, 12); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); const sc = moon.shadow.camera; sc.left = -104; sc.right = 104; sc.top = 40; sc.bottom = -44; sc.far = 130; moon.shadow.mapSize.set(4096, 2048); sc.far = 170; moon.shadow.bias = -0.001; moon.shadow.normalBias = 0.06; scene.add(moon);
-const target = new THREE.Vector3(H.x, 3.4, H.z), AZ0 = -1.2, AZ1 = 1.2, camera = isoCamera(19.5, target, new THREE.Vector3(Math.sin(AZ0) * 1.6, 0.85, Math.cos(AZ0) * 1.6));
+// the one extra light: a coloured key that only the interiors use (it comes in through their window). Dark on the street.
+const key = new THREE.DirectionalLight(0xffffff, 0); scene.add(key); scene.add(key.target);
+const target = new THREE.Vector3(H.x, 3.4, H.z), AZ0 = -0.95, camera = isoCamera(19.5, target, new THREE.Vector3(Math.sin(AZ0) * 1.6, 0.85, Math.cos(AZ0) * 1.6));
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const look = createPixelLook(renderer, scene, camera, { palette: PALETTES.rainCity, lines: 230, dither: 0.034, saturation: 1.06, contrast: 1.12 });
 const cv = $('c'), controls = new OrbitControls(camera, cv); controls.target.copy(target); controls.enablePan = false; controls.enableDamping = true; controls.minZoom = 0.55; controls.maxZoom = 1.9; controls.minPolarAngle = 0.75; controls.maxPolarAngle = 1.2; controls.minAzimuthAngle = -1.3; controls.maxAzimuthAngle = 1.3;
 controls.mouseButtons = { LEFT: -1, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }; controls.touches = { ONE: -1, TWO: THREE.TOUCH.DOLLY_ROTATE };   // left button / one finger belongs to the character
-// tap: walk to that spot. press and hold: keep walking toward the pointer.
-let held = null; const touches = new Set(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.12), hit = new THREE.Vector3();
-const aim = () => { const r = cv.getBoundingClientRect(); ndc.set((held.x - r.left) / r.width * 2 - 1, -((held.y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); if (!ray.ray.intersectPlane(floor, hit)) return; H.goal = { x: THREE.MathUtils.clamp(hit.x, -XMAX, XMAX), z: THREE.MathUtils.clamp(hit.z, -7.1, 11.9) }; marker.position.set(H.goal.x, (H.goal.z < -3.6 || H.goal.z > 4.6) ? 0.29 : 0.04, H.goal.z); };
-cv.addEventListener('pointerdown', (e) => { touches.add(e.pointerId); if (touches.size > 1) { held = null; H.goal = null; return; } if (e.button !== 0) return; held = { x: e.clientX, y: e.clientY, id: e.pointerId }; aim(); });
-cv.addEventListener('pointermove', (e) => { if (held && e.pointerId === held.id) { held.x = e.clientX; held.y = e.clientY; } });
-const release = (e) => { touches.delete(e.pointerId); if (held && e.pointerId === held.id) held = null; }; addEventListener('pointerup', release); addEventListener('pointercancel', release);
+// (taps and walking are handled in src/adventure.js)
 const fall = rain(scene, { count: 950, area: [96, 30, 34], color: 0x727988 });
 
 // ---------- looks: palette + grade + scene tint + light balance, switched together ----------
@@ -353,54 +328,33 @@ function setLook(L) {
   look.setPalette(PALETTES[L.palette]); look.uniforms.uDither.value = L.dither; look.uniforms.uSat.value = L.sat; look.uniforms.uCon.value = L.con; $('pal') && ($('pal').textContent = `Look: ${L.name}`);
 }
 let fi = 0; setFeel(0); $('feel')?.addEventListener('click', (e) => { e.stopPropagation(); fi = (fi + 1) % CHARS.length; setFeel(fi); });
-let pi = 0; setLook(LOOKS[0]); $('pal')?.addEventListener('click', () => { pi = (pi + 1) % LOOKS.length; setLook(LOOKS[pi]); });
+let pi = 0; setLook(LOOKS[0]); $('pal')?.addEventListener('click', () => { pi = (pi + 1) % LOOKS.length; adv.relight(); });   // relight applies the look, then the room's own light if she is indoors
 const resize = () => look.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); addEventListener('resize', resize); resize();
 const LINES = [150, 230, 320]; let li = 1; $('res')?.addEventListener('click', () => { li = (li + 1) % 3; look.setLines(LINES[li]); $('res').textContent = `Resolution: ${LINES[li]} lines`; });
 // ---------- music: starts on the first tap (browsers only allow sound after a gesture) ----------
 // (wake ignores taps on the buttons: relabelling one mid-click shifts the row and the click is lost)
-const audio = createNoirAudio(), rainSnd = createRain([{ url: rainUrl, vol: 0.55 }, { url: rainUrl, vol: 0.4, offset: 0.47 }]); let wantSound = true;   // one long recording, layered against itself half-way round
+const audio = createNoirAudio({ horn: 0.3, pluck: 0.55, level: 0.6 }), rainSnd = createRain([{ url: rainUrl, vol: 0.55 }, { url: rainUrl, vol: 0.4, offset: 0.47 }]); let wantSound = true;   // one long recording, layered against itself half-way round
 const sndLabel = () => { $('snd') && ($('snd').textContent = `Sound: ${wantSound && audio.running ? 'on' : 'off'}`); };
 // every gesture retries until the browser has really let the sound start (the first event of a tap often does not count)
 const wake = (e) => { if (e?.target?.closest?.('#ui')) return; if (wantSound && !(audio.running && rainSnd.running)) { audio.start(); rainSnd.start(); setTimeout(sndLabel, 250); } }; for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, wake);
 $('snd')?.addEventListener('click', (e) => { e.stopPropagation(); if (wantSound && audio.running) { wantSound = false; audio.stop(); rainSnd.stop(); sndLabel(); } else { wantSound = true; audio.start(); rainSnd.start(); setTimeout(sndLabel, 250); } });
 
-// ---------- his monologue: typed out in a speech bubble that follows him ----------
-const STORIES = [[
-  "Every night at 11:04 the train goes by with one window dark.",
-  "Same car. Same seat. I’ve been counting for three weeks.",
-  "Nobody hired me to. That’s the part that bothers me.",
-  "Tonight the window was lit. A woman stood in it, holding up a sign.",
-  "It had my name on it. Spelled right, which almost nobody manages.",
-  "Under the name, one word: “Tomorrow.”",
-  "The train doesn’t run tomorrow. It hasn’t run on a Sunday in years.",
-  "So either she’s wrong about the schedule, or I’m wrong about what day it is.",
-  "I should check. I’m not sure I want to know.",
-], [
-  "Forty-one days of rain. The city stopped counting at ten.",
-  "I find people for a living. Mostly the ones who want to be found.",
-  "This morning there was an envelope under my door. No stamp. No name.",
-  "Inside, a key to room nine at the hotel across the street. And a photograph of me.",
-  "Asleep. In a room I have never been in.",
-  "On the back, in my own handwriting: “Don’t trust the clerk.”",
-  "I don’t remember writing it.",
-  "The clerk is right there behind the desk. He hasn’t looked up once.",
-  "The noodle place is closer. A man should eat before he goes to meet himself.",
-]];
-let STORY = STORIES[0], si = 0;
-const say = $('say'), sayA = $('sayA'), sayB = $('sayB'), headPos = new THREE.Vector3(), S = { i: -1, t0: 2.2, shown: -1 };
-function storyTick(t) {
-  if (!say) return; if (S.i < 0 && t > S.t0) { S.i = 0; S.t0 = t; }
-  if (S.i >= 0 && S.i < STORY.length) { const line = STORY[S.i], n = Math.min(line.length, Math.floor((t - S.t0) * 30)), end = line.length / 30 + 2.0 + line.length * 0.04;
-    if (n !== S.shown) { S.shown = n; sayA.textContent = line.slice(0, n); sayB.textContent = line.slice(n); } say.classList.toggle('on', t - S.t0 < end); if (t - S.t0 > end + 0.55) { S.i++; S.t0 = t; S.shown = -1; } } else say.classList.remove('on');
-  hero.head.getWorldPosition(headPos); headPos.y += 0.45; headPos.project(camera); const w = say.offsetWidth, hx = (headPos.x * 0.5 + 0.5) * innerWidth, hy = (-headPos.y * 0.5 + 0.5) * innerHeight, bx = THREE.MathUtils.clamp(hx + w * 0.18, w / 2 + 10, innerWidth - w / 2 - 12), by = Math.max(say.offsetHeight + 46, hy - 16);
-  say.style.transform = `translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px) translate(-50%, -100%) rotate(-1.2deg)`; say.style.setProperty('--tx', `${THREE.MathUtils.clamp(hx - bx + w / 2, 18, w - 18).toFixed(1)}px`);
-}
-$('story')?.addEventListener('click', (e) => { e.stopPropagation(); si = (si + 1) % STORIES.length; STORY = STORIES[si]; S.i = -1; S.t0 = 0; S.shown = -1; e.currentTarget.textContent = `Play story ${(si + 1) % STORIES.length + 1}`; wake(); });
-
-// one slow camera move, independent of input: it starts far round to the left (looking right along the street), sweeps steadily round
-// to the opposite side while he talks, and stops there a little before the monologue ends
-const STORY_END = 2.2 + STORY.reduce((a, l) => a + l.length / 30 + 2.0 + l.length * 0.04 + 0.55, 0), sweepAz = (t) => { const p = THREE.MathUtils.clamp((t - 1) / ((STORY_END - 1) * 0.8), 0, 1); return AZ0 + (AZ1 - AZ0) * p * p * (3 - 2 * p); };
-let azPrev = AZ0; const _off = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), orbit = (t) => { const az = sweepAz(t), d = az - azPrev; azPrev = az; if (d) { _off.copy(camera.position).sub(controls.target).applyAxisAngle(UP, d); camera.position.copy(controls.target).add(_off); } };
+// ---------- the adventure: zones, walking, hotspots, the camera and the story (src/adventure.js) ----------
+adv = createAdventure({
+  scene, camera, controls, canvas: cv, H, XMAX, solid, carAt, glow: GL, room9, records,
+  dinerCups: blocks.diner.cups,
+  lights: { hemi, moon, key },
+  char: () => CH,
+  applyLook: () => setLook(LOOKS[pi]),
+  // called on every cut between places: the street's shadow map is frozen while she is indoors, and the sound goes indoors with her
+  onZone(zone) {
+    renderer.shadowMap.autoUpdate = !zone.indoor;
+    renderer.shadowMap.needsUpdate = true;
+    fall.mesh.visible = !zone.indoor;
+    rainSnd.setIndoor(zone.indoor);
+    audio.setIndoor(zone.indoor);
+  },
+});
 // the build is done: give the real random generator back
 Math.random = _sysRandom;
 // ---------- stats: frame rate and scene cost, toggled from a corner button (this is how to measure on a phone) ----------
@@ -420,5 +374,24 @@ function statTick(rawDt) {
   $('stats').textContent = `${(stat.n / stat.t).toFixed(0)} fps · worst frame ${(stat.worst * 1000).toFixed(0)} ms\n${calls} draw calls · ${(tris / 1000).toFixed(0)}k triangles · ${lights} point lights\n${look.pixelPass ? LINES[li] : '?'} lines · screen ${innerWidth}×${innerHeight} @${(devicePixelRatio || 1).toFixed(1)}\n${stat.gpu}`;
   stat.n = 0; stat.t = 0; stat.worst = 0;
 }
-const t0 = performance.now(); let tPrev = 0, tRaw = 0; (function frame() { requestAnimationFrame(frame); const t = (performance.now() - t0) / 1000, dt = Math.min(0.1, t - tPrev); statTick(t - tRaw); tRaw = t; tPrev = t; for (const f of ticks) f(t); fall(t); fall.mesh.position.x = controls.target.x; if (held) aim(); heroTick(t, dt); const k = 1 - Math.exp(-dt * 3.5), fx = (H.x - controls.target.x) * k, fy = ((H.base ?? 0.25) + 3.4 - controls.target.y) * k, fz = (H.z - controls.target.z) * k; controls.target.x += fx; controls.target.y += fy; controls.target.z += fz; camera.position.x += fx; camera.position.y += fy; camera.position.z += fz; lamps[2].intensity = K.lamp * (Math.sin(t * 23) > 0.92 ? 0.3 : 1); orbit(t); controls.update(dt); camera.updateMatrixWorld(); storyTick(t); try { look.render(); } catch (e) { $('err').textContent = String(e.stack || e); } })();
-window.__city = { look, scene, camera, H, setLook, LOOKS, renderer, SEED, setFeel, CHARS };
+const t0 = performance.now();
+let tPrev = 0, tRaw = 0;
+(function frame() {
+  requestAnimationFrame(frame);
+  const t = (performance.now() - t0) / 1000, dt = Math.min(0.1, t - tPrev);
+  statTick(t - tRaw);
+  tRaw = t;
+  tPrev = t;
+  // the street only runs while she is on it: traffic, signs, steam and rain are paused during an interior
+  if (!adv.zone.indoor) {
+    for (const f of ticks) f(t);
+    fall(t);
+    fall.mesh.position.x = controls.target.x;
+    lamps[2].intensity = K.lamp * (Math.sin(t * 23) > 0.92 ? 0.3 : 1);
+  }
+  adv.update(t, dt);
+  controls.update(dt);
+  camera.updateMatrixWorld();
+  try { look.render(); } catch (e) { $('err').textContent = String(e.stack || e); }
+})();
+window.__city = { look, scene, camera, H, setLook, LOOKS, renderer, SEED, setFeel, CHARS, adv, story: adv.story, controls };

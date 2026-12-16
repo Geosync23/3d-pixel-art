@@ -33,9 +33,9 @@ export function buildPlane(app, P) {
   group.add(body);
   const K = batcher(body);
   const C = CABIN;
-  const skin = T(P.olive[2]);
-  const skinDark = T(P.olive[1]);
-  const rib = T(P.night[3]);
+  const skin = T(P.olive[3]);
+  const skinDark = T(P.olive[2]);
+  const rib = T(P.night[4]);
   const steel = T(P.night[2]);
   const canvas = T(P.mud[2]);
   const canvasLight = T(P.mud[3]);
@@ -192,11 +192,12 @@ export function buildPlane(app, P) {
   bulbGreen.position.set(lampX, 1.44, -C.halfWidth + 0.02);
   body.add(bulbGreen);
   const bulbOff = T(P.night[1]);
-  const lampLight = new THREE.PointLight(P.red[4], 30, 9, 1.4);
-  lampLight.position.set(lampX + 0.4, 1.7, -0.5);
+  const lampLight = new THREE.PointLight(P.red[4], 34, 10, 1.4);
+  lampLight.position.set(lampX + 0.5, 1.6, 0.35);
   body.add(lampLight);
-  const fill = new THREE.PointLight(P.red[4], 16, 9, 1.5);
-  fill.position.set(1.6, 1.9, 0.1);
+  const fill = new THREE.PointLight(P.red[4], 22, 11, 1.4);
+  // the fill stands on the open side, so the far wall and its ribs are lit from the front
+  fill.position.set(1.2, 1.5, 1.0);
   body.add(fill);
   const lampPool = groundGlow(P.red[4], 3.4, 2.2, 0.35);
   lampPool.position.set(lampX - 0.2, 0.03, -0.3);
@@ -274,7 +275,7 @@ export function buildPlane(app, P) {
     body.rotation.x = Math.sin(step * 0.9) * plane.shake * 0.03;
     for (const hub of props) hub.rotation.x = step * 0.7;
     // lamp: steady, with a slow breath in the pool so the cabin is not dead
-    lampLight.intensity = lampColor === 'red' ? 30 : 34;
+    lampLight.intensity = lampColor === 'red' ? 34 : 38;
     lampPool.material.opacity = blink(t, 1.2) ? 0.35 : 0.3;
     // flak flash: two hard frames of light and floor bars, then gone
     flakT += dt;

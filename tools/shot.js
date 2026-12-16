@@ -1,24 +1,136 @@
-// Headless check of the built demo: loads build/index.html, reports page errors, mesh and light counts, and saves screenshots.
-// Usage (after `npm run build`):  node tools/shot.js [outDir]
+// Headless check of the built game: loads build/index.html, reports page errors and scene cost, and saves screenshots.
+// Usage (after `npm run build`):  node tools/shot.js [outDir] [--tour]
+//   without --tour: the quick smoke check (start, a tap, the three looks)
+//   with --tour:    also drives the whole chapter through the testing hooks on window.__city and photographs every location
 // Needs Playwright with Chromium available (`npm i -D playwright && npx playwright install chromium` if it is not already on the machine).
-// Software WebGL runs at a few frames a second, so anything timed (story, camera sweep, traffic) plays slower here than for a person.
+// Software WebGL runs at a few frames a second, so anything timed (typing, the camera, traffic) plays slower here than for a person.
+// A screenshot cannot judge motion, sound or frame rate on a phone.
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');   // require, so a globally installed Playwright is found too
-const page = fileURLToPath(new URL('../build/index.html', import.meta.url)), out = process.argv[2] || fileURLToPath(new URL('../shots', import.meta.url)); mkdirSync(out, { recursive: true });
+const args = process.argv.slice(2);
+const tour = args.includes('--tour');
+const page = fileURLToPath(new URL('../build/index.html', import.meta.url));
+const out = args.find((a) => !a.startsWith('--')) || fileURLToPath(new URL('../shots', import.meta.url));
+mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+
+// scene cost as the page sees it: meshes in the whole scene, point lights that are on, draw calls and triangles of the last frame
+const cost = (p) => p.evaluate(() => {
+  const c = window.__city;
+  let meshes = 0, lights = 0;
+  c.scene.traverse((o) => { if (o.isMesh) meshes++; if (o.isPointLight && o.intensity > 0) lights++; });
+  const r = c.renderer.info.render;
+  return { zone: c.adv.zone.name, meshes, pointLights: lights, drawCalls: r.calls, triangles: r.triangles };
+});
+
 for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   const p = await browser.newPage({ viewport: { width: w, height: h } });
-  p.on('console', (m) => m.type() === 'error' && console.log(`[${name}] console error:`, m.text().slice(0, 300))); p.on('pageerror', (e) => console.log(`[${name}] PAGE ERROR:`, e.message));
-  await p.goto('file://' + page); await p.waitForTimeout(5000); await p.screenshot({ path: `${out}/${name}-start.png` });
-  const stats = await p.evaluate(() => { let meshes = 0, lights = 0; window.__city.scene.traverse((o) => { if (o.isMesh) meshes++; if (o.isPointLight && o.intensity > 0) lights++; }); return { meshes, lights, hero: window.__city.H }; });
-  console.log(`[${name}]`, JSON.stringify(stats), '| render error text:', JSON.stringify(await p.textContent('#err')));
-  await p.mouse.click(w * 0.7, h * 0.45); await p.waitForTimeout(6000);                                   // a tap: he walks, sound starts
-  console.log(`[${name}] after tap: sound button "${await p.textContent('#snd')}", bubble "${(await p.textContent('#say')).slice(0, 60)}"`);
-  await p.screenshot({ path: `${out}/${name}-walk.png` });
-  if (name === 'wide') { await p.click('#pal'); await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/wide-look2.png` }); await p.click('#pal'); await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/wide-look3.png` });
-    for (const x of [-80, -40, 40, 80]) { await p.evaluate((x) => { const c = window.__city; c.H.x = x; c.H.z = 6; c.H.goal = null; }, x); await p.waitForTimeout(3500); await p.screenshot({ path: `${out}/wide-x${x}.png` }); } }
+  p.on('console', (m) => m.type() === 'error' && console.log(`[${name}] console error:`, m.text().slice(0, 300)));
+  p.on('pageerror', (e) => console.log(`[${name}] PAGE ERROR:`, e.message));
+  const shot = async (label, wait = 2500) => { await p.waitForTimeout(wait); await p.screenshot({ path: `${out}/${name}-${label}.png` }); };
+  const run = (fn, arg) => p.evaluate(fn, arg);
+
+  await p.goto('file://' + page);
+  await shot('01-start', 6000);
+  console.log(`[${name}]`, JSON.stringify(await cost(p)), '| render error text:', JSON.stringify(await p.textContent('#err')));
+  console.log(`[${name}] opening line: "${(await p.textContent('#say')).slice(0, 70)}" | objective: "${await p.textContent('#obj')}"`);
+  await p.mouse.click(w * 0.7, h * 0.45);                                        // a tap: the line moves on, sound starts
+  await p.waitForTimeout(1500);
+  console.log(`[${name}] after tap: sound button "${await p.textContent('#snd')}"`);
+  await run(() => window.__city.story.skip());
+  await p.mouse.click(w * 0.72, h * 0.5);                                        // a tap on the ground: she walks
+  await shot('02-walk', 5000);
+  console.log(`[${name}] after walking: hero`, JSON.stringify(await run(() => { const H = window.__city.H; return { x: +H.x.toFixed(2), z: +H.z.toFixed(2) }; })), `objective: "${await p.textContent('#obj')}"`);
+
+  if (name === 'wide' && !tour) {
+    for (const i of [2, 3]) { await p.click('#pal'); await shot(`look${i}`, 1500); }
+    await p.click('#pal');
+  }
+  if (tour) {
+    const A = 'window.__city.adv';
+    const ex = async (id, label, wait) => { const ok = await run((i) => window.__city.adv.examineNow(i), id); if (!ok) console.log(`[${name}] hotspot ${id} did not trigger`); await shot(label, wait); };
+    const skip = () => run(() => window.__city.story.skip());
+    const at = (x, z, az, zoom) => run(([x, z, az, zoom]) => { const a = window.__city.adv; a.teleport(x, z); if (az !== null) a.setCamera(az, zoom); }, [x, z, az ?? null, zoom ?? null]);
+    // the street
+    await ex('dov', '03-dov', 3500);
+    await skip();
+    await ex('kestrel', '04-kestrel', 3500);
+    await skip();
+    await ex('woman', '05-woman', 3500);
+    await skip();
+    await at(0.5, 6.4, -0.35, 1);
+    await shot('06-street-markers', 3500);
+    await at(37, -6, -0.2, 1.2);
+    await shot('07-records-door', 3000);
+    await at(44, -5.4, -0.2, 1.2);
+    await shot('08-stoop', 3000);
+    // the corner: diner from the street, the passage
+    await at(60, 2, -0.3, 1.0);
+    await shot('09-diner-from-street', 3500);
+    await at(64, -5.5, -0.3, 1.35);
+    await shot('10-diner-close', 3500);
+    await at(66, -5.5, 0.35, 1.35);
+    await shot('11-diner-other-side', 3500);
+    await at(55, -12, 0.14, 1.05);
+    await shot('12-passage', 3500);
+    await at(53, -19.5, 0.14, 1.05);
+    await shot('13-passage-far', 3500);
+    await ex('booth', '14-booth-sitting', 4000);
+    await skip();
+    await ex('pilar', '15-pilar', 3500);
+    await skip();
+    await ex('hale', '16-hale', 3500);
+    await skip();
+    await ex('photos', '17-photos', 3000);
+    await skip();
+    console.log(`[${name}] street`, JSON.stringify(await cost(p)));
+    // the hotel door and room nine
+    await ex('hotel', '18-hotel-door', 3500);
+    await skip();
+    await shot('19-room9-arrive', 5000);
+    await skip();
+    await shot('20-room9', 2500);
+    console.log(`[${name}] room9`, JSON.stringify(await cost(p)), 'sign level', await run(() => window.__city.adv.zone.room.level));
+    await at(0, 400, null);
+    await shot('21-room9-centre', 2500);
+    await at(-1.5, 401, 0.25, null);
+    await shot('22-room9-turned', 2500);
+    await ex('receipts', '23-receipts', 3000);
+    await skip();
+    await ex('cards', '24-cards', 3000);
+    await skip();
+    await shot('25-drawer-ajar', 4000);
+    await skip();
+    await ex('drawer', '26-drawer', 3500);
+    await skip();
+    await shot('27-objective-back', 2000);
+    await ex('leave9', '28-back-on-street', 5000);
+    // the records office
+    await ex('records', '29-records-door-line', 3000);
+    await skip();
+    await shot('30-stairwell', 5000);
+    console.log(`[${name}] records`, JSON.stringify(await cost(p)));
+    await at(60 - 6.6, 400 - 0.4, null);
+    await shot('31-on-the-stairs', 3000);
+    await at(60 + 0.5, 400 + 1.2, null);
+    await shot('32-office', 4000);
+    await skip();
+    await at(60 + 3.5, 400 + 0.8, -0.2, null);
+    await shot('33-office-turned', 3000);
+    await ex('file', '34-file', 3000);
+    for (let i = 0; i < 4; i++) await p.mouse.click(w * 0.5, h * 0.5), await p.waitForTimeout(700);
+    await shot('35-note', 3500);
+    await skip();
+    await ex('window', '36-window', 3500);
+    await skip();
+    await ex('desk', '37-desk', 3500);
+    await skip();
+    await shot('38-title-card', 3000);
+    console.log(`[${name}] ended: ${await run(() => window.__city.story.ended)} | flags: ${await run(() => [...window.__city.story.flags].join(','))}`);
+  }
   await p.close();
 }
-await browser.close(); console.log('screenshots in', out);
+await browser.close();
+console.log('screenshots in', out);

@@ -571,7 +571,7 @@ export function createFirefight(opts) {
       vb.z += rng.range(-sp, sp);
       vb.normalize();
       vc.copy(va).addScaledVector(vb, 0.9);
-      const hit = F.fireBullet({ origin: va, dir: vb, team: 'enemy', dmg: 14, muzzle: vc, nearFree: 2.5 });
+      const hit = F.fireBullet({ origin: va, dir: vb, team: 'enemy', dmg: 12, muzzle: vc, nearFree: 2.5 });
       if (hit && hit.t < 2.2 && hit.kind !== 'char') this.blocked++;
       fx.muzzle(vc, 'enemy');
     }

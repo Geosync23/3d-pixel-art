@@ -10,7 +10,11 @@ const CHORDS = [
   { root: 31, pad: [53, 56, 59, 62], arp: [59, 62, 65, 68, 71, 68, 65, 62], lead: [[[0.67, 71, 1], [2, 74, 0.6], [2.67, 68, 1], [3.67, 67, 3]], [[1, 65, 0.6], [1.67, 62, 0.6], [2.33, 59, 3]]] },                                     // G7b9
 ];
 
-export function createNoirAudio() {
+// Options thin the arrangement out: `horn` and `pluck` are the chance (0..1) that a horn phrase or an arpeggio note is played,
+// `level` is the master gain. setIndoor(1) drops the level and rests the horn, for scenes behind a closed door.
+export function createNoirAudio(options = {}) {
+  const opt = { horn: 0.8, pluck: 0.9, level: 0.9, ...options };
+  let indoor = 0;
   let ctx, master, wet, echo, noise, timer, tick = 0, nextT = 0, on = false;
   const BEAT = 60 / 66, TICK = BEAT / 3;   // 12 triplet ticks to the bar
   const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
@@ -34,10 +38,10 @@ export function createNoirAudio() {
       const m2 = ctx.createGain(); m2.gain.value = 0.35; o.connect(f); o2.connect(m2).connect(f); f.connect(g); out(g, 0.8, 0.8, 0.3); } }
 
   function step(n, t) { const bar = Math.floor(n / 12), k = n % 12, ci = Math.floor(bar / 2) % 4, second = bar % 2, ch = CHORDS[ci], next = CHORDS[(ci + 1) % 4];
-    if (k === 0 && !second) { pad(ch, t, BEAT * 8); if (bar >= 4 && Math.random() < 0.8) horn(ch.lead[(Math.random() * ch.lead.length) | 0], t); }
+    if (k === 0 && !second) { pad(ch, t, BEAT * 8); if (bar >= 4 && Math.random() < opt.horn * (indoor ? 0.35 : 1)) horn(ch.lead[(Math.random() * ch.lead.length) | 0], t); }
     if (bar >= 2) { if (k === 0) bass(ch.root, t); else if (k === 6) bass(second ? ch.root + 7 : ch.root, t, 0.8); else if (k === 8 && Math.random() < 0.45) bass(ch.root + 12, t, 0.45); else if (k === 9 && second) bass(next.root - 1, t, 0.7); else if (k === 11 && second && Math.random() < 0.5) bass(next.root + 1, t, 0.4);
       if (k === 0) kick(t); if (k === 3 || k === 9) brush(t, 1, true); if ([0, 3, 5, 6, 9, 11].includes(k)) brush(t, k % 3 ? 0.35 : 0.6, false); }
-    if (bar >= 1 && Math.random() < 0.9) pluck(ch.arp[n % ch.arp.length], t, (k % 3 === 0 ? 1 : 0.6) * (bar % 4 === 3 ? 0.6 : 1)); }
+    if (bar >= 1 && bar % 8 < 6 && Math.random() < opt.pluck * (indoor ? 0.6 : 1)) pluck(ch.arp[n % ch.arp.length], t, (k % 3 === 0 ? 1 : 0.6) * (bar % 4 === 3 ? 0.6 : 1)); }
 
   function build() {
     ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0; const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; master.connect(comp).connect(ctx.destination);
@@ -49,7 +53,8 @@ export function createNoirAudio() {
   const pump = () => { while (nextT < ctx.currentTime + 0.35) { step(tick++, nextT); nextT += TICK; } };
   return {
     get running() { return on && !!ctx && ctx.state === 'running'; },
-    start() { try { if (!ctx) build(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); if (on) return true; on = true; nextT = Math.max(nextT, ctx.currentTime + 0.1); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.6); clearInterval(timer); timer = setInterval(pump, 90); pump(); return true; } catch (e) { return false; } },
+    start() { try { if (!ctx) build(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); if (on) return true; on = true; nextT = Math.max(nextT, ctx.currentTime + 0.1); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(opt.level * (indoor ? 0.6 : 1), ctx.currentTime, 0.6); clearInterval(timer); timer = setInterval(pump, 90); pump(); return true; } catch (e) { return false; } },
+    setIndoor(amount) { indoor = amount ? 1 : 0; if (ctx && on) master.gain.setTargetAtTime(opt.level * (indoor ? 0.6 : 1), ctx.currentTime, 0.5); },
     stop() { if (!ctx || !on) return; on = false; clearInterval(timer); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0, ctx.currentTime, 0.15); },
   };
 }
