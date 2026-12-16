@@ -167,54 +167,60 @@ The squad walks **west**, toward the coast. The 07:10 comes **east**, toward the
 |---|---|---|
 | 0 Aircraft | 2 | |
 | 1 Descent | 1 | |
-| 2 Pasture and regroup | 2 | |
-| 3 Lane and crossing | 1.5 | A short tutorial contact, 2 men |
-| 4 The line | 2 | The engine pass, then the picket's machine gun |
-| 5 Outer points | 1.5 | |
+| 2 Pasture and regroup | 2.5 | |
+| 3 Lane and crossing | 2 | A short tutorial contact, 2 men |
+| 4 The line | 2.5 | The engine pass, then the picket's machine gun |
+| 5 Outer points | 2 | |
 | 6 **The foxhole battle** at the halt | 5 | The big positional fight |
 | 6b The signal box | 1 | |
 | 7 **The train** | 5 | The finale |
 | 8 The stand | 1 | |
-| **Main line** | **22** | |
-| A Orchard | 1 | none |
+| **Main line** | **24** | of which about 4.5 minutes is walking, all of it talked through |
+| A Orchard | 1.25 | none |
 | B Cottage | 1.5 | none |
-| C Flak pit | 3 | **decent battle**, 6 men |
-| D Hut | 1 | **very brief**, 2 men, under a minute of fighting |
-| E Farm | 3 | **decent battle**, 7 men |
-| **All five branches** | **9.5** | |
+| C Flak pit | 3.25 | **decent battle**, 6 men |
+| D Hut | 1.25 | **very brief**, 2 men, under a minute of fighting |
+| E Farm | 3.25 | **decent battle**, 7 men |
+| **All five branches** | **10.5** | |
 
-Minimum 22 minutes. A typical run with three branches is about 27. Everything is 31.5, which the owner has confirmed is
-fine; all five branches stay.
+Minimum 24 minutes. A typical run with three branches is about 30. Everything is 34.5. That is three minutes more than the
+31.5 the owner signed off, all of it from lengthening the legs so the talk is comfortable to read; the lever for pulling it
+back is to let the last two lines of each run land at the stop, which shortens every leg by about seven metres.
 
 ### Walking legs
 
-The map is sized to the talk, not the other way round. The squad walks at 2.5 m/s. No stretch of plain walking is longer than
-35 m (14 seconds) on the main line; branch spurs are 15 to 35 m. The whole corridor from the pasture to the halt is about 345 m
-of walking: a handful of fields. Every leg has a run written for it (section 9), a shorter second-pass run if the player
-walks it again, and the idle exchanges if he stops.
+The map is sized to the talk. The squad walks at 2.5 m/s and a run releases one line about every seven metres, so a leg is
+roughly seven metres for each line of its run, less one (the last line lands on arrival). No stretch of plain walking is
+longer than 56 m (22 seconds) on the main line; branch spurs are 25 to 42 m. From the pasture to the halt is about 596 m of
+walking, a little under four minutes of it, in thirteen legs: still a handful of fields, each with something said in it.
+Every leg has a run written for it (section 9), a shorter second-pass run if the player walks it again, and the idle
+exchanges if he stops.
 
-| Leg | From → to | Metres | Seconds | Run | Pair thread · purpose |
+| Leg | From → to | Metres | Seconds | Run (lines) | Pair thread · purpose |
 |---|---|---|---|---|---|
-| 2a | First man found → second man | 25 | 10 | W2a (three variants, by who was found first) | Reece with Lofty, Taff or Joe · first footing |
-| 2b | Second man → the willow | 20 | 8 | W2b | Lofty–Taff · the box up a tree |
-| 2c | The willow → the gap | 30 | 12 | W2c (opens with 2.11–2.12) | Joe–Taff · Joe's other language is not for fun |
-| 3a | The gap → the field gate | 35 | 14 | W3a (opens with 3.02–3.04) | Lofty–Taff · the letter is from a wife |
-| 3b | The field gate → sight of the crossing | 30 | 12 | W3b | Pryce–Reece · each has been watching the other |
-| 3c | The crossing → the track bed | 20 | 8 | W3c | Pryce–Lofty · six foot four and a half |
-| 4a | Track bed → the stalled wagon | 30 | 12 | W4a | Joe–Lofty · "over there" |
-| 4b | The wagon → where the rails tick | 25 | 10 | W4b | Reece–Joe · the arrangement; story: a wagon left nine days |
-| 4c | The ditch → the picket's gun | 30 | 12 | W4c | Reece–Lofty · the crow; Ellen gets a name |
-| 4d | The gun pit → the outer points | 25 | 10 | W4d (opens with 4.20–4.23) | Pryce–Taff · who taught him to check twice |
-| 5a | Sandbox entry → the points | 25 | 10 | W5a | Pryce–Joe · why the drill |
-| 5b | The water tower → down the bank | 30 | 12 | W5b | Lofty and everybody · the invitation to the Plough; Pryce does not answer |
-| 6a | The bank → the first cover at the halt | 25 | 10 | W6a (whispered) | Reece–Taff · "if I dig you a hole, get in it" |
-| 8a | The engine → the points | 25 | 10 | 8.02–8.05 | Pryce–Reece · fair shares |
-| 8b | The vans → the engine (the others walking up) | 25 | 10 | W8b | Joe–Lofty · "You said Joe" |
-| A | Field gate → the ladder, and back | 20 each way | 8 | WA-out; WA-back (two variants) | Joe–Taff · the tree in the yard / Reece–Lofty · the lamp |
-| B | Crossing → the cottage door, and back | 15 each way | 6 | WB-out; WB-back (two variants) | Pryce–Lofty · "nothing about ham" / Pryce–Joe or Lofty–Taff |
-| C | South ditch → foot of the rise, and back | 30 each way | 12 | WC-out; WC-back | Lofty–Taff · who stands behind whom / Joe–Lofty · a sister |
-| D | The points → the hut, and back | 15 each way | 6 | WD-out; WD-back (three variants) | Reece–Taff · the brew / by outcome |
-| E | The points → the farm gateway, and back | 35 each way | 14 | WE-out; WE-back | Pryce–Reece · "that's twice you've asked" / Pryce–Lofty · what Pryce can do |
+| 2a | First man found → second man | 30 | 12 | W2a, three forms (5) | Reece with Lofty, Taff or Joe · first footing |
+| 2b | Second man → the willow | 35 | 14 | W2b (6) | Lofty–Taff · the box up a tree |
+| 2c | The willow → the gap | 45 | 18 | 2.11–2.12, then W2c (6) | Joe–Taff · Joe's other language is not for fun |
+| 3a | The gap → the field gate | 55 | 22 | 3.02–3.04, then W3a (8) | Lofty–Taff · the letter is from a wife |
+| 3b | The field gate → sight of the crossing | 42 | 17 | W3b (7) | Pryce–Reece · each has been watching the other |
+| 3c | The crossing → the track bed | 30 | 12 | W3c (5) | Pryce–Lofty · six foot four and a half |
+| 4a | Track bed → the stalled wagon | 50 | 20 | W4a (8) | Joe–Lofty · "over there" |
+| 4b | The wagon → where the rails tick | 50 | 20 | W4b (8) | Reece–Joe · the arrangement; story: a wagon left nine days |
+| 4c | The ditch → the picket's gun | 50 | 20 | W4c (8) | Reece–Lofty · the crow; Ellen gets a name |
+| 4d | The gun pit → the outer points | 55 | 22 | 4.20–4.23, then W4d (8) | Pryce–Taff · who taught him to check twice |
+| 5a | Sandbox entry → the points | 56 | 22 | W5a (9) | Pryce–Joe · why the drill |
+| 5b | The water tower → down the bank | 56 | 22 | W5b (9) | Lofty and everybody · the invitation; Pryce does not answer |
+| 6a | The bank → the first cover at the halt | 42 | 17 | W6a, whispered (7) | Reece–Taff · "if I dig you a hole, get in it" |
+| 8a | The engine → the points | 30 | 12 | 8.02–8.05 | Pryce–Reece · fair shares |
+| 8b | The vans → the engine (the others walking up) | 35 | 14 | W8b (6) | Joe–Lofty · "You said Joe" |
+| A | Field gate → the ladder, and back | 35 each way | 14 | WA-out (6); WA-back, two variants (5) | Joe–Taff · the tree in the yard / Reece–Lofty · the lamp |
+| B | Crossing → the cottage door, and back | 25 each way | 10 | WB-out (4); WB-back, two variants (4) | Pryce–Lofty · "nothing about ham" / Pryce–Joe or Lofty–Taff |
+| C | South ditch → foot of the rise, and back | 35 each way | 14 | WC-out (6); WC-back (6) | Lofty–Taff · who stands behind whom / Joe–Lofty · a sister |
+| D | The points → the hut, and back | 25 each way | 10 | WD-out (4); WD-back, three variants (3–4) | Reece–Taff · the brew / by outcome |
+| E | The points → the farm gateway, and back | 42 each way | 17 | WE-out (7); WE-back (6) | Pryce–Reece · "that's twice you've asked" / Pryce–Lofty · what Pryce can do |
+
+Main line: 661 m in all (596 m pasture to halt, plus 65 m at the stand), 264 seconds of walking. Branch spurs: 324 m out and
+back for all five, 130 seconds.
 
 ### Where the foxhole battle sits, and why
 
@@ -248,24 +254,24 @@ level's last five minutes then belong to the train alone.
 - Camera above and behind the canopy, looking down on sandbox 2 as a map. Night, with a line of grey along the eastern
   horizon. See section 5.
 
-### Sandbox 2: the pasture (2 min)
-- **Size:** 60 x 44. **Look:** `night` blending through `sunrise`.
+### Sandbox 2: the pasture (2.5 min)
+- **Size:** 80 x 50. **Look:** `night` blending through `sunrise`.
 - **Landmarks:** flooded pasture, two drainage ditches, a pollard willow with the container hung up in it, a hedgerow bank
   with one gap, a signpost at the gap. Three landing zones: north ditch (Lofty), marsh edge (Taff), hedge corner (Joe).
 - **Light:** starts `night`; the sunrise runs during this sandbox. Men are hard to see at first and easy by the end.
 - **What happens:** free movement. A **Click** button: one click, a friend answers with two. Each man is revealed only inside
   12 m or after his reply (the radius grows to 30 m as the light comes up). The container must be cut down (tap it) before the squad can leave. Pryce is last, at the gap.
 
-### Sandbox 3: the lane and the level crossing (1.5 min)
-- **Size:** 85 x 30. **Look:** `bocage`, early light, long shadows.
+### Sandbox 3: the lane and the level crossing (2 min)
+- **Size:** 130 x 30. **Look:** `bocage`, early light, long shadows.
 - **Landmarks:** a sunken lane between banks, a field gate, a stone trough, a farm cart, the level crossing with its gates set
   across the road, a sentry hut, the keeper's cottage with smoke from its chimney and a chalk board by the door.
 - **Cover:** the banks (tall, with gaps), the cart (tall), the trough (low), two scrapes at the crossing.
 - **What happens:** two sentries. The tutorial contact: cover, fire, **Cover me**.
 - **Branches:** A by the field gate; B at the cottage.
 
-### Sandbox 4: the line (2 min)
-- **Size:** 110 x 28. **Look:** `bocage`.
+### Sandbox 4: the line (2.5 min)
+- **Size:** 210 x 28. **Look:** `bocage`.
 - **Landmarks:** single track on a low embankment, a ditch each side, telegraph poles, a brick culvert, a stalled open wagon
   with a chalk date; to the south a flak gun thumping, its tracer pale against the morning sky.
 - **What happens, in order:** Reece reads the rail. **The engine passes**: the rails tick, everyone goes into the ditch, and a
@@ -275,8 +281,8 @@ level's last five minutes then belong to the train alone.
   north ditch, through the culvert, up behind the gun.
 - **Branch:** C by the south ditch.
 
-### Sandbox 5: the outer points (1.5 min)
-- **Size:** 60 x 36. **Look:** `bocage`.
+### Sandbox 5: the outer points (2 min)
+- **Size:** 115 x 36. **Look:** `bocage`.
 - **Landmarks:** the outer points and ground frame where a long siding leaves the main line; the outer home signal, its arm at danger and rusted there; a
   water tower; a coal stage; four empty wagons; a platelayers' hut; the road coming alongside the line from a farm. The line
   falls away west toward the halt.
@@ -284,13 +290,13 @@ level's last five minutes then belong to the train alone.
 - **Branches:** D at the hut; E along the road.
 
 ### Sandbox 6: Marvaux Halt (5 min, then 1)
-- **Size:** 100 x 56. **Look:** `bocage`, the sun now well up behind the squad and in the defenders' eyes if they turn. See section 6.
+- **Size:** 140 x 56 (the position itself is 100 x 56; the rest is the approach down the bank). **Look:** `bocage`, the sun now well up behind the squad and in the defenders' eyes if they turn. See section 6.
 
 ### Sandbox 7: the train (5 min) and the stand (1 min)
 - See sections 7 and 8.
 
 ### Branch A: the orchard. Non-combat, choice by action
-- **Place:** 24 x 24, twenty metres through the field gate: old apple trees in rows, beehives, a fruit ladder against the corner tree that overlooks the line, the
+- **Place:** 24 x 24, thirty-five metres through the field gate: old apple trees in rows, beehives, a fruit ladder against the corner tree that overlooks the line, the
   road and the crossing.
 - **What it is:** a boy of about twelve up the ladder with a railway hand lamp in his lap and a green flag rolled beside it
   (lamp for the dark hours, flag for the day). The railwaymen's lookout. He will not come down and will not say what he
@@ -303,7 +309,7 @@ level's last five minutes then belong to the train alone.
   shown. Neither: Reece gives the hand danger signal, both arms raised, and it works two seconds later.
 
 ### Branch B: the keeper's cottage. Non-combat, choice by action
-- **Place:** fifteen metres from the crossing gates: cottage 8 x 6 cutaway, one room; a railway telephone on the wall, wired along the poles to the halt; outside, the
+- **Place:** twenty-five metres from the crossing gates: cottage 8 x 6 cutaway, one room; a railway telephone on the wall, wired along the poles to the halt; outside, the
   wire comes down a pole at the gable.
 - **What it is:** Madame Aubert, the crossing keeper's widow, at her table with the gate key in front of her and the
   breakfast things not touched. She set the
@@ -318,7 +324,7 @@ level's last five minutes then belong to the train alone.
   whole.
 
 ### Branch C: the flak pit. COMBAT, a decent battle (3 min)
-- **Place:** 44 x 32, thirty metres along the south ditch from the line. A light anti-aircraft gun in a round sandbagged pit on a rise; an ammunition trailer; a tent; a slit
+- **Place:** 44 x 32, thirty-five metres along the south ditch from the line. A light anti-aircraft gun in a round sandbagged pit on a rise; an ammunition trailer; a tent; a slit
   trench; a searchlight on a cart, not lit.
 - **Enemy:** six. A sentry by the trailer, three crew on the gun, two with a light machine gun in the slit trench covering the
   approach.
@@ -332,7 +338,7 @@ level's last five minutes then belong to the train alone.
 - **Costs:** noise.
 
 ### Branch D: the hut. COMBAT, very brief, then choice by action (1 min)
-- **Place:** the platelayers' hut, fifteen metres from the points, and thirty metres of siding fence.
+- **Place:** the platelayers' hut, twenty-five metres from the points, and thirty metres of siding fence.
 - **The contact:** as the squad nears the hut, two garrison men come round the end of a wagon to relieve the sentry
   inside, at ten metres. No warning, no telegraph. It is over in under thirty seconds: the wagons and the coal stage are the
   only cover, and whoever is slow goes down for a revive.
@@ -345,7 +351,7 @@ level's last five minutes then belong to the train alone.
 - **Later:** `boyHeld` marks the mines and the coal-stage route at the halt. `boyFreed` leaves one platform foxhole empty.
 
 ### Branch E: the farm. COMBAT, a decent battle (3 min)
-- **Place:** 50 x 40. A walled farmyard beside the road, thirty-five metres up the road from the points: a house with shuttered windows,
+- **Place:** 50 x 40. A walled farmyard beside the road, forty-two metres up the road from the points: a house with shuttered windows,
   a long barn with double doors, a stone well in the middle of the yard, a dung cart, a manure heap, a gateway on the road side
   and a gap in the back wall. Two lorries parked nose-out toward the halt, engines warm.
 - **Enemy:** seven. Two sentries at the gateway, three by the lorries, two in the barn loft with a view of the yard.
@@ -563,16 +569,16 @@ Counts. The total has gone up on purpose: the men now talk on every leg, in shor
 |---|---|
 | Set-piece beats, spoken (the numbered and lettered blocks) | 234 |
 | Captions | 53 |
-| Walk-and-talk runs, main line (W2a has three alternatives of five lines) | 106 |
+| Walk-and-talk runs, main line (W2a has three alternatives of five lines) | 110 |
 | Walk-and-talk runs, branch walks out and back, all variants | 68 |
 | Second-pass runs | 16 |
 | Pick-up lines | 7 |
-| Idle exchanges | 21 |
+| Idle exchanges | 25 |
 | In-cover exchanges | 28 |
-| Reply moments | 24 moments (R03 written in three forms): 12 new prompt lines, 58 reply options, 58 answers |
+| Reply moments | 27 moments (R03 written in three forms): 15 new prompt lines, 64 reply options, 64 answers |
 | "Reece says nothing" lines | 4 |
 | Tally variants (V lines and bark variants) | 16 |
-| **Spoken lines in all, excluding barks** | **628** |
+| **Spoken lines in all, excluding barks** | **651** |
 | Barks | 46 |
 
 47 of the set-piece lines are mission lines. Every walk-and-talk, idle and in-cover exchange is tagged with its pair thread.
@@ -943,7 +949,7 @@ E.12 [examine lorry bed]             REECE: Planks and rope ladders, cut to the 
 ### Walk-and-talk runs
 
 One run per leg (see the leg table in section 4). Format: `ID  SPEAKER: line`. Each header gives the leg, the pair thread and
-the purpose. Lines are paced by distance walked, about one every four metres. A run is cut by any contact, find or beat; when
+the purpose. Lines are paced by distance walked, about one every seven metres: a line every two and a half to three seconds. A run is cut by any contact, find or beat; when
 walking resumes, the man who was cut off says his pick-up line (P lines, below) and the run goes on from the next line.
 "→ R05" marks where a reply moment (next subsection) hangs off a run.
 
@@ -969,12 +975,13 @@ W2a-J.3 JOE: I counted the steps. Habit.
 W2a-J.4 REECE: I count levers.
 W2a-J.5 JOE: Then we will get on.   → R03c
 
-W2b  [leg 2b]  Lofty–Taff · the box up a tree
+W2b  [leg 2b]  Lofty–Taff · the box up a tree (Joe–Reece: he takes the rifle)
 W2b.1 LOFTY: Your box is up a tree, Rivets.
 W2b.2 TAFF: I can see that.
 W2b.3 LOFTY: Heights again.
 W2b.4 TAFF: I'm not climbing it.
 W2b.5 LOFTY: No. The corporal is.
+W2b.6 JOE: I will hold his rifle. It is the safest job.
 
 W2c  [leg 2c; opens with 2.11–2.12]  Joe–Taff · the other language is not for fun
 W2c.1 TAFF: Say something in the other one.
@@ -1003,11 +1010,12 @@ W3b.5 PRYCE: Eleven years of red ink.
 W3b.6 REECE: What do I get?
 W3b.7 PRYCE: "Sees much. Says little. Could say more."   → R06
 
-W3c  [leg 3c; follows 3.11]  Pryce–Lofty · six foot four and a half
+W3c  [leg 3c; follows 3.11]  Pryce–Lofty · six foot four and a half (Joe–Lofty: the short man's view)
 W3c.1 PRYCE: Six foot four, Bell?
 W3c.2 LOFTY: And a half, Sarge.
 W3c.3 PRYCE: Then walk in the ditch.
 W3c.4 LOFTY: I am in the ditch.
+W3c.5 JOE: I am five foot five. I have never been so comfortable.
 
 W4a  [leg 4a]  Joe–Lofty · "over there"; plants Joe's street
 W4a.1 LOFTY: Where'd you learn it, then? Their talk.
@@ -1029,7 +1037,7 @@ W4b.6 REECE: A long time to leave a wagon.
 W4b.7 JOE: You mind about wagons.
 W4b.8 REECE: Somebody has to.   → R09
 
-W4c  [leg 4c; follows the engine; cut by 4.16]  Reece–Lofty · the crow; Ellen gets a name
+W4c  [leg 4c; follows the engine; cut by 4.16]  Reece–Lofty · the crow; Ellen gets a name (Joe–Lofty: he keeps the secret, exactly)
 W4c.1 LOFTY: Crows for his wife.
 W4c.2 REECE: Passing the house. So she puts the kettle on.
 W4c.3 LOFTY: Ellen'd throw the kettle.
@@ -1037,8 +1045,9 @@ W4c.4 REECE: Ellen.
 W4c.5 LOFTY: Did I say Ellen?
 W4c.6 REECE: You said Ellen.
 W4c.7 LOFTY: Don't tell Rivets. He'll write to her.   → R11
+W4c.8 JOE: Ellen. I have it written down.
 
-W4d  [leg 4d; opens with 4.20–4.23]  Pryce–Taff · who taught him to check twice
+W4d  [leg 4d; opens with 4.20–4.23]  Pryce–Taff · who taught him to check twice (Joe–Taff)
 W4d.1 PRYCE: Morgan. Your box.
 W4d.2 TAFF: Dry, Sarge. I checked.
 W4d.3 PRYCE: Check again at the points.
@@ -1046,6 +1055,7 @@ W4d.4 TAFF: I check everything twice.
 W4d.5 PRYCE: Who taught you?
 W4d.6 TAFF: Shot-firer. Dai Pugh. Nine fingers.
 W4d.7 PRYCE: Then he taught you well. Once.
+W4d.8 JOE: Nine fingers. He kept count for you.
 
 W5a  [leg 5a]  Pryce–Joe · why the drill
 W5a.1 PRYCE: Kent. Name and number.
@@ -1056,7 +1066,7 @@ W5a.5 PRYCE: Good.
 W5a.6 JOE: You do this so I will not die, Sergeant.
 W5a.7 PRYCE: So you'll answer in your sleep.
 W5a.8 JOE: It is the same thing.
-W5a.9 PRYCE: Yes.
+W5a.9 PRYCE: Yes.   → R26
 
 W5b  [leg 5b]  Lofty and everybody · the invitation; Pryce does not answer (pays off at 7.35–7.38)
 W5b.1 LOFTY: You'll all come. After.
@@ -1084,7 +1094,7 @@ W8b.2 JOE: The guard held it. I held the guard.
 W8b.3 LOFTY: Same thing, Joe.
 W8b.4 JOE: You said Joe.
 W8b.5 LOFTY: Did I?
-W8b.6 JOE: Twice now. I counted.
+W8b.6 JOE: Twice now. I counted.   → R27
 ```
 
 #### Branch walks, out and back
@@ -1231,6 +1241,8 @@ P.7 REECE: You were saying.
 
 #### Idle exchanges (the player has stood still for twelve seconds; one at a time, in rotation, never during a fight)
 
+Twelve, so the rotation is long. Joe is in five of them.
+
 ```
 I.01  Reece–Lofty
 I.01.1 LOFTY: Corp's thinking.
@@ -1272,6 +1284,14 @@ I.09.3 PRYCE: That wasn't a question.
 I.10  Lofty–Taff
 I.10.1 LOFTY: Give us a hymn, Rivets.
 I.10.2 TAFF: Not for you. You'd join in.
+
+I.11  Reece–Joe
+I.11.1 JOE: Corporal. My watch says we are standing.
+I.11.2 REECE: Mine agrees.
+
+I.12  Joe–Taff
+I.12.1 TAFF: Joe, do they have chapels, over there?
+I.12.2 JOE: Bigger. Colder. The same hymns, slower.
 ```
 
 #### In-cover exchanges (a lull in a longer fight: nobody has fired for four seconds and the player is in cover)
@@ -1332,7 +1352,7 @@ L.T2.2 REECE: Ask me at the engine.
 
 ### Reply moments
 
-Twenty-four moments where a man speaks to Reece and the player picks a reply. R03 is written in three forms (a, b, c) and
+Twenty-seven moments where a man speaks to Reece and the player picks a reply. R03 is written in three forms (a, b, c) and
 only one is seen, depending on who was found first. Four are under pressure (R12, R17, R21, R22): two options, three words or fewer.
 
 **How it plays.** The prompt line appears as a normal bubble. Two or three small tap targets appear beside Reece, each a few
@@ -1482,6 +1502,25 @@ R24  [the stand; after 8.16 "I'll blow up your pub."]   prompt: LOFTY: Corp. Cas
   default: silence → N.1
 ```
 
+Three more for Joe, added after the first pass (numbered in the order written, placed where stated):
+
+```
+R25  [pasture; after 2.10 "It is a short sign."]   prompt: JOE: You are looking at me also, Corporal.
+  a [dry]      REECE: I'm reading the sign.          → JOE: Then we both read. Good.                     +1 joe
+  b [straight] REECE: You read fast. Useful.         → JOE: Useful. I will take useful.                  +1 joe, +1 open
+  default: silence → N.3
+
+R26  [leg 5a; after W5a.9 "Yes."]   prompt: JOE: Corporal. If I say the wrong name, you will correct me.
+  a [warm]     REECE: You won't.                     → JOE: That is not an answer. Thank you.            +1 joe, +1 open
+  b [dry]      REECE: I'll kick your ankle.          → JOE: Agreed. The left one.                        +1 joe
+  default: b
+
+R27  [the stand, leg 8b; after W8b.6 "Twice now. I counted."]   prompt: JOE: And you, Corporal? Josef, or Joe?
+  a [his own name]  REECE: Josef.                    → JOE: Yes. Thank you. Yes.                         +1 joe, +1 open
+  b [the squad's]   REECE: Joe. You earned that one. → JOE: Then I keep both. I am rich.                 +1 joe
+  default: silence → N.3
+```
+
 #### When Reece says nothing
 
 ```
@@ -1519,9 +1558,13 @@ N.4 PRYCE: Hm.
 | R22 | **Pressure**: flat wagon | Pryce | dry / warm | pryce, open |
 | R23 | The stand | Pryce | lets him off / straight | pryce, doubt |
 | R24 | The stand | Lofty | for Lofty / for Taff / lets them in | lofty, taff or open |
+| R25 | Pasture, the signpost | Joe | dry / straight | joe, open |
+| R26 | Leg 5a, after the drill | Joe | warm / dry | joe, open |
+| R27 | The stand, leg 8b | Joe | his own name / the squad's | joe, open |
 
-By man asking: Pryce 8, Taff 7 (8 if he was found first), Lofty 5 (or 6), Joe 3 (or 4); R08 is asked by Lofty but is about
-Joe and answered by him.
+By man asking: Pryce 8, Taff 7 (8 if he was found first), Joe 6 (or 7), Lofty 5 (or 6). R08 is asked by Lofty but is about
+Joe and answered by him, which makes Joe's seven in every run. In play order Joe's are R25, R03c, R08, R09, R26, R17, R20,
+R27.
 
 #### What the tallies change
 
@@ -1538,7 +1581,7 @@ V.02 {doubt = 0}   before 5.15       PRYCE: You've been quiet since that wagon, 
 V.03 {open >= 4}   before 5.12       LOFTY: Go on, Corp. What is it with you and tail lamps?
 V.04 {doubt >= 2}  replaces 6.29     PRYCE: You said. Twice. I laid it anyway. Signals: stop him here.
 V.05 {doubt = 0}   after 6.27        PRYCE: You saw it on the line, didn't you.
-V.06 {joe >= 3}    after 7.15        JOE: Corporal. Mind the sergeant for me.
+V.06 {joe >= 4}    after 7.15        JOE: Corporal. Mind the sergeant for me.
 V.07 {taff >= 3}   replaces 7.32 end TAFF: ...Lofty: my belt. Dan, say when she bunches.
 V.08 {lofty >= 3}  after 7.37        LOFTY: You too, Corp! Thin for you!
 V.09 {pryce < 3}   replaces 7.43     PRYCE: Mine. Don't move, Corporal.
@@ -1663,9 +1706,10 @@ corner. The aircraft and the train both depend on the rotation buttons.
   - **A queue of runs keyed to legs.** Entering a leg queues its run. A leg already walked queues its second-pass run
     instead; a leg with neither falls back to the idle rotation. Branch spurs have an out run and a back run, the back run
     chosen by the flags the branch just set.
-  - **Pacing by distance.** The next line of a run is released when the player has walked about four metres since the last
-    one, and not less than 1.4 seconds after it. So the talk keeps step with the walking: stop, and it stops after the
-    current line; run, and it runs. If the leg ends with lines left, they play at 1.8 seconds each while the squad forms up,
+  - **Pacing by distance.** The next line of a run is released when the player has walked about seven metres since the last
+    one, and not less than 2.2 seconds after it: a comfortable line every two and a half to three seconds at walking pace. So the talk keeps step with the walking: stop, and it stops after the
+    current line; run, and it runs. If the leg ends with lines left (legs are cut to finish one line short, so the last line lands on arrival), they play at
+    2.6 seconds each while the squad forms up,
     unless the next beat cuts them.
   - **Interruption and resume.** Any scripted beat, contact, examine or bark of the "man down" group cuts a run at once, in
     the middle of a bubble if need be. When walking resumes on the same leg, the man who was cut off says a pick-up line
@@ -1758,8 +1802,8 @@ Each ends in something that can be played or seen on the prototypes page.
 ### Risks to settle early
 - **Bubbles everywhere.** With talk on every leg the screen could fill with paper. The single speech channel, the small
   walk-and-talk bubble and the two-bubble limit are what prevent it; test them on a phone before writing more lines.
-- **Reading speed.** One short line every 1.6 seconds is fast. If testers cannot keep up, widen the spacing to five metres
-  and trim each run by a line or two rather than slowing the walk.
+- **Reading speed.** Runs are paced at a line every seven metres, about 2.8 seconds. If that is still quick on a phone, widen
+  to eight metres and let the last two lines of each run land at the stop; do not slow the walk.
 - **Replies on a phone.** Tap targets beside a moving character, under a thumb that is also steering. Test R03 and one
   pressure moment on a real phone before building the other twenty.
 - **The train's draw cost.** Seven detailed vehicles, a lorry, people. Merge each vehicle per material; animate only wheels,

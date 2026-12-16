@@ -578,8 +578,12 @@ export function character(app, opts) {
  * Typed speech bubble that follows a world point. Lines are queued; each key is said at most once.
  * anchor(out) must write the world position to point the tail at (usually a head).
  */
-export function caption(app, anchor) {
+export function caption(app, anchor, opts = {}) {
   const el = $('say');
+  // compact: for scenes where the playfield must stay readable (combat). A small see-through strip that hangs BELOW the
+  // speaker's feet instead of a paper bubble above his head, so it never covers what he is looking at or shooting at.
+  const compact = !!opts.compact;
+  el.classList.toggle('compact', compact);
   const a = $('sayA');
   const b = $('sayB');
   const queue = [];
@@ -628,6 +632,13 @@ export function caption(app, anchor) {
     const s = app.toScreen(pos.x, pos.y + 0.5, pos.z);
     const w = el.offsetWidth;
     const bx = THREE.MathUtils.clamp(s.x + w * 0.18, w / 2 + 10, innerWidth - w / 2 - 12);
+    if (compact) {
+      const f = app.toScreen(pos.x, pos.y - (opts.drop ?? 1.9), pos.z);
+      const cx = THREE.MathUtils.clamp(f.x, w / 2 + 8, innerWidth - w / 2 - 8);
+      const cy = Math.min(innerHeight - el.offsetHeight - 120, f.y + 12);
+      el.style.transform = `translate(${Math.round(cx - w / 2)}px, ${Math.round(cy)}px)`;
+      return;
+    }
     const by = Math.max(el.offsetHeight + 46, s.y - 16);
     el.style.transform = `translate(${Math.round(bx - w / 2)}px, ${Math.round(by - el.offsetHeight - 18)}px) rotate(-1deg)`;
     el.style.setProperty('--tx', `${THREE.MathUtils.clamp(s.x - (bx - w / 2), 22, w - 22)}px`);

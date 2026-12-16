@@ -723,7 +723,7 @@ export function ww2(options = []) {
     note: '',
   };
   app.state = S;
-  const say = caption(app, (out) => sol.headPos(out));
+  const say = caption(app, (out) => sol.headPos(out), { compact: true });
   const hpMeter = hud.meter('health', 10);
   const meter = hud.meter('pinned', 10);
   const roundsTag = hud.tag('rounds 8');

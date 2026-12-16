@@ -33,6 +33,10 @@
   /* speech bubble: typed paper with a hard offset shadow (same construction as the city demo, system font) */
   #say { position: fixed; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(340px, 78vw); padding: 11px 14px 9px; background: var(--paper); color: var(--ink); font: 16px/1.34 ui-monospace, Menlo, Consolas, "Courier New", Courier, monospace; letter-spacing: .01em; border: 3px solid var(--ink); border-radius: 4px 16px 4px 16px; box-shadow: 6px 6px 0 var(--a1), -3px -3px 0 var(--a2); pointer-events: none; opacity: 0; transition: opacity .22s; will-change: transform; }
   #say.on { opacity: 1; }
+  /* compact: a small see-through strip under the speaker, for combat */
+  #say.compact { max-width: min(230px, 60vw); padding: 4px 8px 3px; font-size: 12.5px; line-height: 1.25; text-align: center; color: #f4efe2; background: rgba(12, 14, 18, .62); border: 1px solid rgba(244, 239, 226, .35); border-radius: 3px; box-shadow: none; }
+  #say.compact.on { opacity: .92; }
+  #say.compact::before, #say.compact::after { display: none; }
   #say::before, #say::after { content: ""; position: absolute; left: var(--tx, 40px); top: 100%; border: solid transparent; }
   #say::before { margin-left: -13px; border-width: 17px 13px 0 3px; border-top-color: var(--ink); }
   #say::after { margin-left: -8.5px; margin-top: -4px; border-width: 12px 8px 0 1px; border-top-color: var(--paper); }
