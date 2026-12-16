@@ -128,7 +128,7 @@ world = createWorld(app, {
     reece.stop();
     const t = state.tally;
     const flags = Object.keys(state.flags).filter((k) => state.flags[k]).join(', ') || 'none';
-    hud.panel(`<b>End of phase 1</b><br>The line comes next.<br><br>Lines said: ${talk.transcript.length}<br>Replies: ${Object.keys(state.replies).length}<br>` +
+    hud.panel(`<b>End of phase 2a</b><br>Aircraft to the crossing. The fight and the line come next.<br><br>Replies: ${Object.keys(state.replies).length}<br>` +
       `Pryce ${t.pryce} · Lofty ${t.lofty} · Joe ${t.joe} · Taff ${t.taff}<br>doubt ${t.doubt} · open ${t.open}<br>Flags: ${flags}`);
     state.save();
   },

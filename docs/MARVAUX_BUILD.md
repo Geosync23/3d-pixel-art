@@ -3,32 +3,35 @@
 The WWII test level from `docs/WW2_CAMPAIGN.md`, built in phases. This file says what exists, how it is put together, and how
 the next phases plug in. The script and design live in the campaign document; this file never repeats them.
 
-## Phase 1 (built): the level shell and the talk systems
+## Phase 2a (built): aircraft to the level crossing, on real ground, without the fight
 
-A grey-box of **sandbox 2 (the pasture)**, **sandbox 3 (the lane and the level crossing)**, **branch A (the orchard)** and
-**branch B (the keeper's cottage)**, with every system the talk needs. No fights, no sound, no sunrise, no aircraft.
+One continuous stretch: **sandbox 0 (the aircraft)**, **sandbox 1 (the descent)**, **sandbox 2 (the pasture, with the regroup
+and the sunrise)**, **sandbox 3 (the lane and the crossing)**, **branch A (the orchard)** and **branch B (the keeper's
+cottage)**. The contact at the crossing is still a marked placeholder. No sound; an `events` emitter is there for it.
 
 ```bash
 npx vite build -c vite.marvaux.config.js     # -> build/marvaux/index.html, one self-contained file, no network
 node src/marvaux/script/check.mjs            # script and map agree? line counts, leg lengths against the table
-node tools/shot-marvaux.js [outDir] [wide|phone]   # drives the whole of phase 1 headlessly and checks the transcript
+node tools/shot-marvaux.js [outDir] [wide|phone]   # drives the whole stretch headlessly and checks the transcript
 ```
 
 Open `build/marvaux/index.html`. Address options, joined with hyphens: `#new` starts again, `#480` (230, 360, 480, 640) sets
-the resolution, `#new-taff` or `#new-joe` chooses who was found first (it changes leg 2a's run and reply).
+the resolution. The buttons are the combat module's: Turn ◀, Turn ▶, Resolution, plus Start again and whatever the moment
+needs (Jump, Cut away, Click).
 
 ### What you do in it
 
-Tap or hold to walk. The four men follow. They talk on every stretch; now and then one of them says something to Reece and
-two or three replies appear beside him. Blinking diamonds mark things to look at or use. The yellow line at the top is the job.
-
-- Pasture: Lofty is with you. Walk to Taff, then toward the willow (Joe is found on the way), cut the container down, go to
-  the gap in the hedge where Pryce is, read the signpost, look at Pryce's map, leave through the gap.
-- Lane: down to the field gate (the orchard is through it), on to the crossing. The contact there is a placeholder: its lines
-  play and the two sentries go down. Look at the gates and the chalk board. The cottage is up the road past the crossing.
-  The track bed leads off the end, and phase 1 stops there with a summary.
-- Orchard: the boy up the ladder. Tap his lamp to take it, or walk away.
-- Cottage: tap the telephone pole (once to look, again to cut the wire), go in, or do neither.
+- Aircraft: red light. Tap men and things to look; stand up, hook up, check the man in front, answer Lofty and Pryce; the
+  lamp goes green; walk to the door; Jump.
+- Descent: hold on the side you want to drift toward. Where you come down, how hard, and whether you were seen are carried
+  into the pasture.
+- Pasture: night. Cut away the canopy. Click, and wait for two back; walk toward the answer. The first man found sets the
+  form of leg 2a. Each man found moves the clock on, so the sun comes up during the regroup. Three in: the container in the
+  willow, then the sergeant at the gap. The wheat parts as the men go through it.
+- Lane: the sunken lane winds down to the field gate (orchard), on to the crossing (placeholder contact), cottage up the
+  road beyond it, track bed off the end, where this build stops with a summary.
+- Orchard: the boy in the tree with his lamp. Take it, or walk away.
+- Cottage: the telephone pole (look, then cut), go in to Madame Aubert, or do neither.
 
 ### Files
 
@@ -36,22 +39,70 @@ two or three replies appear beside him. Blinking diamonds mark things to look at
 marvaux.html                 page shell and all CSS (bubbles, reply targets, objective, caption strip)
 vite.marvaux.config.js       build config
 src/marvaux/
-  main.js                    entry: app, light, camera, input, buttons, the debug handle window.__marvaux
-  state.js                   flags, the six numbers, replies chosen, what has happened, who has joined; save and resume
-  squad.js                   the five men (builders copied from the drop vignette) and how four follow the fifth
+  main.js                    entry: app, lights, camera, input, buttons, the debug handle window.__marvaux
+  state.js                   flags, the six numbers, replies, what has happened, who has joined, the drop and landing; save
+  events.js                  the emitter sound will listen to (list below)
+  squad.js                   the five men, night and day tints, how four follow the fifth and keep apart
   talk.js                    THE TALK RUNNER: one speech channel, beats, replies, walk-and-talk, filler, idle
-  ui.js                      bubbles, caption strip, objective, toasts, reply tap targets, the stepped fade
-  world.js                   one sandbox live: loading, legs and progress, triggers, hotspots, the action lists
-  ground.js                  adapter over src/proto/landscape.js (the only file that knows what draws the ground)
-  props.js                   grey-box props by kind (container, signpost, gates, cottage, pole, figures ...)
+  ui.js                      bubbles with the speaker's name, caption strip, objective, toasts, floats, replies, the fade
+  world.js                   one sandbox live: loading and teardown, legs, triggers, hotspots, the action lists
+  ground.js                  adapter over src/proto/landscape.js and daylight.js (the only file that draws ground)
+  props.js                   props by kind (container, signpost, gates, hut, cottage cutaway, pole, figures ...)
+  regroup.js                 the pasture's mechanic: chute, clicker, answers, sight radius, finding, the clock
+  scenes/                    self-running sandboxes: aircraft.js, descent.js (spots.js: tap targets in the cabin)
   level/                     sandboxes as data: pasture.js, lane.js, orchard.js, cottage.js, index.js
-  script/                    the script as data: lines.js (beats), runs.js (W, S, P, I), replies.js (R, N, V),
-                             index.js (lookups, conditions, validate), check.mjs (node validator)
+  script/                    the script as data: lines.js, runs.js, replies.js, index.js, check.mjs
 tools/shot-marvaux.js        headless driver and checks
 ```
 
-Read-only imports from elsewhere: `src/proto/kit.js` (app shell, character, batcher, input, hud), `src/proto/palettes.js`
-(the `bocage` look), `src/proto/landscape.js` (through `ground.js`), three.js. Nothing outside the files above was changed.
+Shared with the prototypes page, one source of truth each: `src/proto/drop-plane.js` (`buildPlane`), `drop-field.js`
+(`buildMap`, `canopy`, `buildPasture`), `landscape.js`, `landscape-dress.js`, `daylight.js`, `kit.js`, `palettes.js`. The
+aircraft and descent *logic* is written twice (once in `drop.js` for the Drop tab, once in `scenes/`); only the scene
+builders are shared. Nothing is imported from `ww2.js`.
+
+### Two kinds of sandbox
+
+A **scene** exports `{ id, scene: true, enter(ctx) }` and runs itself: `enter` builds, returns `{ tick, tap, hold, release,
+dispose }`, and calls `ctx.world.load(next, entry)` when it is over. The aircraft and the descent are scenes. A **data
+sandbox** exports `{ id, prepare(state) }` and is run by `world.js`; it may name a `mechanic` (the pasture names `regroup`).
+Either way `world.teardown()` disposes everything on the way out.
+
+### Free legs
+
+A leg normally is a line on the ground and the run is paced by progress along it. In the pasture he may walk anywhere, so
+legs 2a and 2b are `free`: `{ id, free: true, length, when, until, runs }`, paced by the distance walked while `when` holds.
+If a leg ends while a beat is still being said, its run is owed and plays as a `tail`.
+
+### Ground, dressing and light
+
+`ground.js` builds a landscape from a sandbox's `ground` data (or calls `spec.builder(app)`), dresses it, and makes the
+daylight controller. Additions to `src/proto/landscape.js`, all backward compatible:
+
+- `opts.patch { lush, dry }`: thresholds of the noise blotches (set `{ lush: 0, dry: 1 }` for none);
+  `L.field('pasture', rect, { plain: true })`; `L.scatter({ tufts: false })`.
+- `L.area(tone, { x, z, rx, rz, wobble, lobes, dip })`: a deliberate patch of tone with a wandering edge.
+- `L.solid(rect)`: a rect that blocks walking. `L.dispose()`. `L.batchSoft`.
+- From `landscape-dress.js`: `L.bush(kind, x, z, o)` (round, bramble, gorse, elder, thorn, sapling), `L.clump`,
+  `L.fence('rail', points, { broken, gaps, stile })`, `L.prop(kind, x, z, o)` (hayrick, haycock, well, shrine, woodpile,
+  trough, stile, barrel, waterbutt, churns, cartwheel, scarecrow, beehive, bench, stump, log, cart, pump),
+  `L.dress(rules)` with `HOUSE_DRESS` as the default rule set, `L.dressing` (counts).
+- A rule is `{ what, where, density, cluster, in, within }`: ticks and clumps on meadow, nettle and parsley and bushes at
+  boundaries, reeds at water, poppies at a crop's edge, clumps and stones along paths, puddles in ruts, branches under
+  trees, a bush in a corner. Everything goes through the landscape's batchers: dressing adds no draw calls of its own.
+
+Why phase 1 looked muddy, and what the rules are now: the sun stood at about 18 degrees, which put flat ground in the dark
+band of the toon ramp and drew every man's shadow as a long thin dark line from his feet (the "green line"). The combat
+field's sun is at 29 to 34 degrees. So: **sun at 30 degrees or more**; plain greens with a few deliberate `L.area` shapes
+instead of noise blotches; no thin same-coloured tufts (they only show as outline squiggles); lane floor one step lighter
+than stock mud so khaki reads on it. `daylight.js` gained `SUNRISE_PEACH` (the rose keys turned toward peach and
+desaturated); `kit.js` gained `app.run(seconds, dt)` and `character().dispose()`.
+
+### Events (for sound, later)
+
+`events.on(name, fn)`; `events.log` keeps the last ones. Emitted now: `sandbox:enter`, `footstep { who, surface }`,
+`cabin:start`, `cabin:flak`, `cabin:stand`, `cabin:hook`, `cabin:lamp`, `cabin:exit`, `jump`, `canopy:open`,
+`descent:holed`, `descent:light`, `landing`, `chute:cut`, `click`, `found`, `container:down`, `reply:open`, `reply:choose`,
+`line`, `fade`.
 
 ### Sandboxes as data
 
@@ -128,53 +179,42 @@ and the asker's noticing line, or silence and nothing. The choice moves the numb
 `doubt`, `open`) and is remembered by id. Who walks at Reece's shoulder is the man with the highest number (ties: Pryce),
 except that the speakers of the run in progress close up to him first.
 
+
 ### Debug handle
 
 `window.__marvaux`: `step(s)` / `run(s)` (with and without drawing; set `app.paused = true` first), `runUntil(fn, max)`,
-`jump(sandbox, entry)`, `place(x, z)`, `walk(points)`, `walkLeg(id)`, `use(hotspotId)`, `choose(key)`, `autoReply`
-(`{ R05: 'b' }`), `setFlag`, `setTally`, `transcript()` (every line with time, sandbox, leg, metres along it, distance
-walked), `legLog()`, `snapshot()`, `silence`, `check`.
+`jump(sandbox, entry)`, `place(x, z)`, `walk(points)`, `walkLeg(id)`, `use(hotspotId)`, `press(label)`, `choose(key)`,
+`autoReply` (`{ R05: 'b' }`), `setFlag`, `setTally`, `transcript()`, `legLog()`, `snapshot()`, `silence`, `perf()`, `check`,
+`events`.
 
 ### What the headless check covers, and what it cannot
 
-It walks every leg, takes a reply by a real tap and others by the handle, lets two time out, has a run cut and resumed,
-plays both branches with every outcome (lamp taken, walked away; wire cut then in, in with the wire whole, walked past),
-crosses the sandbox boundaries, reloads mid-way, and tries the other two forms of leg 2a. It asserts: no page errors; the
-script validates; no overlapping speech; every line said is in the script; no silent walking over 4 s; run lines 2.5 to 3 s
-apart on average and never under 2.2 s.
+At 1400x800 and 420x860 it plays aircraft, descent, regroup with the sunrise, lane, both branches, the crossing placeholder
+and the end card, reloading in every sandbox to check the save resumes there; on the wide screen it then plays the other
+outcomes (orchard walked away; cottage with the wire whole; cottage walked past) and the other two forms of leg 2a. It
+asserts: no page errors; the script validates; no overlapping speech; every line said is in the script; no silent walking
+over 4 s once somebody is with him; run lines 2.5 to 3 s apart on average and never under 2.2 s; the renderer holds no more
+geometry than the scene has after round trips to the branches. It prints draw calls and triangles per sandbox.
 
-It cannot say whether the talk is comfortable to read at that pace, whether the bubbles feel in the way, whether the reply
-timeouts are fair, or how the walking feels. Nobody has played this yet.
+It cannot say whether the talk is comfortable to read, how walking, steering and the clicker feel, what the frame rate is on
+a phone (it renders in software), or whether touch targets are comfortable. Nobody has played this yet.
 
-### Rough edges in phase 1
+### Rough edges in phase 2a
 
-- The regroup itself (click, and wait for two) is not here: the pasture starts with the first man found. The drop vignette
-  has that mechanic and is the natural front end.
-- The tutorial contact at the crossing is a marked placeholder. Line 3.08 ("Cover me, first use") never plays.
-- The sunrise lines 2.15a and 2.15b play, but the light does not change: every sandbox is the `bocage` look with its own sun.
-- Props are grey-box. The boy sits in the air beside the tree; Madame Aubert sits near her table, not at it.
-- Followers walk the leader's trail with no collision of their own; they can clip a wall corner or each other.
-- A beat queued by walking into a trigger waits for the talk in progress, so an exit can take a moment to answer if somebody
-  is mid-sentence.
-- The "three seconds after a beat" and "pinned" limits on replies are not implemented (nothing in scope needs them yet).
-- Objective wording is this build's, not the script's.
+- The contact at the crossing is a placeholder. Line 3.08 never plays; line 0.20 is not spoken (R02's option carries it).
+- No pathfinding: a tap across a hedge walks him into it. Gaps and gates are where the paths go.
+- The pasture is 70 by 50 m, not 80 by 50. Leg 3a is 69 m against the table's 55 (lengthened so W3a is not compressed).
+- Joe hung in the hedge is not staged; the stalled-wagon tease belongs to sandbox 4; the chalk board is on the crossing hut.
+- The "no reply while pinned" rule waits for the fight. Idle exchanges are off inside the two scenes.
+- At first light the flooded corner of the pasture reads as one large pale shape.
+- The bubbles are still this build's own (`ui.js`), not moved into `kit.js`.
+- Objective wording is this build's, not the script's, wherever the script gives none.
 
 ## How the next phases plug in
 
 | Phase | What it adds | Where it plugs in |
 |---|---|---|
-| Fights | The crossing contact, then the line's picket, branches C, D, E and the halt | A sandbox's `cover` and `enemies` lists feed `src/proto/ballistics.js` (`createWorld` with `ground.heightAt` as its height function and blockers from `props`/`solids`) and `src/proto/firefight.js`. A new action `{ fight: 'crossing' }` starts it and resolves when it is won, exactly as `{ say }` resolves when it has been said; the placeholder in `level/lane.js` is that action's slot. While a fight is on, `talk.walk` is not fed (runs wait), barks and in-cover exchanges go through `talk` as two more sources (priorities are already ordered for them), and hold-to-fire replaces hold-to-walk in `main.js`'s input. Squadmates leave `squad.js`'s follow and take slots; `{ join }` puts them back. |
-| Real ground per sandbox | Richer, bespoke dressing | Only `ground.js` and each sandbox's `ground` data. The interface the rest uses is `heightAt`, `blocked`, `slow`, `clampTarget`, `maxView`, `dispose`. |
-| Sunrise | Night to morning across the pasture | `src/proto/daylight.js` driven from a new action `{ daylight: 0..1 }` or a per-sandbox clock; `main.js` owns `sun` and `sky` and hands them over. Needs the palette to step, so the squad's and props' materials must come from ramps the daylight controller recolours (they already use `app.T` / `app.G` with ramp colours). |
-| Aircraft and descent | Sandboxes 0 and 1, and the regroup | The drop vignette (`src/proto/drop*.js`) already plays them. Either port its three phases in as sandboxes with their own `build`, or have it hand over: it writes `firstFound`, landing accuracy and "spotted" into this state and loads `pasture` at `start`. Sections 0 and 1 of the script are already transcribed here, and R01 and R02 with them. |
-| The rest of the main line | Sandboxes 4 to 8, the train | New files in `level/`, the rest of section 9 in `script/`. The train needs moving platforms: legs and triggers measured in the train's frame, which `world.js` does not do yet. |
-| Shared with the detective game | One script runner for both | `talk.js`, `ui.js` and `script/index.js` know nothing about soldiers; the detective introduction's beats and hotspots are the same shapes. |
-
-## What is wanted from the modules this build only reads
-
-- `src/proto/kit.js`: a way to remove a `character` (it registers its own tick; `props.js` splices it out of `app.ticks` by
-  hand); a `step` that does not draw (the check steps `app.ticks` itself); `caption()` is single-speaker, so this build has
-  its own bubbles in `ui.js`.
-- `src/proto/landscape.js`: a `dispose()` (today `ground.js` removes `L.group` and frees its geometry); a way to mark a
-  rect as solid (the cottage walls are checked in `ground.js`); trees planted by `L.tree` are solid by default, which is
-  right for the willow but should be noted by anyone placing them on a path.
+| The crossing fight | The tutorial contact | An action `{ fight: 'crossing' }` in the `crossing` trigger of `level/lane.js`, resolving when the fight is won exactly as `{ say }` resolves when said. `lane.js` already lists `cover` and `enemies`. Needed from the combat module, as importable pieces rather than the body of `ww2.js`: (1) a fight controller that takes a height function, blockers and cover points and owns enemies, shots, suppression and hits (`ballistics.js` and `firefight.js` are most of this); (2) the hold-to-fire and reticle input as a mode `main.js` can switch to; (3) squadmates taking cover slots and firing, in place of `squad.js`'s follow, with `{ join }` putting them back; (4) cover derived from landscape features (bank, wall, trough, cart) instead of ww2's own field; (5) weapon and hit feedback, camera feel and sound hooks, fed through `events`; (6) "pinned", "down" and "won" as states the talk runner can read, so barks go through `talk` as one more source and replies stay shut while pinned; (7) dispose. |
+| The rest of the main line | Sandboxes 4 to 8, the train | New files in `level/`, the rest of the script in `script/`. The train needs legs and triggers measured in a moving frame, which `world.js` does not do yet. |
+| Sound | Everything | Listen on `events`; nothing else needs to change. |
+| Shared with the detective game | One script runner for both | `talk.js`, `ui.js` and `script/index.js` know nothing about soldiers. |

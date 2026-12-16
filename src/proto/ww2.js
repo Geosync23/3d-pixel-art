@@ -671,7 +671,9 @@ export function ww2(options = []) {
   // ---------- state ----------
   // The weapon in his hands: one of PLAYER_WEAPONS (ww2-weapons.js), changed from the Weapon button or keys 1, 2, 3.
   // RIFLE reads through to it, so the code written when there was only a rifle follows whichever is selected.
-  let ARM = PLAYER_WEAPONS[0];
+  // He starts with the Thompson (the owner's choice); restart keeps whatever is in his hands.
+  let ARM = PLAYER_WEAPONS.find((w) => w.key === 'thompson') || PLAYER_WEAPONS[0];
+  const SHOW_AIM = false;
   const RIFLE = {
     get mag() { return ARM.mag; },
     get reload() { return ARM.reload; },
@@ -1814,7 +1816,9 @@ export function ww2(options = []) {
     // the line of fire and the reticle. Shown while the fire is held and for a moment round a tap-shot, whatever the
     // state of the weapon: reloading and "no clear shot" are things the reticle says.
     const tapShot = PL.burstLeft > 0 || app.time - PL.shotT < 0.35;
-    const show = PL.hasAim && (PL.fireHeld || tapShot) && S.mode === 'free';
+    // The owner tried the reticle and the line of fire and decided against both: nothing is drawn while aiming.
+    // The code below and ww2-reticle.js are kept so it can be compared again; set SHOW_AIM to true to see it.
+    const show = SHOW_AIM && PL.hasAim && (PL.fireHeld || tapShot) && S.mode === 'free';
     S.aimShown = show;
     reloadMax = PL.reloadT > 0 ? Math.max(reloadMax, PL.reloadT) : 0;
     if (show) {
