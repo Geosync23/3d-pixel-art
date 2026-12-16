@@ -1838,8 +1838,13 @@ export function ww2(options = []) {
       // the finger is on him or short of him: the trace runs on past him with arrows, and he is told once
       let past = false;
       if (PL.target && PL.fingerPt && !PL.script) {
+        // short of him on the ground, or on top of him on the screen (where a thumb would hide him)
         const fl = Math.hypot(PL.fingerPt.x - sol.x, PL.fingerPt.z - sol.z);
-        past = fl < Math.hypot(PL.target.ch.x - sol.x, PL.target.ch.z - sol.z) + 0.9;
+        past = fl < Math.hypot(PL.target.ch.x - sol.x, PL.target.ch.z - sol.z) - 0.3;
+        if (!past && PL.finger) {
+          const sc = app.toScreen(retAim.x, retAim.y, retAim.z);
+          past = Math.hypot(sc.x - PL.finger.x, sc.y - PL.finger.y) < 46;
+        }
       }
       pastT = past ? pastT + dt : 0;
       if (pastT > 0.6) say.once('past', 'Aim past him. Let the sights come back onto him.');

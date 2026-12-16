@@ -179,6 +179,34 @@ const DRIVERS = {
       for (const t of a.trace) n[`${t.cat}:${t.name}`] = (n[`${t.cat}:${t.name}`] || 0) + 1;
       return JSON.stringify({ played: a.trace.length, by: n, peakVoices: a.peakVoices, dropped: a.dropped });
     }));
+    // rate of fire: hold each weapon for 3 s at 60 and at 20 frames a second; every interval must be within 2% of 60 / rpm
+    const rates = await ev(() => {
+      const a = window.__proto;
+      const s = a.state;
+      const out = [];
+      for (const fps of [60, 20]) {
+        for (let i = 0; i < s.weapons.length; i++) {
+          const w = s.weapons[i];
+          s.setWeapon(i);
+          s.fireAt(null);
+          a.step(3.2, 1 / fps);
+          if (s.player.ammo < w.mag) { s.reload(); a.step(w.reload + 0.3, 1 / fps); }
+          s.shotLog.length = 0;
+          s.fireAt({ x: s.soldier.x + 14, y: 1.3, z: s.soldier.z + 2 });
+          a.step(3, 1 / fps);
+          s.fireAt(null);
+          const t = s.shotLog.slice();
+          const d = t.slice(1).map((x, k) => x - t[k]);
+          const want = 60 / w.rpm;
+          const worst = d.length ? Math.max(...d.map((x) => Math.abs(x - want) / want)) : 1;
+          out.push({ weapon: w.name, fps, rounds: t.length, want: +want.toFixed(4), worstPct: +(100 * worst).toFixed(3), ok: d.length > 1 && worst <= 0.02 });
+        }
+      }
+      s.setWeapon(0);
+      return out;
+    });
+    for (const r of rates) log(`rate of fire ${r.ok ? 'OK  ' : 'FAIL'} ` + JSON.stringify(r));
+    if (rates.some((r) => !r.ok)) log('RATE OF FIRE ASSERTION FAILED');
     log('end: ' + await state() + ' | panel: ' + JSON.stringify((await p.textContent('#panel')).slice(0, 160)) + ' ' + JSON.stringify(await ev(() => window.__proto.stats())));
   },
   async breach(p, shot, log, { w, h }) {

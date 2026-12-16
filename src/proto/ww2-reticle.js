@@ -80,8 +80,8 @@ export function createReticle({ scene, P, groundY }) {
   }
 
   // ---- the trace on the ground: dashes, each with a dark underlay so it shows on snow ----
-  const dash = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.05, 0.52), CHALK_G, DASHES);
-  const dashEdge = new THREE.InstancedMesh(new THREE.BoxGeometry(0.24, 0.04, 0.66), EDGE_G, DASHES);
+  const dash = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.05, 0.6), CHALK_G, DASHES);
+  const dashEdge = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.04, 0.76), EDGE_G, DASHES);
   for (const m of [dash, dashEdge]) {
     m.frustumCulled = false;
     m.castShadow = false;
@@ -198,12 +198,14 @@ export function createReticle({ scene, P, groundY }) {
     camUp.set(0, 1, 0).applyQuaternion(o.camera.quaternion);
     const raise = o.raise || 0;
     sight.position.copy(o.aim).addScaledVector(camUp, raise);
-    sight.scale.setScalar(o.size || 1);
+    // 1.25: the ring is about 1.3 m across, which is 30 big pixels at 480 lines and 14 at 230
+    const scale = 1.25 * (o.size || 1);
+    sight.scale.setScalar(scale);
     tether.visible = pip.visible = raise > 0;
     if (raise > 0) {
       pip.position.copy(o.aim);
       pip.quaternion.copy(o.camera.quaternion);
-      const gap = Math.max(0.1, raise - 0.6 * (o.size || 1));
+      const gap = Math.max(0.1, raise - 0.6 * scale);
       tether.position.copy(o.aim).addScaledVector(camUp, gap / 2);
       tether.quaternion.copy(o.camera.quaternion);
       tether.scale.y = gap;

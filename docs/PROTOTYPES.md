@@ -183,39 +183,61 @@ driver in a look.
 - On a phone the bottom rows of buttons take a fifth of the screen.
 - No sound.
 
+### Weapons and rate of fire
+
+The player's weapon is one entry of `PLAYER_WEAPONS` in `src/proto/ww2-weapons.js`, changed with the **Weapon** button or
+keys 1, 2, 3. Each keeps its own magazine. The HUD shows its name, rounds and a rate tag.
+
+| | Mode | Rounds a minute | Magazine | Reload | Damage | Spread: cover / kneel / run | Effective range |
+|---|---|---|---|---|---|---|---|
+| M1 rifle | semi (repeats while held) | 165 | 8, with the ping on the last | 2.0 s | 60 | 0.004 / 0.026 / 0.085 | 60 m |
+| Thompson | automatic | 680 | 30 | 1.6 s | 20 | 0.03 / 0.045 / 0.1 | 24 m |
+| BAR | automatic | 520 | 20 | 2.8 s | 48 | 0.01 / 0.035 / 0.11 | 50 m |
+
+Squadmates fire an M1 every 0.85 s, riflemen a bolt-action every 1.7 s, the machine gun 500 rounds a minute in bursts.
+
+**How the rate is kept.** A round is due at an exact simulation time (`PL.nextShot`); every round due by the end of a frame
+is fired in that frame with its own time, and `60 / rpm` is added, so the remainder carries over. Nothing about the frame, the
+camera or the animation decides when a round leaves. Coming up to fire waits once for him to settle and rise; after the first
+round of a hold it does not ask again. The same accumulator runs the squad, the riflemen and the machine gun. Before this,
+each shooter reset a countdown to a fixed value after firing and fired on the first frame it reached zero, so the real
+interval was rounded up to a whole number of frames and changed with the frame rate.
+
+**One sound a round, on time.** Every round passes `fxApi.tracer` with its time; `audio.at(simTime)` turns that into a time on
+the audio clock a fixed 90 ms ahead, so a round that fell between two frames is still heard at its own moment. The player's
+category has a cap of 24 voices, which a magazine cannot reach, so none of his rounds is ever dropped.
+
+`tools/shot-proto.js` holds each weapon for 3 s at 60 and at 20 frames a second and fails if any interval is more than 2% from
+`60 / rpm`. Measured: 0.000% for all three at both rates.
+
 ### Sound
 
 Started by the first tap on the field (never by a corner button). **Sound** reads "on" only while audio is really running.
 **Guns** cycles `lo-fi` (default) / `heavy lo-fi` / `clean`.
 
-- **Weapons are synthesised**, in the style of the owner's Dropship game (`src/audio.js` there): each sound is a few short
-  noise bursts through a sweeping filter plus a tone with a falling pitch. `src/proto/ww2-sound.js` holds Dropship's recipes
-  copied line for line (`DROPSHIP`) and this game's weapons as small changes to them (`WEAPONS`): the player's and squad's
-  semi-automatic rifle (Dropship's player shot, lower, with a longer tail), the riflemen's bolt-action (Dropship's enemy shot
-  with a sharper crack), and the machine gun (one tight short round every 0.09 s with a mechanical tick). Also from Dropship:
-  the whiz of a near miss, impacts (earth, stone), the knock of a hit, the reload (split in two across the two seconds), the
-  thud of a man going down or dropping into a hole, and the clip's ping on the eighth round (Dropship's metal impact).
-- **Lo-fi bus** (`makeLofi` in `src/proto/audio.js`): weapon categories pass a band-limit (about 185 Hz to 5.1 kHz at the
-  default), a soft clip, coarser level steps near the top of the range, and one short dulled slap echo. One amount, 0 to 1:
-  `audio.setLofi()`.
+- **Weapons are synthesised**, in the style of the owner's Dropship game (`src/audio.js` there): noise through a sweeping
+  filter plus a tone with a falling pitch. `src/proto/ww2-sound.js` holds Dropship's recipes copied line for line
+  (`DROPSHIP`) and this game's weapons (`WEAPONS`), each rebuilt in three parts so it cracks: a **snap** (bright noise at
+  full level from the first sample, 12 to 25 ms), a **body** (the sweeping noise and a thump falling from about 180 to 55 Hz)
+  and a short **tail**. M1: sharp crack with weight, and the ping. Thompson: a lower, drier pop with no tail and a bolt tick.
+  BAR: the M1's crack on more low end with a longer tail. Bolt-action and machine gun likewise. Also from Dropship: the whiz
+  of a near miss, impacts, the knock of a hit, the reload, the thud of a man going down.
+- **Lo-fi bus** (`makeLofi` in `src/proto/audio.js`): band-limit (about 185 Hz to 7.4 kHz at the default), soft clip, coarser
+  level steps near the top, one short dulled slap. The snap does not pass it: it takes a bright path round the bus and comes
+  forward a little as the amount rises, so the dirt never blunts the crack. One amount, 0 to 1: `audio.setLofi()`.
 - **Ambience is a real recording** (`src/proto/audio/field.mp3`, 0.79 MB, public domain, see `audio/CREDITS.md`): birdsong
-  with artillery on a distant range, with the voice band filtered out. It drops when contact starts and returns when the
-  position is taken. Ambience is never synthesised.
+  with artillery on a distant range, with the voice band filtered out. Ambience is never synthesised.
 - **Nothing with people in it**: no voices, no recorded footsteps, no film soundtracks. Footsteps and kit are silent.
-- **Engine** (`src/proto/audio.js`, genre-neutral): `synth(recipe, opts)` and `play(pool, opts)`; pan from where the source
-  is on screen; quieter, duller and a few milliseconds later with world distance; categories with a level and a cap on
-  voices; a muffle for when his head is down; a duck for sudden quiet; beds cross-faded into themselves; one limiter.
+- **Engine** (`src/proto/audio.js`, genre-neutral): `synth(recipe, opts)` and `play(pool, opts)`; `clock()` / `at()` for exact
+  timing; pan from where the source is on screen; quieter, duller and later with world distance; categories with a level and
+  a cap on voices; a muffle for when his head is down; a duck for sudden quiet; beds cross-faded into themselves; one limiter.
   `data:` URIs are unpacked by hand because a hosted page's content policy can block `fetch()` of them.
-  `createAudio({ context })` with an `OfflineAudioContext` renders a mixdown. Its header comment is the API.
-- **Hooks** called by `ww2.js`: `shot(who, from)` (from the one place every round passes, `fxApi.tracer`), `impact`,
-  `nearMiss`, `hurt`, `reloadStart`, `reloadEnd`, `clipOut`, `settle`, `down`, `gunSilenced`, `contact`, `won`, `restart`,
-  `tick`.
-- **Checking**: `tools/shot-proto.js` logs the audio state before a gesture, after corner-button taps and after another
-  gesture, and a count of every sound played through the scripted fight. `__proto.state.renderSoundDemo(20, 44100, lofi)`
-  renders a scripted 20-second fight offline; `__proto.state.renderWeapons(lofi)` renders one of each sound a second apart
-  with no ambience. Both return `{ wav, peak, trace }`. Last measured: fight peak -3.6 dBFS, -18.9 LUFS integrated; weapons
-  alone peak about -4 dBFS at every lo-fi setting.
-- **Not known**: how it sounds. The recipes and the lo-fi amounts are first settings, to be tuned by ear.
+- **Checking**: `__proto.state.renderWeapons(lofi)` renders each player weapon held for 3 s, then a bolt-action shot and a
+  machine-gun burst; `renderSoundDemo(20, 44100, lofi, weapon)` a scripted fight; `renderSingle(key, lofi)` one round. All are
+  offline renders returning `{ wav, peak, trace }`.
+- **Measured** (one round, at the listener): attack to peak 0.2 to 0.7 ms clean and 0.3 ms lo-fi (was 1.6 and 4.8 ms for
+  the previous rifle); crest factor 18 to 20 dB clean and 15 to 18 dB lo-fi (was 14.7 and 10.6). Fights peak near -3 dBFS.
+- **Not known**: how it sounds. Recipes and amounts are settings to tune by ear.
 
 ## 2. `breach` — plan, then execute
 

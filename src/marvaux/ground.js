@@ -1,49 +1,89 @@
 // The ground of a sandbox, behind one small interface, so the level shell does not care what draws it.
-// Today it is src/proto/landscape.js driven from the sandbox's data ("ground": roll, features, scatter). If that module
-// changes shape, or a sandbox wants something else underfoot, only this file moves.
+// It is src/proto/landscape.js driven from the sandbox's data ("ground": roll, features, dress, scatter), lit by
+// src/proto/daylight.js. A sandbox may instead name a builder of its own (`ground.builder(app)`: the pasture uses the drop
+// vignette's, so the field he steers for and the field he lands in are one model).
 //
-//   const g = buildGround(app, sandbox, P);
-//   g.heightAt(x, z)   g.blocked(x, z)   g.slow(x, z)   g.clampTarget(v)   g.maxView(aspect)   g.batch(x)   g.dispose()
+//   const g = buildGround(app, sandbox, P, { sun, hemi });
+//   g.heightAt(x, z)   g.blocked(x, z)   g.slow(x, z)   g.clampTarget(v)   g.maxView(aspect)   g.day.set(clock)
+//   g.track(figure)    g.stats   g.dispose()
+//
+// HOUSE STYLE for these sandboxes (the owner's brief: clear, not muddy; not a hallway):
+//  - plain grass with no noise blotches; every other tone is a deliberate shape (L.area, a path, a field)
+//  - no thin same-coloured tufts; long grass is clumps that contrast with the ground (L.dress)
+//  - the sun stands at thirty degrees or more, so flat ground sits in the middle band of the cel ramp, banks and dips
+//    take the dark and the light band, and a man's shadow is a shape and not a line
 import * as THREE from 'three';
 import { createLandscape, tonesFor } from '../proto/landscape.js';
+import { HOUSE_DRESS } from '../proto/landscape-dress.js';
+import { createDaylight, layMist, SUNRISE_PEACH } from '../proto/daylight.js';
 
-export function buildGround(app, sandbox, P) {
+export function buildGround(app, sandbox, P, lights) {
   const spec = sandbox.ground;
-  const L = createLandscape(app, { bounds: sandbox.bounds, cell: 0.5, tones: tonesFor(P), seed: spec.seed ?? 1, margin: spec.margin ?? 32 });
-  if (spec.roll) L.roll(spec.roll);
-  const trees = [];
-  for (const [kind, ...args] of spec.features || []) {
-    // trees are planted after the relief is laid, so they stand on the finished ground
-    if (kind === 'tree') trees.push(args);
-    else if (typeof L[kind] === 'function') L[kind](...args);
-    else console.warn('ground: unknown feature', kind);
+  let L;
+  let extraBlocked = null;
+  let own = null;
+  if (spec.builder) {
+    own = spec.builder(app);
+    L = own.L;
+    extraBlocked = own.blocked;
+  } else {
+    L = createLandscape(app, {
+      bounds: sandbox.bounds, cell: spec.cell ?? 0.5, tones: tonesFor(P), seed: spec.seed ?? 1, margin: spec.margin ?? 32,
+      // no noise blotches: the ground is plain grass until the sandbox draws a shape on it
+      patch: spec.patch || { lush: 0, dry: 1 },
+    });
+    if (spec.roll) L.roll(spec.roll);
+    const late = [];
+    for (const [kind, ...args] of spec.features || []) {
+      // trees, bushes and props stand on the finished relief: they go in after everything that shapes the ground
+      if (['tree', 'bush', 'prop', 'clump', 'fence'].includes(kind)) late.push([kind, args]);
+      else if (typeof L[kind] === 'function') L[kind](...args);
+      else console.warn('ground: unknown feature', kind);
+    }
+    for (const [kind, args] of late) L[kind](...args);
+    for (const rect of sandbox.solids || []) L.solid(rect);
+    L.dress(spec.dress || HOUSE_DRESS);
+    L.scatter({ density: 0.6, tufts: false, ...(spec.scatter || {}) });
+    L.build();
   }
-  for (const args of trees) L.tree(...args);
-  L.scatter(spec.scatter || {});
-  L.build();
-  const solids = sandbox.solids || [];
-  const inSolid = (x, z) => solids.some((r) => x > r.x0 - 0.25 && x < r.x1 + 0.25 && z > r.z0 - 0.25 && z < r.z1 + 0.25);
+  // the light of this sandbox: a clock from night (0) to clear morning (1), with the softened, peach sunrise
+  const mist = spec.mist === false ? [] : layMist(app, L, { extra: spec.mist || [] });
+  const day = createDaylight(app, { sun: lights.sun, hemi: lights.hemi, water: L.water, glint: L.glint, stream: L.stream, mist, keys: SUNRISE_PEACH });
+  const untrack = [];
   return {
     L,
+    own,
+    day,
     group: L.group,
     heightAt: L.heightAt,
-    blocked: (x, z) => L.blocked(x, z) || inSolid(x, z),
+    blocked: extraBlocked || L.blocked,
     slow: L.slow,
+    cropAt: L.cropAt,
+    toneAt: L.toneAt,
     clampTarget: L.clampTarget,
     maxView: L.maxView,
     edgeFree: L.edgeFree,
     stats: L.stats,
-    /** Remove it from the scene and free its geometry. Materials are shared and cached by the app, so they stay. */
+    dressing: L.dressing,
+    /** Crop parts and bends round this figure while it is in it. */
+    track: (fig) => untrack.push(L.trackFigure(fig)),
+    tick: (t, dt) => {
+      if (own && own.tick) own.tick(t, dt);
+    },
+    /** Remove it from the scene and free its geometry. */
     dispose() {
-      app.scene.remove(L.group);
-      L.group.traverse((o) => {
-        if (o.geometry) o.geometry.dispose();
-      });
+      for (const stop of untrack) stop();
+      for (const m of mist) {
+        if (m.parent) m.parent.remove(m);
+        m.geometry.dispose();
+        m.material.dispose();
+      }
+      L.dispose();
     },
   };
 }
 
-/** A straight-line walk from a to b in short hops around what blocks it: enough for followers to get through a gap. */
+/** A straight-line walk from a to b in short hops round what blocks it: enough for followers to get through a gap. */
 export const clearBetween = (ground, ax, az, bx, bz) => {
   const d = Math.hypot(bx - ax, bz - az);
   const n = Math.max(1, Math.ceil(d / 0.6));

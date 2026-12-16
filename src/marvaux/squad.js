@@ -20,10 +20,40 @@ export const SQUAD = ['reece', 'pryce', 'lofty', 'joe', 'taff'];
 const BUILD = { head: 1.22, limb: 1.3, sh: 0.22, chest: 0.2, waist: 0.17, hip: 0.175, depth: 0.72 };
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
-export function createSquad(app, P) {
+/**
+ * P is the day palette (the WWII ramps the morning uses), N the night palette of the aircraft and the descent (DROP).
+ * The squad's materials are its own, never the app's cached ones, so squad.tint('night' | 'day') can recolour the men
+ * for the palette a sandbox is drawn in without touching the scenery.
+ */
+export function createSquad(app, P, N) {
   const { T, G } = app;
-  // pale khaki smocks: they stand off grass, mud and hedge alike
-  const uniform = { skin: T(P.skin[1]), top: T(P.mud[5]), pants: T(P.mud[4]), boot: T(P.mud[1]), glove: T(P.skin[0]) };
+  const tones = {};
+  const own = (name, day, night, glow = 0) => {
+    const m = glow ? G(day, glow).clone() : T(day, {});
+    tones[name] = { m, day, night, glow };
+    return m;
+  };
+  // pale khaki smocks by day: they stand off grass, mud and hedge alike. Olive under the cabin lamp.
+  const uniform = {
+    skin: own('skin', P.skin[1], N.skin[1]), top: own('top', P.mud[5], N.olive[4]), pants: own('pants', P.mud[4], N.olive[3]),
+    boot: own('boot', P.mud[1], N.mud[0]), glove: own('glove', P.skin[0], N.skin[1]),
+  };
+  const M = {
+    helmet: own('helmet', P.olive[1], N.olive[2]), rim: own('rim', P.olive[0], N.olive[1]), pouch: own('pouch', P.mud[2], N.mud[2]),
+    pack: own('pack', P.olive[2], N.olive[1]), band: own('band', P.sky[6], N.pale[0], 0.95), rope: own('rope', P.mud[3], N.mud[3]),
+    wool: own('wool', P.mud[2], N.mud[3]), sack: own('sack', P.mud[3], N.mud[3]), sackTop: own('sackTop', P.mud[1], N.mud[1]),
+    gun: own('gun', P.sky[0], N.night[1]), wood: own('wood', P.mud[1], N.mud[1]), steel: own('steel', P.sky[2], N.night[4]),
+    specs: own('specs', P.sky[6], N.pale[0], 1.2), box: own('box', P.sky[1], N.night[3]), lens: own('lens', P.sky[4], N.night[5], 1.0),
+    satchel: own('satchel', P.sky[6], N.pale[0]),
+  };
+  /** Recolour the men for the palette the sandbox is drawn in. */
+  const tint = (family) => {
+    for (const name of Object.keys(tones)) {
+      const t = tones[name];
+      t.m.color.setHex(family === 'night' ? t.night : t.day);
+      if (t.glow) t.m.color.multiplyScalar(t.glow);
+    }
+  };
   const part = (parent, geo, mat, x, y, z) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
@@ -33,41 +63,41 @@ export function createSquad(app, P) {
   };
   // Kit that tells them apart at forty pixels: one cue each.
   function dress(id, model) {
-    const helmet = part(model.head, new THREE.SphereGeometry(0.128, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.6), T(P.olive[1]), 0, 0.02, 0);
+    const helmet = part(model.head, new THREE.SphereGeometry(0.128, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.6), M.helmet, 0, 0.02, 0);
     helmet.scale.set(1, 0.95, 1.08);
-    part(model.head, new THREE.CylinderGeometry(0.135, 0.14, 0.022, 10), T(P.olive[0]), 0, 0.0, 0);
+    part(model.head, new THREE.CylinderGeometry(0.135, 0.14, 0.022, 10), M.rim, 0, 0.0, 0);
     // everyone: a pouch on the chest; all but the sergeant: the pack low on the back
-    part(model.spine, box(0.3, 0.2, 0.15), T(P.mud[2]), 0, 0.2, 0.2);
-    if (id !== 'pryce') part(model.spine, box(0.34, 0.4, 0.17), T(P.olive[2]), 0, 0.3, -0.21);
+    part(model.spine, box(0.3, 0.2, 0.15), M.pouch, 0, 0.2, 0.2);
+    if (id !== 'pryce') part(model.spine, box(0.34, 0.4, 0.17), M.pack, 0, 0.3, -0.21);
     if (id === 'reece') {
       // the one pale band on any helmet, and a toggle rope coiled on the hip
-      part(model.head, new THREE.CylinderGeometry(0.133, 0.136, 0.045, 10), G(P.sky[6], 0.95), 0, 0.03, 0);
-      part(model.spine, new THREE.TorusGeometry(0.09, 0.03, 4, 8), T(P.mud[3]), 0.21, 0.04, 0.03).rotation.y = Math.PI / 2;
+      part(model.head, new THREE.CylinderGeometry(0.133, 0.136, 0.045, 10), M.band, 0, 0.03, 0);
+      part(model.spine, new THREE.TorusGeometry(0.09, 0.03, 4, 8), M.rope, 0.21, 0.04, 0.03).rotation.y = Math.PI / 2;
     }
     if (id === 'pryce') {
       // a wool cap comforter showing under the rim, and the big square haversack worn high
-      part(model.head, new THREE.CylinderGeometry(0.118, 0.118, 0.06, 10), T(P.mud[2]), 0, -0.03, 0);
-      part(model.spine, box(0.46, 0.46, 0.26), T(P.mud[3]), 0, 0.42, -0.26);
-      part(model.spine, box(0.48, 0.06, 0.28), T(P.mud[1]), 0, 0.5, -0.26);
-      part(model.spine, box(0.2, 0.16, 0.06), T(P.mud[2]), -0.2, 0.08, 0.12);
+      part(model.head, new THREE.CylinderGeometry(0.118, 0.118, 0.06, 10), M.wool, 0, -0.03, 0);
+      part(model.spine, box(0.46, 0.46, 0.26), M.sack, 0, 0.42, -0.26);
+      part(model.spine, box(0.48, 0.06, 0.28), M.sackTop, 0, 0.5, -0.26);
+      part(model.spine, box(0.2, 0.16, 0.06), M.pouch, -0.2, 0.08, 0.12);
     }
     if (id === 'lofty') {
       // the long gun across the shoulders, bipod legs standing up at one end
-      part(model.spine, box(1.5, 0.08, 0.08), T(P.sky[0]), 0.05, 0.62, -0.13);
-      part(model.spine, box(0.28, 0.12, 0.1), T(P.mud[1]), -0.5, 0.6, -0.13);
-      for (const s of [-0.05, 0.05]) part(model.spine, box(0.03, 0.3, 0.03), T(P.sky[2]), 0.62, 0.78, -0.13 + s);
+      part(model.spine, box(1.5, 0.08, 0.08), M.gun, 0.05, 0.62, -0.13);
+      part(model.spine, box(0.28, 0.12, 0.1), M.wood, -0.5, 0.6, -0.13);
+      for (const s of [-0.05, 0.05]) part(model.spine, box(0.03, 0.3, 0.03), M.steel, 0.62, 0.78, -0.13 + s);
     }
     if (id === 'joe') {
       // round spectacles that catch the light as two pale pixels, and the lamp box on his chest
-      for (const s of [-0.042, 0.042]) part(model.head, box(0.04, 0.04, 0.02), G(P.sky[6], 1.2), s, -0.005, 0.105).castShadow = false;
-      part(model.spine, box(0.2, 0.2, 0.13), T(P.sky[1]), 0, 0.4, 0.2);
-      part(model.spine, box(0.1, 0.1, 0.03), G(P.sky[4], 1.0), 0, 0.4, 0.27);
+      for (const s of [-0.042, 0.042]) part(model.head, box(0.04, 0.04, 0.02), M.specs, s, -0.005, 0.105).castShadow = false;
+      part(model.spine, box(0.2, 0.2, 0.13), M.box, 0, 0.4, 0.2);
+      part(model.spine, box(0.1, 0.1, 0.03), M.lens, 0, 0.4, 0.27);
     }
     if (id === 'taff') {
       // the shovel handle standing up behind the right shoulder, a pale satchel on the left hip
-      part(model.spine, box(0.045, 0.74, 0.045), T(P.mud[2]), -0.15, 0.62, -0.24);
-      part(model.spine, box(0.17, 0.22, 0.03), T(P.sky[2]), -0.15, 0.36, -0.3);
-      part(model.spine, box(0.2, 0.22, 0.1), T(P.sky[6]), 0.21, 0.02, 0.06);
+      part(model.spine, box(0.045, 0.74, 0.045), M.wood, -0.15, 0.62, -0.24);
+      part(model.spine, box(0.17, 0.22, 0.03), M.steel, -0.15, 0.36, -0.3);
+      part(model.spine, box(0.2, 0.22, 0.1), M.satchel, 0.21, 0.02, 0.06);
     }
   }
   const men = {};
@@ -113,7 +143,7 @@ export function createSquad(app, P) {
     { back: 4.4, side: 0.9 },
     { back: 5.9, side: -0.8 },
   ];
-  const squad = { men, figure, uniform, trail, order: [], ground: null };
+  const squad = { men, figure, uniform, trail, order: [], ground: null, tint, following: true };
   /** Who walks nearest him: the speakers of the current run close up; otherwise the man with the highest tally (ties: Pryce). */
   squad.setOrder = (speakers, tally) => {
     const joined = SQUAD.filter((id) => id !== 'reece' && men[id].joined);
@@ -161,6 +191,8 @@ export function createSquad(app, P) {
     return { x: sx, z: sz };
   };
   app.onTick(() => {
+    // a scene that places the men itself (the aircraft, the descent) switches the following off
+    if (!squad.following) return;
     const last = trail[trail.length - 1];
     if (!last || Math.hypot(leader.x - last.x, leader.z - last.z) > 0.6) {
       trail.push({ x: leader.x, z: leader.z });
@@ -180,6 +212,29 @@ export function createSquad(app, P) {
         m.faceYaw = leader.moving ? null : Math.atan2(leader.x - m.x, leader.z - m.z);
       }
     });
+    // nobody walks through anybody: men standing too close ease apart, and a follower gives way to the leader
+    const all = [leader, ...squad.order.map((id) => men[id])];
+    for (let i = 1; i < all.length; i++) {
+      const a = all[i];
+      for (let j = 0; j < all.length; j++) {
+        if (i === j) continue;
+        const b = all[j];
+        const dx = a.x - b.x;
+        const dz = a.z - b.z;
+        const d = Math.hypot(dx, dz);
+        const need = j === 0 ? 0.95 : 0.8;
+        if (d >= need) continue;
+        const push = (need - d) * (j === 0 ? 0.5 : 0.25);
+        const nx = d > 0.01 ? dx / d : Math.cos(i * 2.1);
+        const nz = d > 0.01 ? dz / d : Math.sin(i * 2.1);
+        const tx = a.x + nx * push;
+        const tz = a.z + nz * push;
+        if (!squad.ground || !squad.ground.blocked(tx, tz)) {
+          a.x = tx;
+          a.z = tz;
+        }
+      }
+    }
   });
   return squad;
 }

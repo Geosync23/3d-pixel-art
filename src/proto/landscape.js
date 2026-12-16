@@ -23,6 +23,7 @@
 // Points are [x, z] pairs; a list of them is smoothed into a curve. Rects are { x0, x1, z0, z1 }.
 import * as THREE from 'three';
 import { batcher, mulberry32, valueNoise } from './kit.js';
+import { attachDressing } from './landscape-dress.js';
 
 // ---------- tone tables ----------
 /**
@@ -123,6 +124,8 @@ export function createLandscape(app, opts) {
   const slabLen = opts.slab ?? 40;
   const seed = opts.seed ?? 1;
   const forest = opts.forest !== false;
+  const patchLush = opts.patch ? opts.patch.lush ?? 0.3 : 0.3;
+  const patchDry = opts.patch ? opts.patch.dry ?? 0.66 : 0.66;
   const rng = mulberry32(seed);
   const ext = { x0: B.x0 - margin, x1: B.x1 + margin, z0: B.z0 - margin, z1: B.z1 + margin };
   const group = new THREE.Group();
@@ -315,21 +318,6 @@ export function createLandscape(app, opts) {
     cropTex.needsUpdate = true;
   };
   app.onTick(updateCrops);
-  /**
-   * Take the landscape out of the scene and free what it made: its tick, its meshes' geometry and the textures it owns.
-   * Materials from app.T / app.G are shared with the rest of the app and are left alone.
-   */
-  L.dispose = () => {
-    const at = app.ticks.indexOf(updateCrops);
-    if (at >= 0) app.ticks.splice(at, 1);
-    tracked.length = 0;
-    app.scene.remove(group);
-    group.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material && o.material.map && o.material.userData.ownMap) o.material.map.dispose();
-    });
-    if (typeof cropTex !== 'undefined' && cropTex && cropTex.dispose) cropTex.dispose();
-  };
 
   // ---------- the ground function: a base roll, then stamps applied in the order they were added ----------
   const TONES = ['grass', 'lush', 'dry', 'mud', 'rut', 'earth', 'furrow', 'stubble', 'ballast', 'road', 'wet', 'floor'];
@@ -344,8 +332,10 @@ export function createLandscape(app, opts) {
   const sample = (x, z) => {
     state.y = (big(x * base.scale, z * base.scale) - 0.5) * 2 * base.amp + (small(x * 0.3, z * 0.3) - 0.5) * base.detail;
     // unassigned ground is rough grass, lusher in the dips, drier on the rises
+    // (opts.patch: { lush, dry } moves the two thresholds; { lush: 0, dry: 1 } leaves plain grass for a scene that lays
+    // its own deliberate shapes with L.area)
     const p = patch(x * 0.07, z * 0.09);
-    state.tone = p > 0.66 ? 2 : p < 0.3 ? 1 : 0;
+    state.tone = p > patchDry ? 2 : p < patchLush ? 1 : 0;
     for (const stamp of stamps) if (inside(stamp.box, x, z)) stamp.fn(x, z, state);
     // under the forest the ground is leaf litter
     if (forest && Math.max(B.x0 - x, x - B.x1, B.z0 - z, z - B.z1) > 3 && state.tone < 3) state.tone = 11;
@@ -476,7 +466,7 @@ export function createLandscape(app, opts) {
       // a strip of rough grass is left round the edge of every field: the headland
       const edge = Math.min(x - rect.x0, rect.x1 - x, z - rect.z0, rect.z1 - z);
       if (edge < 1.0) return;
-      if (kind === 'pasture') s.tone = patch(x * 0.11 + 9, z * 0.13) > 0.55 ? toneId('lush') : toneId('grass');
+      if (kind === 'pasture') s.tone = !o.plain && patch(x * 0.11 + 9, z * 0.13) > 0.55 ? toneId('lush') : toneId('grass');
       else s.tone = id;
     } });
     fields.push({ kind, rect, along: o.along || 'x', ...o });
@@ -514,6 +504,31 @@ export function createLandscape(app, opts) {
   /** Tufts, flowers, stones, fallen branches, reeds. o.density scales the counts (default 1). */
   L.scatter = (o = {}) => {
     scatterOpts = { density: 1, ...o };
+    return L;
+  };
+
+  // ---------- deliberate shapes of tone ----------
+  /**
+   * A patch of ground of one tone with a clear, wandering edge: mown grass, long grass, bare earth, a muddy gateway.
+   * tone: any of 'grass', 'lush', 'dry', 'mud', 'rut', 'earth', 'stubble', 'road'. o: { x, z, rx, rz, wobble (0..1, how
+   * far the edge wanders, default 0.3), lobes (how many bulges, default 5), dip (metres the ground is lowered inside) }.
+   */
+  L.area = (tone, o) => {
+    const id = toneId(tone);
+    const wob = o.wobble ?? 0.3;
+    const lobes = o.lobes ?? 5;
+    const ph = (o.x * 0.37 + o.z * 0.61) % 6.28;
+    const reach = 1 + wob;
+    stamps.push({ box: { x0: o.x - o.rx * reach, x1: o.x + o.rx * reach, z0: o.z - o.rz * reach, z1: o.z + o.rz * reach }, fn: (x, z, s) => {
+      const dx = (x - o.x) / o.rx;
+      const dz = (z - o.z) / o.rz;
+      const a = Math.atan2(dz, dx);
+      const edge = 1 + wob * (Math.sin(a * lobes + ph) * 0.6 + Math.sin(a * (lobes * 2 + 1) + ph * 2.3) * 0.4);
+      const d = Math.hypot(dx, dz) / edge;
+      if (d >= 1) return;
+      s.tone = id;
+      if (o.dip) s.y -= o.dip * (1 - d * d);
+    } });
     return L;
   };
 
@@ -592,6 +607,25 @@ export function createLandscape(app, opts) {
   };
   /** The batcher for things standing at x, for a scene's own props: they are merged and culled with everything else. */
   L.batch = K;
+  /** The same for small growing things: lit, shadowed, but casting no shadow of their own. */
+  L.batchSoft = Ks;
+  // bushes, clumps, fences, props and rule-based dressing: see landscape-dress.js
+  attachDressing(L, { app, rng, Tn, TONES, sample, nearest, curve, inside, clearOf, bounds, paths, fields, crops, trunks, keepClear, solidRects, K, Ks, lit, pick, B });
+  /**
+   * Take the landscape out of the scene and free what it made: its tick, its meshes' geometry and the textures it owns.
+   * Materials from app.T / app.G are shared with the rest of the app and are left alone.
+   */
+  L.dispose = () => {
+    const at = app.ticks.indexOf(updateCrops);
+    if (at >= 0) app.ticks.splice(at, 1);
+    tracked.length = 0;
+    app.scene.remove(group);
+    group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material && o.material.map && o.material.userData.ownMap) o.material.map.dispose();
+    });
+    if (typeof cropTex !== 'undefined' && cropTex && cropTex.dispose) cropTex.dispose();
+  };
 
   // ---------- build ----------
   L.build = () => {
@@ -884,6 +918,9 @@ export function createLandscape(app, opts) {
       meshes++;
     }
 
+    // ---- rule-based dressing (landscape-dress.js) ----
+    L.runDressing();
+
     // ---- scatter ----
     if (scatterOpts) {
       const area = (B.x1 - B.x0 + 16) * (B.z1 - B.z0 + 16);
@@ -898,6 +935,9 @@ export function createLandscape(app, opts) {
         if (tone === 'grass' || tone === 'lush' || tone === 'dry') {
           if (L.cropAt(x, z)) continue;
           if (roll < 0.62) {
+            // (scatter({ tufts: false }) leaves these thin same-coloured tufts out: a scene that dresses its own grass
+            // with L.dress wants clumps that contrast with the ground instead)
+            if (scatterOpts.tufts === false) continue;
             const col = lit(Tn.snow ? Tn.wheat[0] : Tn[tone][rng() > 0.5 ? 0 : 1]);
             for (let b = 0; b < 3; b++) {
               const h = rng.range(0.18, tone === 'lush' ? 0.6 : 0.42);
