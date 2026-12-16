@@ -395,20 +395,23 @@ Useful context for taste. These are observations from the working sessions, reco
 
 ### Direction for the next phase, as stated by the owner
 
-The owner thinks the engine is strong and wants to **try it in several genres before committing to one**. The next phase is a
-set of small prototypes, compared side by side:
+In this order:
+
+**First: the detective introduction, with a new look and feel.** Turn the demo into the hypothetical opening of a detective
+game (crime scenes you poke around in, a story, maybe a small open world). Redesign the detective and move away from "this
+classic noir thing" to a different look and feel; which one is undecided and should be proposed. Build a more complete
+**introduction chapter**, a vertical slice and a little more, in which the player walks all the way into **the office, fully
+modelled**, with the story continuing there. The current story text is placeholder. Later that world grows **upward**, then
+outward by a few blocks.
+
+**Then: prototype the engine in other genres**, as small vignettes compared side by side. The owner thinks the engine is strong
+and wants to see what else it suits:
 
 1. **World War II, narrative-heavy, with cover mechanics**: "foxhole gameplay", and it tells a story.
 2. **Tactical entry strategy**, isometric.
-3. **Detective**: the direction of the current demo. Go to crime scenes and poke around; a story; maybe a small open world.
-   Wanted a little less noir than the demo is now, with the main character redesigned.
-4. **Possibly something else.**
+3. **Possibly something else.**
 
 All stay isometric and keep the pixel-art look.
-
-Said earlier in the same conversation, and still the target for the detective prototype: a more complete **introduction
-chapter** in which he walks all the way into **his office, fully modelled**, with the story continuing there; the current story
-text is placeholder; later the city grows **upward**, then outward by a few blocks.
 
 What this means for the code:
 
