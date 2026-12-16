@@ -75,7 +75,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     await shot('11-diner-other-side', 3500);
     await at(55, -12, 0.14, 1.05);
     await shot('12-passage', 3500);
-    await at(53, -19.5, 0.14, 1.05);
+    await at(53, -16.5, 0.14, 1.05);
     await shot('13-passage-far', 3500);
     await ex('booth', '14-booth-sitting', 4000);
     await skip();

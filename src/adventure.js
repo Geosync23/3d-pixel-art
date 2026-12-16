@@ -41,7 +41,7 @@ export function createAdventure(ctx) {
     street: {
       rects: [
         [-ctx.XMAX, ctx.XMAX, -7.1, 11.9],                                              // the street and both pavements
-        [LANE.x0 - 0.2, LANE.x1 + 0.4, LANE.z0 + 1.6, -7.0],                            // Larkin Passage
+        [LANE.x0 - 0.2, LANE.x1 + 0.4, LANE.walkZ0, -7.0],                              // Larkin Passage
         [DINER.x - 4.6, DINER.x - 3.6, DINER.z - 0.6, -7.0],                            // the diner's doorway
         [DINER.x - 5.1, DINER.x + 5.05, DINER.z - 4.9, DINER.z - 0.4],                  // inside the diner
       ],

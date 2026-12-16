@@ -7,7 +7,8 @@ export const DINER = { x: 67, z: -7.5, w: 11, depth: 5.2, floor: 0.33 };
 export const dinerAt = (lx, lz) => [DINER.x + lx, DINER.z + lz];
 
 // Larkin Passage: the paved lane that runs away from the camera between the row houses and the diner, and the back lane it meets.
-export const LANE = { x0: 49.5, x1: 60.5, z0: -24, z1: -3.6 };
+// (walkZ0: how deep she may go. Beyond it the elevated railway cuts across the camera's view of her.)
+export const LANE = { x0: 49.5, x1: 60.5, z0: -24, z1: -3.6, walkZ0: -17.6 };
 
 // Street doors
 export const HOTEL_DOOR = { x: -11.75, z: -7.5 };

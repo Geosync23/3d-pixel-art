@@ -365,12 +365,13 @@ function buildPassage(W) {
     B(w + 0.2, 0.04, 0.04, M(0xcfd5dc), sx, 0.95, sz + d / 2 + 0.09);
     solid.push([sx - w / 2, sx + w / 2, sz - d / 2, sz + d / 2]);
   };
-  stall(51.4, -10.6, 0x34506a, true);
-  stall(51.4, -14.6, 0x2c7a44, true);
-  stall(57.6, -17.6, 0x6a2020, false);
-  stall(54.0, -21.4, 0x5c2552, false);
+  // (the elevated railway cuts across the view of everything deeper than about z = -17, so what matters is kept nearer than that)
+  stall(51.4, -10.4, 0x34506a, true);
+  stall(58.0, -16.2, 0x2c7a44, false);
+  stall(53.6, -20.6, 0x6a2020, false);
+  stall(57.4, -20.8, 0x5c2552, false);
   // crates and a handcart
-  for (const [bx, bz, n] of [[59.6, -14.0, 3], [60.2, -15.0, 2], [50.3, -17.2, 2]]) {
+  for (const [bx, bz, n] of [[59.9, -13.2, 3], [60.3, -14.1, 2], [50.3, -19.4, 2]]) {
     for (let i = 0; i < n; i++) B(0.7, 0.42, 0.5, i % 2 ? M(0x4f2e20) : WOOD, bx + (i % 2) * 0.06, 0.21 + i * 0.43, bz);
     solid.push([bx - 0.4, bx + 0.4, bz - 0.3, bz + 0.3]);
   }
@@ -382,12 +383,12 @@ function buildPassage(W) {
   solid.push([57.9, 59.5, -10.9, -9.9]);
   // the bins: sixteen lots, four bins to a wall, each with its number on a white label
   for (let i = 0; i < 4; i++) {
-    const bz = -19.6 - i * 0.75;
+    const bz = -15.5 - i * 0.66;
     Bg(cyl(0.3, 0.26, 0.9, 8), M(0x3b404d), 49.75, 0.45, bz);
     Bg(cyl(0.32, 0.32, 0.06, 8), M(0x2a2e39), 49.75, 0.93, bz);
     B(0.02, 0.2, 0.22, G(0xf3ebd7, 0.85), 50.06, 0.55, bz);
   }
-  solid.push([49.3, 50.1, -22.2, -19.2]);
+  solid.push([49.3, 50.1, -17.8, -15.1]);
   // a tree in a tub and a bench, in the middle of the square
   B(1.5, 0.55, 1.5, M(0x727988), 55.5, 0.275, -13.4);
   Bg(cyl(0.1, 0.15, 1.8, 6), M(0x4f2e20), 55.5, 1.4, -13.4);
@@ -419,24 +420,24 @@ function buildPassage(W) {
   B(0.14, 0.26, 0.4, G(0xf7d58c, 1.7), x1 - 0.06, 2.7, -15.6);
   for (let i = 0; i < 3; i++) B(0.45, 0.36, 0.45, M(i % 2 ? 0x2e9a9c : 0xc83838), x1 - 0.4, 0.18 + i * 0.37, -16.8);
   // lit windows low on the row houses' side wall: the tailor works late, and somebody upstairs is awake
-  B(0.08, 1.5, 2.2, G(0x7fe0d4, 0.95), x0 + 0.02, 1.7, -18.2);
-  B(0.12, 1.6, 0.1, POLE, x0 + 0.05, 1.7, -18.2);
-  B(0.12, 0.1, 2.3, POLE, x0 + 0.05, 2.45, -18.2);
-  B(0.3, 0.9, 0.5, M(0x12141a), x0 + 0.3, 1.4, -18.6);                 // a dressmaker's dummy in the window
+  B(0.08, 1.5, 2.2, G(0x7fe0d4, 0.95), x0 + 0.02, 1.7, -13.6);
+  B(0.12, 1.6, 0.1, POLE, x0 + 0.05, 1.7, -13.6);
+  B(0.12, 0.1, 2.3, POLE, x0 + 0.05, 2.45, -13.6);
+  B(0.3, 0.9, 0.5, M(0x12141a), x0 + 0.3, 1.4, -14.0);                 // a dressmaker's dummy in the window
   B(0.08, 1.1, 1.0, G(0xf7d58c, 0.9), x0 + 0.02, 5.2, -10.4);
   B(0.08, 1.1, 1.0, G(0xe89a40, 0.8), x0 + 0.02, 5.2, -15.2);
   // a wall lamp on the row houses' side
-  B(0.4, 0.08, 0.08, POLE, x0 + 0.2, 4.2, -12.6);
-  B(0.3, 0.2, 0.3, G(0xf0b060, 1.8), x0 + 0.5, 4.1, -12.6);
+  B(0.4, 0.08, 0.08, POLE, x0 + 0.2, 4.2, -16.4);
+  B(0.3, 0.2, 0.3, G(0xf0b060, 1.8), x0 + 0.5, 4.1, -16.4);
   flush({ shadows: true });
 
   // light, all of it faked: warm pools under the lantern lines and the lamps, one cold reflection of the diner's roof edge
-  for (const [px, pz, w, d, col, op] of [[cx, -9.6, 12, 4.4, 0xe89a40, 0.5], [cx, -14.2, 12, 4.4, 0xe89a40, 0.46], [cx, -19.0, 12, 4.4, 0xe89a40, 0.5], [x0 + 1.6, -12.6, 6, 6, 0xf0b060, 0.6], [x1 - 1.6, -15.6, 5, 5, 0xf7d58c, 0.55], [57.6, -21.4, 4.4, 3.6, 0xf7d58c, 0.5], [x0 + 1.6, -18.2, 5, 4, 0x7fe0d4, 0.3], [x1 - 2.4, -9.4, 4, 6, 0xf7d58c, 0.3]]) {
+  for (const [px, pz, w, d, col, op] of [[cx, -9.6, 12, 4.4, 0xe89a40, 0.5], [cx, -14.2, 12, 4.4, 0xe89a40, 0.46], [cx, -19.0, 12, 4.4, 0xe89a40, 0.5], [x0 + 1.6, -16.4, 6, 6, 0xf0b060, 0.6], [x1 - 1.6, -15.6, 5, 5, 0xf7d58c, 0.55], [57.6, -21.4, 4.4, 3.6, 0xf7d58c, 0.5], [x0 + 1.6, -13.6, 5, 4, 0x7fe0d4, 0.34], [x1 - 2.4, -9.4, 4, 6, 0xf7d58c, 0.3]]) {
     const p = W.pool(w, d, col, op);
     p.position.set(px, 0.275, pz);
     scene.add(p);
   }
-  W.sign(x0 + 0.2, 7.0, -11.5, 1.2, 4.8, 'TAILOR', 0x7fe0d4, { vertical: true, dark: true, ry: Math.PI / 2, px: 3, pz: -40 });
+  W.sign(x0 + 0.2, 7.0, -13.6, 1.2, 4.8, 'TAILOR', 0x7fe0d4, { vertical: true, dark: true, ry: Math.PI / 2, px: 3, pz: -40 });
 }
 
 // The street door of the Records Office, in the gap between the laundry's tower and the row houses.
