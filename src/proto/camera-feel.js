@@ -12,6 +12,7 @@
 //   feel.update(dt)                             advance the springs
 //   feel.apply(camera, target, offset, zoom)    place the camera: offset is the unshaken camera-minus-target vector
 //   feel.still                                  true when every channel is exactly at rest
+//   feel.orbitShow({ angle, duration, ... })    one slow show-off orbit round to `angle` and back again (see below)
 //
 // Why these channels, in an orthographic view:
 //   right / up   translate along the camera's own axes: the whole picture slides, as a 2D shake would
@@ -49,6 +50,8 @@ export function createCameraFeel(opts = {}) {
     orbitRate: opts.orbitRate ?? 0.35,
     lead: new THREE.Vector3(),
     leadWant: new THREE.Vector3(),
+    // the show orbit: k runs 0 -> 1 -> 0 over its duration
+    show: { active: false, t: 0, k: 0, kDrawn: 0, angle: 0, tilt: 0, zoom: 0, duration: 12, stepped: false, cancelFrom: -1, cancelT: 0 },
     leadRate: opts.leadRate ?? 3.5,
     still: true,
   };
@@ -75,8 +78,63 @@ export function createCameraFeel(opts = {}) {
     feel.leadWant.set(x, 0, z);
   };
 
+  const smoother = (u) => {
+    const c = THREE.MathUtils.clamp(u, 0, 1);
+    return c * c * c * (c * (c * 6 - 15) + 10);
+  };
+  /**
+   * One cinematic orbit about the target: round to `angle` (radians, signed), hold a beat, and back to exactly where it
+   * began. o: { angle, duration (seconds, whole move, default 12), tilt (radians at the far point, default -4 degrees),
+   * zoom (fraction closer at the far point, default 0.07), stepped (true: the angle advances in 1.5 degree steps instead
+   * of smoothly, which keeps the pixels still between steps) }.
+   * Calling it again while it runs cancels: the view eases back from wherever it is. Not scaled by `strength`: it is
+   * something the player asked for. Returns true if an orbit was started, false if one was cancelled.
+   */
+  feel.orbitShow = (o = {}) => {
+    const sh = feel.show;
+    if (sh.active) {
+      if (sh.cancelFrom < 0) {
+        sh.cancelFrom = sh.k;
+        sh.cancelT = 0;
+      }
+      return false;
+    }
+    sh.active = true;
+    sh.t = 0;
+    sh.k = 0;
+    sh.kDrawn = 0;
+    sh.cancelFrom = -1;
+    sh.angle = o.angle ?? Math.PI / 2;
+    sh.duration = o.duration ?? 12;
+    sh.tilt = o.tilt ?? THREE.MathUtils.degToRad(-4);
+    sh.zoom = o.zoom ?? 0.07;
+    sh.stepped = !!o.stepped;
+    return true;
+  };
+
   feel.update = (dt) => {
     let still = true;
+    const sh = feel.show;
+    if (sh.active) {
+      still = false;
+      if (sh.cancelFrom >= 0) {
+        // cancelled: ease home from wherever it had got to, in a couple of seconds
+        sh.cancelT += dt;
+        sh.k = sh.cancelFrom * (1 - smoother(sh.cancelT / 2.5));
+        if (sh.cancelT >= 2.5) sh.active = false;
+      } else {
+        // out for 42% of the time, hold for 10%, back for 48%
+        sh.t += dt / sh.duration;
+        if (sh.t < 0.42) sh.k = smoother(sh.t / 0.42);
+        else if (sh.t < 0.52) sh.k = 1;
+        else sh.k = 1 - smoother((sh.t - 0.52) / 0.48);
+        if (sh.t >= 1) sh.active = false;
+      }
+      if (!sh.active) sh.k = 0;
+      // stepped: the whole move is quantised so the angle changes 1.5 degrees at a time and the picture holds between
+      const steps = Math.max(1, Math.round(Math.abs(sh.angle) / THREE.MathUtils.degToRad(1.5)));
+      sh.kDrawn = sh.stepped ? Math.round(sh.k * steps) / steps : sh.k;
+    }
     // springs, in small fixed sub-steps so a long frame cannot blow them up
     const steps = Math.max(1, Math.ceil(dt / 0.012));
     const h = dt / steps;
@@ -129,8 +187,9 @@ export function createCameraFeel(opts = {}) {
   feel.apply = (camera, target, offset, zoom) => {
     const s = feel.strength;
     // slow, one-way: a few degrees round, a touch of tilt, a touch closer, as he gets up the field
-    const oYaw = orbitTotal.yaw * feel.orbit * s;
-    const oTilt = orbitTotal.tilt * feel.orbit * s;
+    const sk = feel.show.kDrawn;
+    const oYaw = orbitTotal.yaw * feel.orbit * s + feel.show.angle * sk;
+    const oTilt = orbitTotal.tilt * feel.orbit * s + feel.show.tilt * sk;
     off.copy(offset);
     axis.crossVectors(UP, off).normalize();
     off.applyAxisAngle(axis, oTilt);
@@ -145,7 +204,7 @@ export function createCameraFeel(opts = {}) {
       camera.position.addScaledVector(right, feel.x.right).addScaledVector(up, feel.x.up);
     }
     if (feel.x.roll !== 0) camera.rotateZ(feel.x.roll);
-    const z = zoom * (1 + orbitTotal.zoom * feel.orbit * s + feel.x.zoom);
+    const z = zoom * (1 + orbitTotal.zoom * feel.orbit * s + feel.x.zoom + feel.show.zoom * sk);
     if (camera.zoom !== z) {
       camera.zoom = z;
       camera.updateProjectionMatrix();

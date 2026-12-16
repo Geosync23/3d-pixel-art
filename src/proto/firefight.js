@@ -324,7 +324,7 @@ export function createFirefight(opts) {
     end.x = o.origin.x + o.dir.x * t;
     end.y = o.origin.y + o.dir.y * t;
     end.z = o.origin.z + o.dir.z * t;
-    fx.tracer(o.muzzle || o.origin, end, o.team, hit);
+    fx.tracer(o.muzzle || o.origin, end, o.team, hit, o.at);
     let hitChar = false;
     if (hit && hit.kind === 'char') {
       hitChar = true;
@@ -558,7 +558,7 @@ export function createFirefight(opts) {
       this.peekLift = fire.lift;
       return ok;
     }
-    shoot() {
+    shoot(at) {
       const ch = this.ch;
       aimPoint(this.aimP);
       va.set(ch.x, this.peekH, ch.z);
@@ -571,7 +571,7 @@ export function createFirefight(opts) {
       vb.z += rng.range(-sp, sp);
       vb.normalize();
       vc.copy(va).addScaledVector(vb, 0.9);
-      const hit = F.fireBullet({ origin: va, dir: vb, team: 'enemy', dmg: 12, muzzle: vc, nearFree: 2.5 });
+      const hit = F.fireBullet({ origin: va, dir: vb, team: 'enemy', dmg: 12, muzzle: vc, nearFree: 2.5, at });
       if (hit && hit.t < 2.2 && hit.kind !== 'char') this.blocked++;
       fx.muzzle(vc, 'enemy');
     }
@@ -659,10 +659,11 @@ export function createFirefight(opts) {
             break;
           }
           if (this.fireCd <= 0) {
-            this.shoot();
+            // the round's exact time: the frame's time less what the countdown overshot by
+            this.shoot(F.time + this.fireCd);
             this.burst--;
-            // a bolt to work between rounds
-            this.fireCd = 0.7;
+            // a bolt to work between rounds; added, not set, so the remainder carries and the beat stays even
+            this.fireCd += opts.boltEvery ?? 1.7;
             if (this.burst <= 0) this.toCover();
           }
           break;

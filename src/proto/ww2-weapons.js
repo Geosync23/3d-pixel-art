@@ -10,22 +10,23 @@
 //   spread   half-angle of the cone in radians: steady in cover, kneeling in the open, on the run
 //   heat     added to spread per round fired in quick succession, and its ceiling. It cools at 2 a second.
 //   recoil   camera nudge against each shot, in metres at full camera strength
+//   range    metres within which it is effective (the aim reticle warns beyond it; rounds still fly further)
 //   tap      rounds fired by a single tap on a hostile
 //   tracer   every n-th round shows a tracer (1 = every round)
 //   rate     the small tag on the HUD
 export const PLAYER_WEAPONS = [
   {
     key: 'm1', name: 'M1 rifle', mode: 'semi', rpm: 165, mag: 8, reload: 2.0, damage: 60,
-    spread: { cover: 0.004, kneel: 0.026, run: 0.085 }, heat: { per: 0.004, max: 0.012 }, recoil: 0.07, tap: 2, tracer: 1, rate: 'semi · 8', ping: true,
+    range: 60, spread: { cover: 0.004, kneel: 0.026, run: 0.085 }, heat: { per: 0.004, max: 0.012 }, recoil: 0.07, tap: 2, tracer: 1, rate: 'semi · 8', ping: true,
   },
   {
     // 30-round box magazine (the 20-round box also existed; 30 chosen so a held burst lasts about 2.6 s)
     key: 'thompson', name: 'Thompson', mode: 'auto', rpm: 680, mag: 30, reload: 1.6, damage: 20,
-    spread: { cover: 0.03, kneel: 0.045, run: 0.1 }, heat: { per: 0.003, max: 0.03 }, recoil: 0.035, tap: 5, tracer: 1, rate: 'auto 680',
+    range: 24, spread: { cover: 0.03, kneel: 0.045, run: 0.1 }, heat: { per: 0.003, max: 0.03 }, recoil: 0.035, tap: 5, tracer: 1, rate: 'auto 680',
   },
   {
     key: 'bar', name: 'BAR', mode: 'auto', rpm: 520, mag: 20, reload: 2.8, damage: 48,
-    spread: { cover: 0.01, kneel: 0.035, run: 0.11 }, heat: { per: 0.005, max: 0.04 }, recoil: 0.1, tap: 3, tracer: 1, rate: 'auto 520',
+    range: 50, spread: { cover: 0.01, kneel: 0.035, run: 0.11 }, heat: { per: 0.005, max: 0.04 }, recoil: 0.1, tap: 3, tracer: 1, rate: 'auto 520',
   },
 ];
 

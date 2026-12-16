@@ -12,7 +12,9 @@ import { rifle, makeCtx, human } from '../model-kit.js';
 import { createApp, batcher, heightField, groundGlow, pointerInput, character, caption, hud, blink, valueNoise, css } from './kit.js';
 import { WW2, WW2_LOOKS, flat } from './palettes.js';
 import { createCameraFeel } from './camera-feel.js';
-import { createWw2Sound, renderWw2Demo, renderWw2Weapons, GUN_FEELS } from './ww2-sound.js';
+import { createReticle } from './ww2-reticle.js';
+import { createWw2Sound, renderWw2Demo, renderWw2Weapons, renderWw2Single, GUN_FEELS } from './ww2-sound.js';
+import { PLAYER_WEAPONS, OTHER_WEAPONS } from './ww2-weapons.js';
 
 // The ramps of the selected look. Scene code names colours by ramp and step (P.mud[4]), so it follows whichever look is chosen.
 let P = WW2;
@@ -667,8 +669,15 @@ export function ww2(options = []) {
   sol.faceYaw = FACE_GUN;
 
   // ---------- state ----------
-  // The rifle: eight rounds, about three a second while the trigger is held, two seconds to push in a new clip.
-  const RIFLE = { mag: 8, cadence: 0.33, reload: 2.0, dmg: 60 };
+  // The weapon in his hands: one of PLAYER_WEAPONS (ww2-weapons.js), changed from the Weapon button or keys 1, 2, 3.
+  // RIFLE reads through to it, so the code written when there was only a rifle follows whichever is selected.
+  let GUN = PLAYER_WEAPONS[0];
+  const RIFLE = {
+    get mag() { return GUN.mag; },
+    get reload() { return GUN.reload; },
+    get dmg() { return GUN.damage; },
+    get cadence() { return 60 / GUN.rpm; },
+  };
   const PL = {
     hp: 100,
     ammo: RIFLE.mag,
@@ -758,7 +767,8 @@ export function ww2(options = []) {
   };
   const hpMeter = hud.meter('health', 10);
   const meter = hud.meter('pinned', 10);
-  const roundsTag = hud.tag('rounds 8');
+  const roundsTag = hud.tag('M1 rifle · 8/8');
+  const rateTag = hud.tag('semi · 8');
   const hostTag = hud.tag('hostiles 5');
   const gunTag = hud.tag('gun: quiet');
   const noteTag = hud.tag('');
@@ -780,7 +790,11 @@ export function ww2(options = []) {
   });
   S.snd = snd;
   S.renderSoundDemo = renderWw2Demo;
-  S.renderWeapons = renderWw2Weapons;
+  S.renderWeapons = (lofi) => renderWw2Weapons(lofi, PLAYER_WEAPONS);
+  S.renderSingle = renderWw2Single;
+  S.weapons = PLAYER_WEAPONS;
+  // simulation time of every round the player fires (the headless check measures the intervals)
+  S.shotLog = [];
   const soundLabel = () => { soundButton.textContent = `Sound: ${!snd.audio.usable ? 'unavailable' : snd.audio.running ? 'on' : snd.audio.enabled ? 'tap to start' : 'off'}`; };
   const soundButton = hud.button('Sound: tap to start', () => {
     snd.audio.setEnabled(!(snd.audio.enabled && snd.audio.running));
@@ -794,7 +808,7 @@ export function ww2(options = []) {
     gunButton.textContent = `Guns: ${GUN_FEELS[gunFeelI][0]}`;
   });
   snd.audio.attach({ ignore: (e) => !!(e.target && e.target.closest && e.target.closest('#ui')), onChange: soundLabel });
-  app.onTick((t, dt) => snd.tick(dt));
+  app.onTick((t, dt) => snd.tick(dt, t));
 
   // ---------- bullets you can see: tracers, muzzle flashes, dirt and chips ----------
   const tracerMat = { player: G(P.fire[4], 1.6), enemy: G(P.fire[3], 1.7) };
@@ -845,9 +859,9 @@ export function ww2(options = []) {
   let muzzleT = 0;
   let flashI = 0;
   const fxApi = {
-    tracer(from, to, team, hit) {
-      // every round in the game passes here, so this is where it is heard
-      snd.shot(S.playerShot ? 'player' : S.gunShot ? 'gun' : team === 'player' ? 'squad' : 'rifleman', from);
+    tracer(from, to, team, hit, at) {
+      // every round in the game passes here, so this is where it is heard: one sound a round, at the round's own time
+      snd.shot(S.playerShot ? 'player' : S.gunShot ? 'gun' : team === 'player' ? 'squad' : 'rifleman', from, at, GUN.key);
       const tr = tracers.find((q) => !q.live) || tracers[0];
       tr.live = true;
       tr.age = 0;
@@ -1082,7 +1096,7 @@ export function ww2(options = []) {
     // in the gun's lane every round is felt a little, even behind cover
     if (inLane() && S.mode === 'free') feel.kick({ right: rng.range(-0.05, 0.05), up: rng.range(-0.05, 0.05), roll: rng.range(-0.004, 0.004) });
     S.gunShot = true;
-    ff.fireBullet({ origin: mgFrom, dir: mgDir, team: 'enemy', dmg: 9, muzzle: mgFrom });
+    ff.fireBullet({ origin: mgFrom, dir: mgDir, team: 'enemy', dmg: 9, muzzle: mgFrom, at });
     S.gunShot = false;
   };
   app.onTick((t, dt) => {
@@ -1100,10 +1114,11 @@ export function ww2(options = []) {
     if (mg.firing) {
       mg.left -= dt;
       mg.sweep = 1 - mg.left / mg.span;
+      // 500 rounds a minute on an accumulator: each round has its exact time and the remainder carries over
       mg.shot -= dt;
-      if (mg.shot <= 0) {
-        mg.shot = 0.09;
-        mgFire();
+      for (let n = 0; n < 6 && mg.shot <= 0; n++) {
+        mgFire(t + mg.shot);
+        mg.shot += OTHER_WEAPONS.mg.every;
       }
       if (mg.left <= 0) {
         mg.firing = false;
@@ -1234,6 +1249,8 @@ export function ww2(options = []) {
   };
   const setAimAt = (point, picked) => {
     PL.target = picked || (point && nearLine(point)) || null;
+    // the raw ground point under the finger, kept for the reticle's trace
+    PL.fingerPt = point ? (PL.fingerPt || new THREE.Vector3()).copy(point) : null;
     if (point) {
       // with nobody near the line he fires at chest height above the spot touched, and never at anything nearer than 4 m:
       // a round aimed at the ground in front of him would only go into his own parapet
@@ -1299,12 +1316,13 @@ export function ww2(options = []) {
     if (PL.inCover) return out.set(sol.x, PL.peek.h, sol.z);
     return out.set(sol.x, floorAt() + STAND_H, sol.z);
   };
-  const shoot = () => {
+  // One round, fired at simulation time `at` (which can fall between two frames: see the trigger below).
+  const shoot = (at) => {
     fireOrigin(origin);
     dir.subVectors(PL.aim, origin).normalize();
-    // steady from cover, loose kneeling in the open, wild on the run; a little worse as he hurries
-    const sp = onRun() ? 0.085 : !PL.inCover ? 0.028 : 0.004 + Math.min(0.012, PL.heat * 0.004);
-    PL.heat = Math.min(6, PL.heat + 1);
+    // steady from cover, loose kneeling in the open, wild on the run; worse the longer he keeps the trigger down
+    const sp = (onRun() ? GUN.spread.run : !PL.inCover ? GUN.spread.kneel : GUN.spread.cover) + Math.min(GUN.heat.max, PL.heat * GUN.heat.per);
+    PL.heat = Math.min(12, PL.heat + 1);
     dir.x += rng.range(-sp, sp);
     dir.y += rng.range(-sp, sp) * 0.6;
     dir.z += rng.range(-sp, sp);
@@ -1312,18 +1330,18 @@ export function ww2(options = []) {
     muzzle.copy(origin).addScaledVector(dir, 0.95);
     // recoil: a very small nudge against the shot
     kickDir.copy(dir).multiplyScalar(-1);
-    feel.kickAlong(app.camera, kickDir, 0.07, { zoom: -0.004 });
+    feel.kickAlong(app.camera, kickDir, GUN.recoil, { zoom: -0.004 });
     S.playerShot = true;
-    ff.fireBullet({ origin, dir, team: 'player', dmg: RIFLE.dmg, muzzle, nearFree: PL.inCover ? 3 : 1.5 });
+    ff.fireBullet({ origin, dir, team: 'player', dmg: RIFLE.dmg, muzzle, nearFree: PL.inCover ? 3 : 1.5, at });
     S.playerShot = false;
     fxApi.muzzle(muzzle);
     S.stats.shots++;
     PL.shotT = app.time;
+    S.shotLog.push(at);
     PL.ammo--;
     PL.burstLeft = Math.max(0, PL.burstLeft - 1);
-    PL.fireCd = RIFLE.cadence;
     if (PL.ammo <= 0) {
-      snd.clipOut();
+      if (GUN.ping) snd.clipOut(at);
       reload();
     }
   };
@@ -1530,10 +1548,10 @@ export function ww2(options = []) {
         dir.normalize();
         muzzle.copy(origin).addScaledVector(dir, 0.95);
         // their fire is mostly there to keep heads down: it takes many hits to drop a man, so the player still has to do it
-        ff.fireBullet({ origin, dir, team: 'player', dmg: 12, muzzle, nearFree: 3 });
+        ff.fireBullet({ origin, dir, team: 'player', dmg: 12, muzzle, nearFree: 3, at: app.time + A.fireCd });
         fxApi.muzzle(muzzle);
         A.burst--;
-        A.fireCd = 0.85;
+        A.fireCd += OTHER_WEAPONS.squad.every;
         if (A.burst <= 0) {
           A.state = 'cover';
           A.timer = rng.range(1.8, 3.2);
@@ -1571,7 +1589,7 @@ export function ww2(options = []) {
       // a hostile under the finger: two quick aimed rounds
       if (pickTarget(x, y)) {
         setAim(x, y);
-        PL.burstLeft = 2;
+        PL.burstLeft = GUN.tap;
         return;
       }
       const cover = app.pick(covers.filter((c) => inBounds(c.x, c.z)), x, y, (c) => [c.x, Math.max(c.y, 0) + 0.6, c.z], 48);
@@ -1579,7 +1597,7 @@ export function ww2(options = []) {
         // cover a hostile is using is a target, not somewhere to go
         if (cover.slots.some((s) => s.occupant && !s.occupant.ally && s.occupant !== PL)) {
           setAim(x, y);
-          PL.burstLeft = 2;
+          PL.burstLeft = GUN.tap;
         } else orderCover(cover, ground || cover);
         return;
       }
@@ -1599,6 +1617,29 @@ export function ww2(options = []) {
     },
   });
   hud.button('Reload', () => reload());
+  // the weapon: cycle with the button, or keys 1, 2, 3. Each keeps its own magazine; changing takes a moment.
+  const ammoOf = new Map(PLAYER_WEAPONS.map((w) => [w.key, w.mag]));
+  const weaponButton = hud.button(`Weapon: ${GUN.name}`, () => setWeapon((PLAYER_WEAPONS.indexOf(GUN) + 1) % PLAYER_WEAPONS.length));
+  const setWeapon = (i) => {
+    const next = PLAYER_WEAPONS[i];
+    if (!next || next === GUN || PL.dead) return;
+    ammoOf.set(GUN.key, PL.reloadT > 0 ? 0 : PL.ammo);
+    GUN = next;
+    S.weapon = GUN;
+    PL.ammo = ammoOf.get(GUN.key);
+    PL.reloadT = 0;
+    PL.heat = 0;
+    PL.firing = false;
+    // half a second to bring the other weapon up; an empty one is loaded first
+    PL.nextShot = app.time + 0.5;
+    if (PL.ammo <= 0) reload();
+    weaponButton.textContent = `Weapon: ${GUN.name}`;
+  };
+  S.setWeapon = setWeapon;
+  S.weapon = GUN;
+  addEventListener('keydown', (e) => {
+    if (e.key === '1' || e.key === '2' || e.key === '3') setWeapon(+e.key - 1);
+  });
   // digging in: only in the open, standing still; it takes a few seconds and he is exposed while he does it
   const DIG_SECONDS = 2.4;
   hud.button('Dig in', () => {
@@ -1622,10 +1663,18 @@ export function ww2(options = []) {
   };
 
   // ---------- markers that make the state of the fight readable ----------
-  const aimLine = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1), G(P.sky[6], 1.3));
-  aimLine.visible = false;
-  aimLine.frustumCulled = false;
-  scene.add(aimLine);
+  // the line of fire and the reticle (ww2-reticle.js). aimLine is kept as the name other code hides on death and win.
+  const reticle = createReticle({ scene, P, groundY });
+  const aimLine = { visible: false };
+  const retAim = new THREE.Vector3();
+  let reloadMax = 0;
+  let pastT = 0;
+  // was the last press a finger? Then the sight must not sit under it.
+  app.canvas.addEventListener('pointerdown', (e) => {
+    S.touch = e.pointerType === 'touch';
+  });
+  /** For the headless check: force the reticle's state ('clear' | 'blocked' | 'far' | 'reload' | null) and its fill. */
+  S.reticleForce = null;
   // over the player's head: pale while he is behind something, hot while he can be hit. It also finds him in a hole
   // whichever side the camera is on.
   const overSafe = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.66, 4).rotateX(Math.PI), G(P.sky[6], 1.5));
@@ -1650,6 +1699,7 @@ export function ww2(options = []) {
     for (const A of allies) allyTick(A, dt);
     if (S.mode === 'down' || S.mode === 'won') {
       aimLine.visible = false;
+      reticle.update({ show: false });
       return;
     }
     PL.sinceHit += dt;
@@ -1662,7 +1712,9 @@ export function ww2(options = []) {
       }
     }
     PL.fireCd -= dt;
-    PL.heat = Math.max(0, PL.heat - dt * 2);
+    PL.heat = Math.max(0, PL.heat - dt * 2 * (GUN.mode === 'auto' ? 3 : 1));
+    // the cone his next round will leave in, for the aim reticle
+    S.spread = (onRun() ? GUN.spread.run : !PL.inCover ? GUN.spread.kneel : GUN.spread.cover) + Math.min(GUN.heat.max, PL.heat * GUN.heat.per);
     if (PL.inCover) PL.sameSlotT += dt;
 
     // the trigger: a held finger re-aims every frame; a scripted hold does the same for the headless check
@@ -1706,10 +1758,24 @@ export function ww2(options = []) {
       const settled = !PL.inCover || Math.hypot(sol.x - PL.slot.pos.x - PL.peek.ox, sol.z - PL.slot.pos.z - PL.peek.oz) < 0.22;
       const risen = !PL.inCover || Math.abs(sol.liftNow - PL.peek.lift) < 0.12;
       firingUp = up;
-      if (up && settled && risen && PL.fireCd <= 0 && (PL.aimT || 0) > 0.18) shoot();
+      // The trigger. Rounds leave on a fixed interval of simulation time, 60 / rpm, kept by PL.nextShot: a round is due at
+      // an exact time, every round due by the end of this frame is fired now with that time, and the remainder carries over.
+      // So the rate is the same at any frame rate, and nothing about the camera, the animation or the frame decides it.
+      // Coming up to fire waits for him to settle and rise once; after the first round of a hold it does not ask again.
+      if (up && (PL.firing || (settled && risen && (PL.aimT || 0) > 0.18))) {
+        if (!PL.firing) {
+          PL.firing = true;
+          PL.nextShot = Math.max(PL.nextShot || 0, t);
+        }
+        for (let n = 0; n < 12 && PL.nextShot <= t && PL.ammo > 0 && PL.reloadT <= 0 && (PL.fireHeld || PL.burstLeft > 0); n++) {
+          shoot(PL.nextShot);
+          PL.nextShot += 60 / GUN.rpm;
+        }
+      } else PL.firing = false;
       PL.aimT = (PL.aimT || 0) + dt;
     } else {
       PL.aimT = 0;
+      PL.firing = false;
       PL.peekHold -= dt;
       if (PL.peekHold <= 0) {
         PL.peeking = false;
@@ -1745,17 +1811,64 @@ export function ww2(options = []) {
         sol.faceYaw = Math.atan2(th.x - sol.x, th.z - sol.z);
       }
     }
-    // the line of fire, from the muzzle to what the rifle is laid on
-    const show = wants && firingUp && PL.reloadT <= 0;
-    aimLine.visible = show && blink(t, 12);
+    // the line of fire and the reticle. Shown while the fire is held and for a moment round a tap-shot, whatever the
+    // state of the weapon: reloading and "no clear shot" are things the reticle says.
+    const tapShot = PL.burstLeft > 0 || app.time - PL.shotT < 0.35;
+    const show = PL.hasAim && (PL.fireHeld || tapShot) && S.mode === 'free';
     S.aimShown = show;
+    reloadMax = PL.reloadT > 0 ? Math.max(reloadMax, PL.reloadT) : 0;
     if (show) {
+      // the solved point of aim: the part of the hostile that shows, or where the round would land
       fireOrigin(origin);
-      dir.subVectors(PL.aim, origin);
-      const len = dir.length();
-      aimLine.position.copy(origin).addScaledVector(dir, 0.5);
-      aimLine.lookAt(PL.aim);
-      aimLine.scale.z = len;
+      if (PL.target) {
+        visiblePart(world, origin.x, origin.y, origin.z, PL.target.ch, PL.aim);
+        retAim.copy(PL.aim);
+      } else {
+        dir.subVectors(PL.fingerAim, origin).normalize();
+        const land = world.raycast(origin, dir, 90, { chars: false, nearFree: 3 });
+        if (land) retAim.set(land.point.x, land.point.y, land.point.z);
+        else retAim.copy(PL.fingerAim);
+      }
+      const reach = Math.hypot(retAim.x - sol.x, retAim.z - sol.z);
+      const wp = S.weapon || null;
+      let status = 'clear';
+      if (PL.reloadT > 0) status = 'reload';
+      else if (PL.pinnedDown || (PL.inCover && PL.peeking && !PL.peekOK)) status = 'blocked';
+      else if (wp && typeof wp.range === 'number' && reach > wp.range) status = 'far';
+      // the finger is on him or short of him: the trace runs on past him with arrows, and he is told once
+      let past = false;
+      if (PL.target && PL.fingerPt && !PL.script) {
+        const fl = Math.hypot(PL.fingerPt.x - sol.x, PL.fingerPt.z - sol.z);
+        past = fl < Math.hypot(PL.target.ch.x - sol.x, PL.target.ch.z - sol.z) + 0.9;
+      }
+      pastT = past ? pastT + dt : 0;
+      if (pastT > 0.6) say.once('past', 'Aim past him. Let the sights come back onto him.');
+      // on a touch screen the sight is lifted clear when the thumb is on top of the point of aim
+      let raise = 0;
+      if (S.touch && PL.finger) {
+        const sc = app.toScreen(retAim.x, retAim.y, retAim.z);
+        if (Math.hypot(sc.x - PL.finger.x, sc.y - PL.finger.y) < 70) raise = (86 * (app.camera.top - app.camera.bottom)) / app.camera.zoom / innerHeight;
+      }
+      const spread = wp && typeof wp.spread === 'number' ? wp.spread : typeof S.spread === 'number' ? S.spread : null;
+      const force = S.reticleForce;
+      S.reticle = { status: force ? force.status : status, past, raise, target: !!PL.target, x: retAim.x, y: retAim.y, z: retAim.z };
+      reticle.update({
+        show: true,
+        camera: app.camera,
+        from: sol,
+        finger: PL.script ? null : PL.fingerPt,
+        aim: retAim,
+        hasTarget: !!PL.target,
+        status: S.reticle.status,
+        fill: force && force.fill !== undefined ? force.fill : reloadMax > 0 ? 1 - PL.reloadT / reloadMax : 1,
+        size: spread === null ? 1 : THREE.MathUtils.clamp(0.85 + spread * 10, 0.85, 1.7),
+        past,
+        raise,
+        t,
+      });
+    } else {
+      S.reticle = null;
+      reticle.update({ show: false });
     }
 
     // digging advances while he stays put in the open
@@ -1796,7 +1909,8 @@ export function ww2(options = []) {
     // HUD
     hpMeter.set(PL.hp / 100);
     meter.set(S.pinned);
-    roundsTag.set(PL.reloadT > 0 ? 'reloading' : `rounds ${PL.ammo}`, PL.reloadT > 0 || PL.ammo <= 2);
+    roundsTag.set(PL.reloadT > 0 ? `${GUN.name} · reloading` : `${GUN.name} · ${PL.ammo}/${GUN.mag}`, PL.reloadT > 0 || PL.ammo <= Math.ceil(GUN.mag / 5));
+    rateTag.set(GUN.rate);
     hostTag.set(`hostiles ${left}`);
     noteT -= dt;
     if (noteT <= 0 && S.note) {
@@ -1973,6 +2087,28 @@ export function ww2(options = []) {
   });
   hud.button('Turn ▶', () => {
     CAM.step++;
+  });
+  // Orbit: one slow move round to side-on to the way he is advancing, a beat, and back. A second click brings it home.
+  // The fight goes on at full speed while it runs, and taps and the reticle work throughout.
+  let orbitStepped = false;
+  const fwd = new THREE.Vector3();
+  const orbitAngle = () => {
+    camera.getWorldDirection(fwd);
+    const phi = Math.atan2(fwd.z, fwd.x);
+    // the two turns that would leave the view square to his advance (+x); take the shorter if it is a real swing,
+    // otherwise a plain quarter turn the same way, passing through side-on
+    const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    const a1 = norm(phi - Math.PI / 2);
+    const a2 = norm(phi + Math.PI / 2);
+    const short = Math.abs(a1) < Math.abs(a2) ? a1 : a2;
+    const deg = Math.abs(THREE.MathUtils.radToDeg(short));
+    return deg >= 60 && deg <= 120 ? short : Math.sign(short || 1) * (Math.PI / 2);
+  };
+  S.orbit = (o = {}) => feel.orbitShow({ angle: orbitAngle(), duration: 12, stepped: orbitStepped, ...o });
+  hud.button('Orbit', () => S.orbit());
+  const orbitStyle = hud.button('Orbit: smooth', () => {
+    orbitStepped = !orbitStepped;
+    orbitStyle.textContent = `Orbit: ${orbitStepped ? 'stepped' : 'smooth'}`;
   });
   app.canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
