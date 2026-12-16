@@ -250,7 +250,9 @@ export function createWorld(app, deps) {
       chain.resume = null;
       r();
     }
-    if (!chain && queue.length) start(queue.shift());
+    // an arriving beat lets a run's last lines land and an open reply be answered; a run with more than that left is cut
+    talk.hurry = !chain && queue.length > 0 && talk.holding();
+    if (!chain && queue.length && !talk.holding()) start(queue.shift());
 
     // triggers: walked into, with their condition true
     for (const tr of sb.triggers || []) {

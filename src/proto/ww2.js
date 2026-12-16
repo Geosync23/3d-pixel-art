@@ -730,7 +730,8 @@ export function ww2(options = []) {
   // camera feel (camera-feel.js): reactions to fire, a one-way orbit as he gets up the field, and stillness otherwise
   const FEELS = [['calm', 0.5], ['lively', 1], ['still', 0]];
   let feelI = 0;
-  const feel = createCameraFeel({ strength: FEELS[0][1] });
+  // the orbit totals 12 degrees at full strength from one end of the field to the other, so about 6 at the default
+  const feel = createCameraFeel({ strength: FEELS[0][1], orbit: { yaw: THREE.MathUtils.degToRad(12) } });
   S.feel = feel;
   const feelButton = hud.button(`Camera: ${FEELS[0][0]}`, () => {
     feelI = (feelI + 1) % FEELS.length;
@@ -807,7 +808,7 @@ export function ww2(options = []) {
   for (let i = 0; i < 4; i++) {
     // a star: three crossed bars, big enough to read at 230 lines
     const mesh = new THREE.Group();
-    for (const [w, h, d] of [[0.9, 0.2, 0.2], [0.2, 0.9, 0.2], [0.2, 0.2, 0.9]]) mesh.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), G(P.fire[4], 1.7)));
+    for (const [w, h, d] of [[0.62, 0.16, 0.16], [0.16, 0.62, 0.16], [0.16, 0.16, 0.62]]) mesh.add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), G(P.fire[4], 1.7)));
     mesh.visible = false;
     scene.add(mesh);
     flashes.push({ mesh, t: 0 });

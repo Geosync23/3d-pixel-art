@@ -46,7 +46,7 @@ export default {
         fromLane: { x: 37, z: 17, yaw: -1.57 },
       },
       // men not yet found wait at these places; the first is with Reece from the start
-      waiting: { [second]: [-8, -2], [third]: [13, -9.5], pryce: [35.5, 14.5] },
+      waiting: { [second]: [-6, -1.2], [third]: [13, -9.5], pryce: [35.5, 14.5] },
       startWith: [first],
       legs: [
         { id: '2a', from: 'First man found', to: 'second man', table: 30, points: [[-35, -13.5], [-22, -4], [-8, -2]], runs: ['W2a-L', 'W2a-T', 'W2a-J'] },
@@ -55,7 +55,7 @@ export default {
       ],
       triggers: [
         { id: 'start', at: [-35, -13.5], r: 8, do: [{ say: ['2.01', FIND[first]] }] },
-        { id: 'second', at: [-8, -2], r: 5, do: [{ join: second }, { say: [FIND[second]] }, ...(pairAt === 'second' ? both : [])] },
+        { id: 'second', at: [-6.6, -1.6], r: 2.8, do: [{ join: second }, { say: [FIND[second]] }, ...(pairAt === 'second' ? both : [])] },
         { id: 'third', at: [13, -9.5], r: 5, do: [{ join: third }, { say: [FIND[third]] }, ...(pairAt === 'third' ? both : [])] },
         { id: 'gap', at: [35.5, 15.5], r: 6, when: 'containerDown', do: [{ join: 'pryce' }, { say: ['2.15', '2.15a', '2.15b'] }, { set: 'regrouped' }] },
         { id: 'leave', at: [40, 17], r: 2.2, when: 'regrouped', do: [{ say: ['2.18'] }, { exit: { to: 'lane', entry: 'fromPasture' } }] },

@@ -122,21 +122,49 @@ Opens in the `bocage` look at 480 lines, high detail (`#ww2`); `#ww2-<look>-<lin
 - Hostiles off the screen: an arrow on the screen edge (it dims in time with the warning when that man is about to fire).
 - Player's line of fire: a blinking pale bar from muzzle to what the rifle is laid on. Tracers, star muzzle flashes, dirt and chips.
 
-### Camera and the edge of the world
+### Camera, camera feel and the edge of the world
 
-The camera follows him and leads up to 5 m (8 m on a narrow screen) toward the nearest hostile. On a narrow screen it starts
-turned one step and pulled back, so the enemy side runs up the screen. Nothing depends on the facing: taps and aim are ray
-casts through the camera. The field is a clearing (`ringForest`): a forest floor far wider than the detailed ground, a
-ten-metre belt of whole trees starting 12.5 m beyond the walkable area (far enough that trees on the camera's side never
-cover the fight), then a roof of crowns out into the fog. Checked at all eight turns from the four corners of the walkable
-area at the widest zoom, wide and phone shaped: no end of ground shows. This is a stopgap until the field adopts the shared
-landscape module.
+The camera follows him and leads up to 5 m (8 m on a narrow screen) toward the nearest hostile, with a 0.9 m dead band so a
+rifleman shuffling does not drag the view. On a narrow screen it starts turned one step and pulled back, so the enemy side
+runs up the screen. Nothing depends on the facing: taps and aim are ray casts through the camera as it is that frame.
+
+**Camera feel** (`src/proto/camera-feel.js`, reusable: `createCameraFeel`, `kick`, `kickAlong`, `setProgress`, `setLead`,
+`update`, `apply`). Every channel is a damped spring snapped to exactly zero when small, so the view is perfectly still
+when nothing is happening. The `Camera: calm / lively / still` button sets its strength to 0.5 / 1 / 0. Peak amounts at
+strength 1 (they scale linearly with strength):
+
+| Event | What the camera does |
+|---|---|
+| Round passes close | pushed 0.22 m the way the round was going, 0.8° roll, 0.7° orbit; halved in cover, up to 1.4 times when fully pinned |
+| He is hit | 0.45 m sideways, 0.3 m down, 2° roll, 1.5° orbit, 2% push-in |
+| His own shot | 0.07 m against the shot, 0.4% pull-out |
+| Gun firing while he is in its lane | 0.05 m jitter per round, 0.2° roll |
+| Gun silenced | 0.4 m down, 1.7° roll, 3% push-in |
+| Takes a knee / drops into a hole | 0.10 m / 0.16 m dip |
+| Fire held | view leans 2.4 m toward the aim, back when released |
+| Getting up the field | a one-way orbit: 12° round, 2.5° of tilt and 3% closer from one end to the other, keyed to the furthest he has reached; walking back does not undo it |
+
+"Orbit" is a small rotation about the point looked at, which slides near things against far things: the part a 2D screen
+shake cannot do. A push-in is a zoom pulse, because moving an orthographic camera along its view axis shows nothing.
+Springs settle in 0.6 to 1.0 s. `__proto.state.feelTest('near' | 'hit' | 'recoil' | 'burst' | 'thump' | 'dip')` triggers
+one; `__proto.state.feel` is the object; `__proto.state.cam.still` says whether anything is moving the camera.
+
+**Captions** are the kit's compact strip under the speaker (above him when he is aiming down the screen, so never across
+his line of fire): bold with a dark edge, a bar in the speaker's colour, a stepped pop when a line starts.
+`say.say(text, { who, color, anchor })` tags a squadmate's line with his name and hangs it under him.
+
+**No fog.** Nothing is tinted by distance in any look or at any turn. The field is a clearing (`ringForest`): a forest floor
+far wider than the detailed ground, a ten-metre belt of whole trees starting 12.5 m beyond the walkable area (far enough
+that trees on the camera's side never cover the fight), then a roof of crowns that gets darker by colour the deeper it
+goes. The camera's centre and zoom are clamped. Checked at all eight turns from the corners of the walkable area at the
+widest zoom: no end of ground shows. This is a stopgap until the field adopts the shared landscape module.
 
 ### Files
 
 - `src/proto/ww2.js`: scene, looks, forest ring, cover, soldier, squad, machine gun, input, camera, win and fail.
 - `src/proto/firefight.js`: slots, `bestSlot`, `findFirePos` (with an `accept` test), `visiblePart`, riflemen and director.
 - `src/proto/ballistics.js`: the collision world (ground height grid, blocks, hit spheres, `raycast` with `nearFree`, paths).
+- `src/proto/camera-feel.js`: the camera feel layer described above.
 
 ### Debug handle
 

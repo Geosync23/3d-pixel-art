@@ -84,7 +84,8 @@ export function createTalk(app, opts) {
   function tickBeats() {
     const b = beats[0];
     if (!b) return false;
-    if (speaking() && current.kind !== 'beat' && current.kind !== 'caption') cutCurrent();
+    // a beat cuts walking talk in mid-bubble; it lets a reply, an answer or a noticing line finish
+    if (speaking() && ['run', 'idle', 'pickup'].includes(current.kind)) cutCurrent();
     if (speaking() || now < lastEnd + 0.22) return true;
     if (b.i < b.lines.length) {
       const l = b.lines[b.i++];
@@ -197,7 +198,7 @@ export function createTalk(app, opts) {
     const out = [];
     for (const id of run.opens || []) out.push(scriptLine(id));
     for (const [id, speaker, text] of run.lines) out.push({ id, speaker, text });
-    return out.filter((l) => opts.present(l.speaker));
+    return out;
   };
   function interruptRun() {
     if (!rs || rs.finished || rs.i === 0) return;
@@ -223,9 +224,27 @@ export function createTalk(app, opts) {
     walkInfo = w;
   };
   let walkInfo = { leg: null, run: null, progress: 0, length: 0, moving: false, sandbox: null };
+  // runs left behind on a leg he walked off before it was finished: they pick up again if he comes back
+  const suspended = {};
+  /** True while a run is on its last two lines, or a reply is open or owed: an arriving beat waits for these. */
+  talk.holding = () => !!talk.replyOpen || !!pendingReply || replyTail.length > 0 || !!replyDone
+    || (!!rs && !rs.finished && rs.i > 0 && !rs.cut && rs.lines.length - rs.i <= 2)
+    || (speaking() && current.kind === 'run' && !!rs && rs.finished);
+  /** Something is waiting on the talk: lines still owed come by the clock, not by distance. */
+  talk.hurry = false;
   function tickRun() {
     const w = walkInfo;
-    if (w.leg && w.run && (!rs || rs.legId !== w.leg) && !state.isDone('run:' + w.run)) {
+    const legOver = rs && !rs.finished && state.isDone('leg:' + rs.legId);
+    if (rs && !rs.finished && rs.legId !== w.leg && !legOver && w.leg) {
+      // he has left this leg for another before its run was through
+      suspended[rs.legId] = rs;
+      rs = null;
+    }
+    if (w.leg && suspended[w.leg] && (!rs || rs.finished)) {
+      rs = suspended[w.leg];
+      delete suspended[w.leg];
+    }
+    if (w.leg && w.run && (!rs || (rs.finished && rs.legId !== w.leg)) && !state.isDone('run:' + w.run)) {
       const run = RUN[w.run];
       const lines = linesOf(run);
       // the lines are spread over what is left of the leg, never tighter than the minimum gap allows at walking pace
@@ -235,11 +254,11 @@ export function createTalk(app, opts) {
       stopMinor();
     }
     if (!rs || rs.finished) return false;
-    // off the leg (he wandered away): the run waits
-    if (rs.legId !== w.leg) return false;
+    // off the leg with the leg unfinished (he wandered away): the run waits
+    if (rs.legId !== w.leg && !legOver) return false;
     if (speaking()) return true;
     if (rs.cut) {
-      if (!w.moving) return false;
+      if (!w.moving && !talk.hurry) return false;
       // walking again: the man who was cut off picks it up
       const mine = PICKUPS.filter((p) => p[1] === rs.cut);
       const p = mine[pickupTurn++ % Math.max(1, mine.length)];
@@ -251,19 +270,23 @@ export function createTalk(app, opts) {
         return true;
       }
     }
-    const atEnd = w.progress >= w.length - 1.2;
+    // the leg is walked, or something is waiting: what is left comes by the clock
+    const atEnd = legOver || talk.hurry || (rs.legId === w.leg && w.progress >= w.length - 1.2);
     const due = rs.i === 0
-      ? w.progress - rs.base >= 0.8 || atEnd
+      ? atEnd || w.progress - rs.base >= 0.8
       : atEnd ? now - rs.lastT >= LEFTOVER_GAP : w.progress - rs.lastP >= rs.spacing && now - rs.lastT >= MIN_GAP;
     if (!due) return rs.i > 0 && rs.i < rs.lines.length;
-    const l = rs.lines[rs.i++];
-    show(l, LINEKIND(l), { run: rs.run.id });
-    rs.lastP = w.progress;
-    rs.lastT = now;
+    // a line whose speaker has not joined yet is passed over
+    let l = rs.lines[rs.i++];
+    while (l && !opts.present(l.speaker)) l = rs.lines[rs.i++];
+    if (l) {
+      show(l, 'run', { run: rs.run.id });
+      rs.lastP = w.progress;
+      rs.lastT = now;
+    }
     if (rs.i >= rs.lines.length) finishRun(false);
     return true;
   }
-  const LINEKIND = (l) => (l.kind === 'beat' || l.kind === 'caption' ? 'run' : 'run');
   talk.runState = () => rs;
 
   // ---------- 4 and 5. filler and idle: short exchanges paced by the clock ----------
