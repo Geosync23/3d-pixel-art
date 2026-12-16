@@ -14,9 +14,8 @@ export const CUES = {
   // ---- 0. the aircraft (scenes/aircraft.js) ----
   '0.01': ['0.01'],
   '0.02,0.03,0.04,0.05': ['0.02', '0.03', '0.04'],
-  // examine Joe; Lofty; the jump lamp; the long container (Taff's: he introduces himself and his charges)
-  '0.06,0.07,0.08': ['0.08', '0.09', '0.10'],
-  '0.09': ['0.05'],
+  // the banter (0.05-0.10) plays on its own at the start (scenes/aircraft.js says the new ids directly);
+  // examine the jump lamp; the long container (Taff's charges)
   '0.10': ['0.12'],
   '0.11': ['0.06', '0.13'],
   '0.12': ['0.14'],
@@ -232,7 +231,6 @@ export const RUN_AFTER = {
  * Lines in the data that nothing in the map says yet, and why. check.mjs lists any line that is neither cued nor here.
  */
 export const UNWIRED = {
-  '0.07': 'examine Taff a second time: the aircraft has no Taff hotspot (0.06 is said with the container)',
   '0.11': 'examine Pryce: the aircraft has no Pryce hotspot',
   'B.02': 'cutting the wire: the pole hotspot\'s second use (level/cottage.js `again`) says nothing',
   '4.L1': 'the picket has no lulls in fights.js (lulls: []); L.P1 is ready for it',

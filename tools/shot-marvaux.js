@@ -192,7 +192,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
   const reload = async (title) => {
     const before = await snap();
     await gather(title);
-    await open('');
+    await open('resume');
     const after = await snap();
     const same = after.sandbox === before.sandbox && JSON.stringify(after.tally) === JSON.stringify(before.tally) && Object.keys(before.flags).every((k) => after.flags[k] === before.flags[k]) && after.joined.length === before.joined.length;
     if (!same) fail(name, `reload in ${before.sandbox} did not resume: ${JSON.stringify({ sandbox: after.sandbox, joined: after.joined, flags: after.flags }).slice(0, 300)}`);
@@ -228,7 +228,7 @@ for (const [name, w, h] of [['wide', 1400, 800], ['phone', 420, 860]]) {
     const mesh = m.app.scene.children.find((o) => o.isMesh && o.geometry.type === 'OctahedronGeometry' && s.list().length);
     return { ok: s.has(sid), mesh: !!mesh };
   }, id);
-  for (const id of ['joe', 'lofty', 'lamp']) {
+  for (const id of ['lamp', 'container']) {
     if (!(await spotAt(id)).ok) fail(name, 'no hotspot ' + id + ' in the aircraft');
     await M((sid) => window.__marvaux.world.custom.spots.use(sid), id);
     await until(idle, 60, 'examine ' + id);

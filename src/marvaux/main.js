@@ -17,6 +17,8 @@ import { createWorld } from './world.js';
 import { createEvents } from './events.js';
 import { SANDBOXES, FIRST } from './level/index.js';
 import { validate, allTexts, TALLIES } from './script/index.js';
+import { createGuide } from './guide.js';
+import { createMenu } from './menu.js';
 
 const ISO_AZ = Math.atan2(-1, 1.25);
 const LINES = [230, 360, 480, 640];
@@ -66,8 +68,13 @@ scene.add(sun.target);
 
 // ---------- state, squad, talk ----------
 const state = createState();
-const resumed = !options.includes('new') && state.load();
+// There is no save system yet (the owner: "we'll create a save system later"): every visit starts fresh, which also
+// clears the record of what has been said, so nothing is silently skipped on a second visit. #resume (used by the
+// headless check) still resumes at the start of the last sandbox.
+const resumed = options.includes('resume') && state.load();
 if (!resumed) state.reset();
+// the main menu shows on a plain visit; #new, #resume and #placeholder go straight into the level
+const SHOW_MENU = !options.some((o) => ['new', 'resume', 'placeholder'].includes(o));
 const firstOpt = options.find((o) => ['lofty', 'taff', 'joe'].includes(o));
 if (firstOpt && !resumed) state.firstFound = firstOpt;
 
@@ -235,8 +242,30 @@ app.onTick((t, dt) => {
 // ---------- go ----------
 const check = validate(Object.values(SANDBOXES).filter((s) => s.prepare).map((s) => s.prepare(state)));
 if (check.errors.length) console.error('script errors:\n' + check.errors.join('\n'));
-world.load(resumed ? state.sandbox : FIRST.sandbox, resumed ? state.entry : FIRST.entry, { fade: false });
-if (resumed) ui.toast('Resumed at the start of this stretch', 3);
+// ---------- wayfinding: where to go next, where the missing men are, where the side paths start ----------
+const guide = createGuide(app, { world, squad, state, fights, isEnded: () => ended });
+const guideButton = hud.button('Guide: on', () => {
+  guide.setEnabled(!guide.enabled);
+  guideButton.textContent = `Guide: ${guide.enabled ? 'on' : 'off'}`;
+});
+
+if (SHOW_MENU) {
+  // the men stand nowhere until the aircraft puts them on its benches
+  for (const id of Object.keys(squad.men)) squad.men[id].root.visible = false;
+  const menu = createMenu(app, {
+    P,
+    sun,
+    hemi: sky,
+    onStart: () => {
+      menu.dispose();
+      state.reset();
+      world.load(FIRST.sandbox, FIRST.entry, { fade: false });
+    },
+  });
+} else {
+  world.load(resumed ? state.sandbox : FIRST.sandbox, resumed ? state.entry : FIRST.entry, { fade: false });
+  if (resumed) ui.toast('Resumed at the start of this stretch', 3);
+}
 
 // ---------- debug handle, for the headless check and for anyone poking at it ----------
 const walkQueue = [];

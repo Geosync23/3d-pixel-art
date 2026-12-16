@@ -130,9 +130,10 @@ export default {
       A.examined++;
       world.act([{ say: lines }]);
     });
-    world.act([{ say: ['0.01'] }, { wait: 0.8 }, { say: ['0.02', '0.03', '0.04', '0.05'] }]);
-    look('joe', 'Joe', () => chest(men.joe), ['0.06', '0.07', '0.08']);
-    look('lofty', 'Lofty', () => chest(men.lofty), ['0.09']);
+    // the banter first, on its own (the owner liked it and missed it when it was behind taps): Taff on the explosives and
+    // aeroplanes, Lofty on the Plough, Joe's name-and-number drill with the sergeant. Then the orders once more.
+    // These are the script's own lines, said by their new ids directly.
+    world.act([{ say: ['0.01'] }, { wait: 0.6 }, { say: ['0.06', '0.07', '0.05', '0.08', '0.09', '0.10'] }, { say: ['0.02', '0.03', '0.04', '0.05'] }]);
     look('lamp', 'The jump lamp', () => [plane.lampPos.x, plane.lampPos.y + 0.1, plane.lampPos.z + 0.2], ['0.10']);
     look('container', 'The long container', () => [CONTAINER.x, C.seatY + 0.75, CONTAINER.z], ['0.11']);
 
