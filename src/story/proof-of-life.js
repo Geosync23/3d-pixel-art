@@ -1,8 +1,9 @@
 // PROOF OF LIFE: the introduction chapter, as data. docs/STORY.md has the premise and is generated from this file's text.
 //
 // HOTSPOTS are things she can walk up to and examine:
-//   { id, zone, at: [x, y, z] (where the marker floats), stand: [x, z] (where she walks to), via: [[x, z], ...] (waypoints taken
-//     first when she is outside `room`), room: [x0, x1, z0, z1], if / not: flags that must / must not be set for it to show }
+//   { id, zone, at: [x, y, z] (where the marker floats), stand: [x, z] (where she walks to),
+//     if / not: flags that must / must not be set for it to show }
+//   Getting through doorways is the host's job (see `rooms` on the zones in src/city.js), not the data's.
 // BEATS are what happens:
 //   { id, zone, start | tap: hotspotId | area: [x0, x1, z0, z1] | auto, if / not: flags, once, run: [actions] }
 //   For a tap, the first beat in the list whose flags match is the one that plays, so put the special cases first.
@@ -12,35 +13,33 @@ import { dinerAt as D, HOTEL_DOOR, RECORDS_DOOR, r9, rec, RECORDS } from '../wor
 
 export const TITLE = 'Proof of Life';
 
-// who can speak, and the name shown on their bubble (Ines has none: hers is the default bubble)
+const UP = RECORDS.UP;
+// who can speak: the name shown on their bubble, and where their head is (a bubble with no `at` hangs over Ines herself)
 export const SPEAKERS = {
   ines: { name: '' },
-  dov: { name: 'Dov' },
-  woman: { name: 'Woman with umbrella' },
-  pilar: { name: 'Pilar' },
-  hale: { name: 'Mr. Hale' },
-  abbas: { name: 'Mr. Abbas' },
-  note: { name: 'The note', paper: true },
-  voice: { name: 'At the door' },
+  dov: { name: 'Dov', at: [-4.6, 2.35, -6.2] },
+  woman: { name: 'Woman with umbrella', at: [6.4, 2.9, 9.8] },
+  pilar: { name: 'Pilar', at: [D(0.6, -4.5)[0], 2.3, D(0.6, -4.5)[1]] },
+  hale: { name: 'Mr. Hale', at: [D(4.35, -0.85)[0], 2.05, D(4.35, -0.85)[1]] },
+  abbas: { name: 'Mr. Abbas', at: [-14.35, 2.4, -10.25] },
+  note: { name: 'T. Lund, to the desk', paper: true },
+  voice: { name: 'At the door', at: [rec(-4.6, -0.4)[0], UP + 2.3, rec(-4.6, -0.4)[1]] },
 };
 
-const DINER_ROOM = [61.9, 72.3, -12.4, -7.4];
-const DINER_DOOR = [[62.9, -6.5], [62.9, -8.4]];
-const inDiner = (id, lx, ly, lz, sx, sz, extra = {}) => ({ id, zone: 'street', at: [...D(lx, lz).slice(0, 1), ly, D(lx, lz)[1]], stand: D(sx, sz), via: DINER_DOOR, room: DINER_ROOM, ...extra });
+const inDiner = (id, lx, ly, lz, sx, sz, extra = {}) => ({ id, zone: 'street', at: [D(lx, lz)[0], ly, D(lx, lz)[1]], stand: D(sx, sz), ...extra });
 const inRoom = (id, x, y, z, sx, sz, extra = {}) => ({ id, zone: 'room9', at: [r9(x, z)[0], y, r9(x, z)[1]], stand: r9(sx, sz), ...extra });
 const inRec = (id, x, y, z, sx, sz, extra = {}) => ({ id, zone: 'records', at: [rec(x, z)[0], y, rec(x, z)[1]], stand: rec(sx, sz), ...extra });
-const UP = RECORDS.UP;
 
 export const HOTSPOTS = [
   // ---- the street ----
   { id: 'dov', zone: 'street', at: [-4.6, 2.5, -6.0], stand: [-4.5, -3.9] },
-  { id: 'kestrel', zone: 'street', at: [-1.6, 2.3, 5.4], stand: [-1.6, 6.0] },
+  { id: 'kestrel', zone: 'street', at: [-3.0, 3.1, 9.6], stand: [-3.0, 8.5] },
   { id: 'notice', zone: 'street', at: [1.0, 2.3, 10.9], stand: [1.0, 10.2] },
   { id: 'woman', zone: 'street', at: [6.4, 2.7, 9.8], stand: [5.5, 9.0] },
   { id: 'cruiser', zone: 'street', at: [13.2, 2.5, 9.5], stand: [13.2, 7.8] },
-  { id: 'stoop', zone: 'street', at: [43.0, 2.4, -6.6], stand: [43.0, -5.3] },
+  { id: 'stoop', zone: 'street', at: [43.8, 2.6, -6.6], stand: [43.8, -5.4] },
   { id: 'passage', zone: 'street', at: [55.0, 2.4, -13.0], stand: [55.0, -12.0] },
-  { id: 'bins', zone: 'street', at: [52.2, 1.9, -20.4], stand: [53.2, -19.6] },
+  { id: 'bins', zone: 'street', at: [50.6, 2.0, -20.6], stand: [51.8, -19.8] },
   { id: 'hotel', zone: 'street', at: [HOTEL_DOOR.x, 2.7, HOTEL_DOOR.z + 0.3], stand: [HOTEL_DOOR.x, -6.4] },
   { id: 'records', zone: 'street', at: [RECORDS_DOOR.x, 2.7, RECORDS_DOOR.z + 0.3], stand: [RECORDS_DOOR.x, -6.5] },
   // ---- the diner (part of the street: you look in from outside) ----
@@ -50,7 +49,7 @@ export const HOTSPOTS = [
   inDiner('pie', 2.6, 1.8, -3.7, 2.6, -2.7),
   inDiner('photos', 5.3, 2.2, -2.5, 4.6, -2.5),
   inDiner('jukebox', -4.7, 2.1, -4.5, -4.2, -3.6),
-  inDiner('hale', 4.25, 2.4, -0.85, 3.6, -2.3),
+  inDiner('hale', 4.35, 2.5, -0.85, 3.6, -2.3),
   // ---- room 9 ----
   inRoom('slippers', -2.6, 0.7, 0.8, -1.8, 1.3),
   inRoom('kettle', 3.6, 1.5, -2.8, 3.0, -2.0),
@@ -64,7 +63,7 @@ export const HOTSPOTS = [
   inRoom('leave9', 4.0, 1.8, 2.6, 3.6, 2.6),
   // ---- the stairs and the office ----
   inRec('mail', -4.8, 1.7, 1.7, -5.5, 1.7),
-  inRec('leaveRec', -9.7, 1.8, 2.3, -9.3, 1.9),
+  inRec('leaveRec', -9.3, 2.3, -1.4, -9.3, -0.8),
   inRec('tube', -3.4, UP + 2.0, -3.2, -3.4, -2.4),
   inRec('plant', -1.0, UP + 1.7, -2.9, -1.0, -2.3),
   inRec('plate', 0.8, UP + 1.3, -0.6, 0.6, 0.4),
@@ -110,7 +109,7 @@ export const BEATS = [
   ] },
 
   { id: 'kestrel', tap: 'kestrel', run: [
-    ['say', 'ines', 'KESTREL. A SAFER TOMORROW. It is the brightest thing on the street and nobody here looks at it.'],
+    ['say', 'ines', 'KESTREL. A SAFER TOMORROW. The same words are forty feet tall on the tower across the road. Nobody here looks at either.'],
     ['say', 'ines', 'The city sold them its reversion on this block four years ago. If the lease ends, the ground is theirs by breakfast.'],
     ['say', 'ines', 'The paperwork is very clean. I know. I spent a weekend hoping it was not.'],
   ] },
@@ -136,7 +135,7 @@ export const BEATS = [
   ] },
 
   { id: 'cruiser', tap: 'cruiser', run: [
-    ['say', 'ines', 'A patrol car. Lights going, nobody in it.'],
+    ['say', 'ines', 'A patrol car. Lights going, nobody in it. One officer, over there, watching the diner.'],
     ['say', 'ines', 'Kestrel pays for the extra patrols on Larkin Row. It says so on the door, under the city crest, in the same paint.'],
   ] },
 
@@ -288,7 +287,7 @@ export const BEATS = [
   ] },
 
   // ================= ROOM NINE =================
-  { id: 'room-in', zone: 'room9', area: [-999, 999, 0, 999], once: true, run: [
+  { id: 'room-in', zone: 'room9', area: [-999, 999, -999, 999], once: true, run: [
     ['say', 'ines', 'Mrs. Brandt? Records Office.'],
     ['wait', 1.2],
     ['say', 'ines', 'Nobody. The bed is made. The sign outside does what it likes with the walls.'],
@@ -374,7 +373,7 @@ export const BEATS = [
   { id: 'leaveRec-free', tap: 'leaveRec', run: [
     ['zone', 'street', 'records'],
   ] },
-  { id: 'office-in', zone: 'records', area: [-4.4, 999, -999, 999], once: true, run: [
+  { id: 'office-in', zone: 'records', area: [RECORDS.x - 4.3, 999, -999, 999], once: true, run: [
     ['say', 'ines', 'The night desk. One lamp, one tube, eleven thousand drawers.'],
     ['goal', 'Pull the Brandt file'],
     ['clock', '5:46'],
