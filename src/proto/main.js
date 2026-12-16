@@ -5,7 +5,8 @@ import { breach } from './breach.js';
 import { whiteout } from './whiteout.js';
 
 const VIGNETTES = { ww2, breach, whiteout };
-const wanted = location.hash.replace('#', '');
+// the hash is the vignette name, optionally followed by options joined with hyphens (ww2-bocage-480-hi): look, lines, detail
+const [wanted, ...options] = location.hash.replace('#', '').split('-');
 const name = VIGNETTES[wanted] ? wanted : 'ww2';
 
 for (const button of document.querySelectorAll('#ui button[data-go]')) {
@@ -18,7 +19,7 @@ for (const button of document.querySelectorAll('#ui button[data-go]')) {
 addEventListener('hashchange', () => location.reload());
 
 try {
-  const app = VIGNETTES[name]();
+  const app = VIGNETTES[name](options);
   app.start();
 } catch (e) {
   document.getElementById('err').textContent = String(e && e.stack ? e.stack : e);
