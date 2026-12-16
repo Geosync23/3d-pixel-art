@@ -302,5 +302,81 @@ emitters or additive patches.
 - The men are about 45 unmerged meshes each (the same `human()` rig as elsewhere).
 - Walking in the aircraft is a clamp along the aisle, not collision: he cannot pass the man in front.
 - The other four canopies in the descent hold station round him; they do not really steer or land.
-- The pasture is dark by design, so each man stands in a ring of his speech-bubble colour once found.
+- The pasture starts dark, so each man stands in a ring of his speech-bubble colour until the light comes up (the rings
+  go at about two thirds of the way through the sunrise).
+- The descent map still shows the first pasture layout (two straight ditches); the pasture itself was rebuilt since.
 - No sound.
+
+### The pasture since the landscape and daylight modules
+
+The pasture is now described with `landscape.js` and lit by `daylight.js` (both below). It has rolling relief, a flooded low
+corner fed by a drain, a hedgebank with a gate dividing the pasture from standing wheat and a stubble field, a farm track
+through the gate that leaves through the trees (that is "the gap"), a footpath, and forest on every side. Lofty and the
+weapons container are down in the wheat (a man kneeling in it is hidden until he answers a click or you are close), Taff
+is in a hole at the edge of the flood, Joe is hung up in the trees to the west, Pryce is where the track enters the trees.
+
+He lands at night. From the moment he is on the ground a sunrise runs for about 75 seconds: night, blue hour, a rose and
+magenta stage, gold raking light with long shadows, clear early morning. It holds back if he has not moved (it will not get
+far ahead of the regroup), creeps if he dawdles, and each man found pulls it on, so the squad forms up in full morning light.
+`__proto.state.setClock(v)` scrubs it (0 night .. 1 morning; `null` lets it run), and `state.goto('field', { clock })` starts
+the pasture at a given stage.
+
+---
+
+## `landscape.js`: countryside for a wide linear level
+
+`createLandscape(app, { bounds, margin = 32, cell = 0.5, slab = 40, tones, seed, forest = true })` returns `L`. Describe the
+sandbox, then `L.build()`. Points are `[x, z]`; a list is smoothed into a curve. Rects are `{ x0, x1, z0, z1 }`.
+
+| Call | What it makes |
+|---|---|
+| `L.roll({ amp, scale, detail })` | rolling ground |
+| `L.knoll(x, z, r, h)` · `L.hollow(x, z, r, depth, { rx, rz, wet })` | a rise; a dip (a pond if `wet`) |
+| `L.ditch(points, { width, depth, wet })` | a cut drain with water in the bottom |
+| `L.sunkenLane(points, { width, depth })` | a lane worn down below the fields, a lip each side |
+| `L.embankment(points, { height, top, slope })` | a railway embankment; negative height is a cutting |
+| `L.path(kind, points)` | `'track'` (twin ruts), `'footpath'`, `'lane'` (metalled, crowned), `'rail'` (ballast, sleepers, rails): a ribbon with its own cross-section, the ground cut slightly beneath it |
+| `L.field(kind, rect, { along, height })` | `'wheat'`, `'stubble'`, `'plough'` (real ridges), `'roots'`, `'pasture'`, `'orchard'`, `'plots'` |
+| `L.boundary(kind, points, { gaps: [{ at, width, gate }], trees })` | `'hedgebank'` (bank is real relief; solid), `'wall'` (solid), `'wire'` |
+| `L.scatter({ density })` | tufts, flowers, stones, fallen branches, reeds, placed by the tone of the ground |
+| `L.tree(x, z, h, opts)` · `L.batch(x)` | plant one tree; the batcher for your own props at x (merged and culled with the rest) |
+| `L.build()` | ground, paths, fields, boundaries, water, scatter, and the forest that closes every side |
+
+After `build()`: `L.heightAt(x, z)` (the same function the ground was built from: hand it to `ballistics.js` and to
+characters), `L.blocked(x, z)`, `L.slow(x, z)`, `L.cropAt(x, z)` (height of standing crop: 1.15 m of wheat hides a kneeling
+man), `L.toneAt(x, z)`, `L.clampTarget(v)`, `L.maxView(aspect)`, `L.edgeFree()`, `L.stats`, `L.water` / `L.glint` /
+`L.wet` (for the daylight clock and mist), `L.group`.
+
+`tonesFor(P, { snow })` makes the tone table from any palette with the WWII ramps (every look in `WW2_LOOKS`, and
+`daylight.js`'s `MORNING`). Every colour the module uses comes from that table.
+
+**Edges.** The ground and a forest belt run `margin` metres beyond the walkable bounds on every side. Nothing in the belt is
+taller than its distance from the sandbox divided by 1.9, so the trees on the camera's side never hide a man standing at
+the very edge, and the trees on the far side still fill the frame to its top. `L.maxView(aspect)` is the largest view
+height that keeps every screen corner on built ground from any rotation; `L.edgeFree()` tests it.
+
+**Cost** (the `fields` scene, 116 x 70 m plus margin): about 566,000 triangles in 137 meshes (ground about 113,000 of
+them, in slabs; the rest is crops, hedges and forest). A frame draws about 300 to 400 calls and 1.3 to 1.8 million
+triangles across the look's three passes (shadow, colour, normal). Small plants do not cast shadows. Nobody has measured
+this on a phone.
+
+## `daylight.js`: a clock for a scene
+
+`createDaylight(app, { sun, hemi, water, glint, mist, keys = SUNRISE, steps = 72 })` returns `day`; `day.set(0..1)` and,
+each frame, `day.follow(target, t)`. A keyframe holds a full 32-colour palette built from ramps (the WWII ramps plus a
+five-step `dawn` ramp), the sun (colour, strength, elevation, bearing), the hemisphere light, the background and fog colour,
+and the colour of water and mist. Neighbouring keys are blended entry by entry and the picture re-snapped in 72 steps over
+the whole run, never smoothly. The scene's own colours do not change: author it in `MORNING` and let the light and the
+palette make the night. `layMist(app, L, { extra })` lays mist over a landscape's water and any extra low ground.
+
+## `fields`: the reference landscape
+
+`#fields`, or **Fields · land**. Options: `fields-bocage-480` (any look in `WW2_LOOKS`; 230, 360, 480 or 640 lines).
+A compact stretch of the corridor, 116 m by 70 m: wheat (two fields), roots, plough, stubble (two), vegetable plots, an
+orchard, a pasture with a pond, a sunken lane that is the main line, a farm track with a level crossing, a footpath, a
+railway on an embankment along the north side, hedgebanks with gates, dry stone walls, post and wire, a drain, and forest
+all round. Tap or hold to walk; **Kneel / stand** shows the wheat hiding him; **Turn left / right**, **Look**, **Resolution**.
+`__proto.state.view(x, z, turns)` places him and turns the camera for checks.
+
+Rough: crops do not bend or part where a man walks (he is simply in among them); the deep forest is crowns only, with dark
+floor showing between them; gates are always half open; paths have no junction pieces where they meet.
