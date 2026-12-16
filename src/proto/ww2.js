@@ -765,7 +765,7 @@ export function ww2(options = []) {
   const nearMiss = (weight = 1) => {
     S.nearMisses++;
     if (S.mode !== 'free') return;
-    S.pinned += (exposed() ? 0.13 : 0.035) * weight;
+    S.pinned += (exposed() ? 0.16 : 0.06) * weight;
     say.once('near', exposed() ? 'Close. Too close. Move.' : 'That one was looking for me.');
   };
   const ff = createFirefight({
