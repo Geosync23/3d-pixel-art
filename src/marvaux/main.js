@@ -19,6 +19,7 @@ import { SANDBOXES, FIRST } from './level/index.js';
 import { validate, allTexts, TALLIES } from './script/index.js';
 import { createGuide } from './guide.js';
 import { createMenu } from './menu.js';
+import { findPath, lineClear } from '../engine/pathfind.js';
 
 const ISO_AZ = Math.atan2(-1, 1.25);
 const LINES = [230, 360, 480, 640];
@@ -163,12 +164,43 @@ world = createWorld(app, {
 });
 
 // ---------- input: tap or hold to walk; a tap on a marker walks there and uses it ----------
+// waypoints still to walk, one after another (a planned path, or the headless check's walk)
+const walkQueue = [];
 const bounds = () => world.sandbox.bounds;
+// Walking somewhere: straight there if the way is clear, otherwise round hedges, walls and banks by the gaps
+// (the owner tapped toward a man across a hedgebank and the corporal walked into it and stopped).
+// A path is worked out once per target; a held finger that stays on the same spot does not re-plan every frame.
+let planned = null;
+function travel(x, z) {
+  const g = world.ground;
+  if (!g || !world.sandbox) {
+    reece.goTo(x, z);
+    return;
+  }
+  const free = (px, pz) => !g.blocked(px, pz);
+  if (planned && Math.hypot(planned[0] - x, planned[1] - z) < 0.8 && (reece.goal || walkQueue.length)) return;
+  planned = [x, z];
+  walkQueue.length = 0;
+  if (lineClear(free, [reece.x, reece.z], [x, z])) {
+    reece.goTo(x, z);
+    return;
+  }
+  const b = world.sandbox.bounds;
+  const pts = findPath(free, [b.x0, b.x1, b.z0, b.z1], [reece.x, reece.z], [x, z]);
+  if (!pts || !pts.length) {
+    reece.goTo(x, z);
+    return;
+  }
+  walkQueue.push(...pts.slice(1));
+  reece.goTo(pts[0][0], pts[0][1]);
+}
+// the world and the regroup send him walking through this as well (to a hotspot, to a man who has answered)
+reece.travel = travel;
 const walkTo = (e) => {
   if (!e.ground || ended || world.loading) return;
   const b = bounds();
   reece.faceYaw = null;
-  reece.goTo(THREE.MathUtils.clamp(e.ground.x, b.x0 + 0.4, b.x1 - 0.4), THREE.MathUtils.clamp(e.ground.z, b.z0 + 0.4, b.z1 - 0.4));
+  travel(THREE.MathUtils.clamp(e.ground.x, b.x0 + 0.4, b.x1 - 0.4), THREE.MathUtils.clamp(e.ground.z, b.z0 + 0.4, b.z1 - 0.4));
 };
 pointerInput(app, {
   onTap(e) {
@@ -268,7 +300,6 @@ if (SHOW_MENU) {
 }
 
 // ---------- debug handle, for the headless check and for anyone poking at it ----------
-const walkQueue = [];
 // replies the check wants taken: { R05: 'b' }. Taken one second after the moment opens, as a quick player would.
 const autoReply = {};
 app.onTick(() => {

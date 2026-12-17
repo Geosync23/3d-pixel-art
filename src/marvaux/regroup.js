@@ -204,7 +204,7 @@ export function createRegroup(ctx) {
       ch.root.visible = ch.revealed;
       if (id === 'joe') joeChute.visible = ch.revealed || world.clock > 0.6;
       ch.faceYaw = Math.atan2(reece.x - ch.x, reece.z - ch.z);
-      if (ch.revealed && id !== 'pryce' && !spots.has('man-' + id)) spots.add('man-' + id, ch.who.name, () => chest(ch), () => reece.goTo(ch.x + (reece.x - ch.x) / Math.max(1, d) * 1.6, ch.z + (reece.z - ch.z) / Math.max(1, d) * 1.6), { once: false });
+      if (ch.revealed && id !== 'pryce' && !spots.has('man-' + id)) spots.add('man-' + id, ch.who.name, () => chest(ch), () => (reece.travel || reece.goTo).call(reece, ch.x + (reece.x - ch.x) / Math.max(1, d) * 1.6, ch.z + (reece.z - ch.z) / Math.max(1, d) * 1.6), { once: false });
       if (ch.revealed && id !== 'pryce' && d < 3.2 && flags.cutAway && !world.busy()) find(id);
     }
     // the sunrise: about seventy-five seconds from landing to clear morning. It will not get far ahead of the regroup,

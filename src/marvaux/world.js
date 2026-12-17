@@ -289,7 +289,7 @@ export function createWorld(app, deps) {
     const reach = m.h.reach ?? 2.5;
     if (d > reach - 0.1) {
       const k = (d - (reach - 0.8)) / d;
-      reece.goTo(reece.x + (tmp.x - reece.x) * k, reece.z + (tmp.z - reece.z) * k);
+      (reece.travel || reece.goTo).call(reece, reece.x + (tmp.x - reece.x) * k, reece.z + (tmp.z - reece.z) * k);
     }
   };
   function useNow(m) {
